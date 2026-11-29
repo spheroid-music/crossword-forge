@@ -5,7 +5,9 @@
 //!   dailies steel C maj                        print the voicings of one triad
 
 mod cpt;
+mod levels;
 mod music;
+mod poly;
 mod rng;
 mod steel;
 
@@ -44,6 +46,28 @@ enum Cmd {
     Steel {
         root: String,
         quality: String,
+    },
+    /// Generate the ladder banks: puzzles/lv/<level>.json
+    Bank {
+        #[arg(long, default_value = "all")]
+        level: String,
+        #[arg(long, default_value_t = 60)]
+        n: usize,
+        #[arg(long, default_value = "puzzles/lv")]
+        out: String,
+    },
+    /// Parity vectors for the multi-voice checker (app/poly-core.js)
+    ParityPoly {
+        #[arg(long, default_value = "work/parity-poly.json")]
+        out: String,
+        #[arg(long, default_value_t = 6)]
+        per: usize,
+    },
+    /// Print a ladder bank's models with the checker's verdicts
+    InspectLv {
+        file: String,
+        #[arg(long, default_value_t = 3)]
+        k: usize,
     },
     /// Print a day's model solutions with the checker's verdicts
     Inspect {
@@ -110,7 +134,7 @@ fn random_rhythm5(bars: usize, rng: &mut Rng) -> Rhythm {
     r
 }
 
-fn make_challenge(species: u8, rng: &mut Rng) -> (Challenge, Rhythm, Vec<Note>, usize) {
+fn make_challenge(species: u8, inv: Option<i32>, rng: &mut Rng) -> (Challenge, Rhythm, Vec<Note>, usize) {
     for _attempt in 0..200 {
         let mode = MODES[rng.below(MODES.len())];
         let above = rng.below(2) == 0;
@@ -122,7 +146,7 @@ fn make_challenge(species: u8, rng: &mut Rng) -> (Challenge, Rhythm, Vec<Note>, 
         let base = if above { fin3 } else { fin3 + 7 };
         let cf = cpt::cantus(mode, base, len, rng);
         let (lo, hi) = if above { (fin3 + 2, fin3 + 12) } else { (fin3 + 7 - 10, fin3 + 7 + 2) };
-        let ch = Challenge { species, mode, above, cf, lo, hi };
+        let ch = Challenge { species, mode, above, cf, lo, hi, inv };
         let mut best: Option<(usize, Rhythm, Vec<Note>)> = None;
         for _try in 0..(if species == 5 { 12 } else { 8 }) {
             let r = if species == 5 { random_rhythm5(len, rng) } else { cpt::fixed_rhythm(species, len, species == 2 && rng.below(2) == 0) };
@@ -148,18 +172,26 @@ fn rhythm_json(r: &Rhythm) -> Value {
     json!(r.iter().map(|bar| bar.iter().map(|&(d, k)| json!([d, k])).collect::<Vec<_>>()).collect::<Vec<_>>())
 }
 
+fn challenge_json(ch: &Challenge, r: &Rhythm, sol: &[Note]) -> Value {
+    let mut v = json!({
+        "species": ch.species, "mode": ch.mode, "modeName": format!("{} {}", music::LETTERS[ch.mode], cpt::mode_name(ch.mode)),
+        "above": ch.above, "cf": ch.cf, "lo": ch.lo, "hi": ch.hi,
+        "rhythm": if ch.species == 5 { Value::Null } else { rhythm_json(r) },
+        "model": { "rhythm": rhythm_json(r), "pitches": sol },
+    });
+    if let Some(i) = ch.inv {
+        v["inv"] = json!(i);
+    }
+    v
+}
+
 fn cpt_day(date: &str, seed: u64) -> Value {
     let mut rng = Rng::new(seed);
     let mut chs = vec![];
     for species in 1..=5u8 {
-        let (ch, r, sol, warns) = make_challenge(species, &mut rng);
+        let (ch, r, sol, warns) = make_challenge(species, None, &mut rng);
         eprintln!("  {date} species {species}: {} {} CF {} notes, model warnings {warns}", music::LETTERS[ch.mode], cpt::mode_name(ch.mode), ch.cf.len());
-        chs.push(json!({
-            "species": species, "mode": ch.mode, "modeName": format!("{} {}", music::LETTERS[ch.mode], cpt::mode_name(ch.mode)),
-            "above": ch.above, "cf": ch.cf, "lo": ch.lo, "hi": ch.hi,
-            "rhythm": if species == 5 { Value::Null } else { rhythm_json(&r) },
-            "model": { "rhythm": rhythm_json(&r), "pitches": sol },
-        }));
+        chs.push(challenge_json(&ch, &r, &sol));
     }
     json!({ "id": format!("{date}-cpt"), "kind": "counterpoint", "title": "Species Counterpoint", "date": date,
             "difficulty": "Fux strict", "author": "Claude", "challenges": chs })
@@ -198,14 +230,15 @@ fn parity(n: usize, out: &str) {
     let mut rng = Rng::new(2026);
     let mut cases = vec![];
     for k in 0..n {
-        let species = 1 + (k % 5) as u8;
+        let inv = [None, None, None, Some(7), Some(9), Some(11)][k % 6];
+        let species = if inv.is_some() { 1 + (k % 2) as u8 } else { 1 + (k % 5) as u8 };
         let mode = MODES[rng.below(5)];
         let above = rng.below(2) == 0;
         let len = 6 + rng.below(5);
         let fin3 = 3 * 7 + mode as i32;
         let cf = cpt::cantus(mode, if above { fin3 } else { fin3 + 7 }, len, &mut rng);
         let (lo, hi) = if above { (fin3 + 2, fin3 + 14) } else { (fin3 - 3, fin3 + 9) };
-        let ch = Challenge { species, mode, above, cf, lo, hi };
+        let ch = Challenge { species, mode, above, cf, lo, hi, inv };
         let r = if species == 5 { random_rhythm5(len, &mut rng) } else { cpt::fixed_rhythm(species, len, rng.below(2) == 0) };
         let na = cpt::attack_count(&r);
         // half the cases are near-solutions (solver output with mutations)
@@ -232,6 +265,84 @@ fn parity(n: usize, out: &str) {
     eprintln!("wrote {n} parity cases to {out}");
 }
 
+// ---------------------------------------------------------------- ladder banks
+fn bank(level: &str, n: usize, out: &str) {
+    fs::create_dir_all(out).unwrap();
+    let ids: Vec<&str> = if level == "all" { levels::IDS.to_vec() } else { level.split(',').collect() };
+    for id in ids {
+        let t0 = std::time::Instant::now();
+        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
+        let hs: Vec<_> = (0..threads).map(|t| { let id = id.to_string(); std::thread::spawn(move || {
+            (t..n).step_by(threads).map(|i| {
+                let seed = (i as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ id.bytes().fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+                let mut v = levels::make(&id, &mut Rng::new(seed));
+                v["n"] = json!(i);
+                (i, v)
+            }).collect::<Vec<_>>()
+        })}).collect();
+        let mut all: Vec<(usize, Value)> = hs.into_iter().flat_map(|h| h.join().unwrap()).collect();
+        all.sort_by_key(|x| x.0);
+        let puzzles: Vec<Value> = all.into_iter().map(|x| x.1).collect();
+        let warn: u64 = puzzles.iter().filter_map(|p| p["warnings"].as_u64()).sum();
+        fs::write(format!("{out}/{id}.json"), serde_json::to_string(&json!({"level": id, "puzzles": puzzles})).unwrap()).unwrap();
+        eprintln!("{id}: {n} puzzles in {:.1}s (model style notes: {warn})", t0.elapsed().as_secs_f64());
+    }
+}
+
+/// Every bank puzzle's model plus mutations, with the Rust verdicts.
+fn parity_poly(out: &str, per: usize) {
+    let mut cases = vec![];
+    let mut rng = Rng::new(77);
+    for id in levels::IDS.iter().skip(8) {
+        let path = format!("puzzles/lv/{id}.json");
+        let Ok(txt) = fs::read_to_string(&path) else { continue };
+        let b: Value = serde_json::from_str(&txt).unwrap();
+        for pz in b["puzzles"].as_array().unwrap().iter().take(per.max(1) * 3) {
+            if pz["kind"] == "stretto" {
+                let cfg: poly::Cfg = serde_json::from_value(pz["cfg"].clone()).unwrap();
+                let durs: Vec<i32> = serde_json::from_value(pz["durs"].clone()).unwrap();
+                let notes: Vec<Note> = serde_json::from_value(pz["notes"].clone()).unwrap();
+                for (a, &dd) in levels::STRETTO_DD.iter().enumerate() {
+                    for (b2, dl) in pz["delays"].as_array().unwrap().iter().enumerate() {
+                        let p = levels::stretto_puzzle(&cfg, &durs, &notes, dl.as_i64().unwrap() as i32, dd);
+                        let full = poly::assemble(&p, &vec![vec![], vec![]]);
+                        let issues = poly::check(&p, &full, true);
+                        assert_eq!(poly::errors(&issues) == 0, pz["ok"][a][b2].as_bool().unwrap());
+                        cases.push(json!({"stretto": [pz["cfg"], pz["durs"], pz["notes"], dl, dd], "puzzle": p, "notes": full, "full": true, "issues": issues}));
+                    }
+                }
+                continue;
+            }
+            let p: poly::Puzzle = serde_json::from_value(pz["puzzle"].clone()).unwrap();
+            let model: poly::Notes = serde_json::from_value(pz["model"].clone()).unwrap();
+            let ed = poly::editable(&p);
+            for k in 0..per {
+                let mut u = model.clone();
+                if k > 0 {
+                    for v in 0..u.len() {
+                        for i in 0..u[v].len() {
+                            if !ed[v][i] { continue }
+                            let r = rng.below(10);
+                            if r == 0 { u[v][i] = None }
+                            else if r < 3 {
+                                let pv = &p.voices[v];
+                                let d = pv.lo + rng.below((pv.hi - pv.lo + 1) as usize) as i32;
+                                let a = poly::key_acc(&poly::key_at(&p.cfg, 0), d.rem_euclid(7) as usize) + if rng.below(8) == 0 { 1 } else { 0 };
+                                u[v][i] = Some(Note::new(d, a));
+                            }
+                        }
+                    }
+                }
+                let full = poly::assemble(&p, &u);
+                let f = k % 3 != 1;
+                cases.push(json!({"puzzle": p, "user": u, "notes": full, "full": f, "issues": poly::check(&p, &full, f)}));
+            }
+        }
+    }
+    fs::write(out, serde_json::to_string(&cases).unwrap()).unwrap();
+    eprintln!("wrote {} poly parity cases to {out}", cases.len());
+}
+
 fn main() {
     match Cli::parse().cmd {
         Cmd::Gen { from, days, out, force } => {
@@ -254,6 +365,24 @@ fn main() {
             for h in hs { h.join().unwrap(); }
         }
         Cmd::Parity { n, out } => parity(n, &out),
+        Cmd::Bank { level, n, out } => bank(&level, n, &out),
+        Cmd::InspectLv { file, k } => {
+            let b: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
+            for pz in b["puzzles"].as_array().unwrap().iter().take(k) {
+                println!("== {} | {}", pz["title"], pz["sub"]);
+                if pz["kind"] != "poly" { println!("{}", if pz["kind"] == "stretto" { format!("ok {} total {}", pz["ok"], pz["total"]) } else { String::new() }); continue }
+                let p: poly::Puzzle = serde_json::from_value(pz["puzzle"].clone()).unwrap();
+                let m: poly::Notes = serde_json::from_value(pz["model"].clone()).unwrap();
+                let full = poly::assemble(&p, &m);
+                for (v, pv) in p.voices.iter().enumerate() {
+                    let ev = cpt::build(&pv.rhythm, &full[v]);
+                    println!("  {:<22} {}", pv.name, ev.iter().map(|e| match e.kind { Kind::Rest => format!("r{}", e.dur), Kind::Tie => format!("~{}", e.p.map(|n| n.name()).unwrap_or("?".into())), _ => format!("{}/{}", e.p.map(|n| n.name()).unwrap_or("?".into()), e.dur) }).collect::<Vec<_>>().join(" "));
+                }
+                if !p.cfg.figures.is_empty() { println!("  figs: {}", p.cfg.figures.iter().map(|f| f.as_ref().map(|c| format!("{}[{}]", c.degree + 1, c.fig)).unwrap_or_default()).collect::<Vec<_>>().join(" ")); }
+                for i in poly::check(&p, &full, true) { println!("    {} {} v{} @{}: {}", if i.err { "ERR " } else { "warn" }, i.rule, i.v, i.at, i.msg); }
+            }
+        }
+        Cmd::ParityPoly { out, per } => parity_poly(&out, per),
         Cmd::Inspect { file } => {
             let v: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
             for c in v["challenges"].as_array().unwrap() {

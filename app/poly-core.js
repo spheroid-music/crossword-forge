@@ -1,0 +1,462 @@
+// Multi-voice counterpoint + chorale checker: a line-for-line port of games/src/poly.rs
+// (plus the stretto builder from levels.rs). Keep them in sync:
+//   games/target/release/dailies parity-poly && node scripts/parity.mjs work/parity.json work/parity-poly.json
+// Uses CPT (cpt-core.js) for intervals and event building.
+const POLY = (() => {
+  const C = (typeof CPT !== 'undefined') ? CPT : require('./cpt-core.js');
+  const { BAR, midi, name, harm, mel, build, mod, fictaLetter } = C;
+  const LS = [0, 2, 4, 5, 7, 9, 11];
+  const letter = n => mod(n.d, 7);
+  const same = (x, y) => !!x && !!y && x.d === y.d && x.a === y.a;
+  const pc = n => mod(midi(n), 12);
+
+  // ---------------------------------------------------------------- keys
+  const home = cfg => ({ tonal: cfg.tonal, fin: cfg.fin, tacc: cfg.tacc, minor: cfg.minor });
+  function keyAt(cfg, t) {
+    let r = null;
+    for (const x of (cfg.keys || [])) if (x.t <= t) r = x;
+    return r ? { tonal: cfg.tonal, fin: r.fin, tacc: r.tacc, minor: r.minor } : home(cfg);
+  }
+  function keyAcc(k, l) {
+    if (!k.tonal) return 0;
+    const steps = k.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+    const j = (l + 7 - k.fin) % 7;
+    const want = LS[k.fin] + k.tacc + steps[j];
+    return mod(want - LS[l] + 6, 12) - 6;
+  }
+  const tonicPc = k => mod(LS[k.fin] + (k.tonal ? k.tacc : 0), 12);
+  const degree = (k, n) => (letter(n) + 7 - k.fin) % 7;
+  function transpose(k, n, dd) {
+    const raised = Math.max(0, Math.min(1, n.a - keyAcc(k, letter(n))));
+    const d = n.d + dd;
+    return { d, a: keyAcc(k, mod(d, 7)) + raised };
+  }
+  function shift(n, dd, semis) {
+    const d = n.d + dd;
+    return { d, a: midi(n) + semis - midi({ d, a: 0 }) };
+  }
+  function mirror(k, n, m) { const d = m - n.d; return { d, a: keyAcc(k, mod(d, 7)) } }
+  const minorThirdMode = f => f === 1 || f === 2 || f === 5;
+  function pitchOk(k, n, penult, last) {
+    const base = keyAcc(k, letter(n));
+    if (k.tonal) {
+      const deg = degree(k, n);
+      return n.a === base || (k.minor && (deg === 5 || deg === 6) && n.a === base + 1);
+    }
+    return n.a === 0
+      || (n.a === 1 && penult && letter(n) === fictaLetter(k.fin))
+      || (n.a === 1 && last && minorThirdMode(k.fin) && letter(n) === (k.fin + 2) % 7);
+  }
+  function keyChords(k) {
+    const out = [];
+    for (let deg = 0; deg < 7; deg++) {
+      const pcs = [0, 1, 2, 3].map(j => {
+        const l = (k.fin + deg + 2 * j) % 7;
+        let a = keyAcc(k, l);
+        if (k.minor && (l + 7 - k.fin) % 7 === 6) a += 1;
+        return mod(LS[l] + a, 12);
+      });
+      out.push({ pcs: pcs.slice(0, 3), degree: deg, fig: '' });
+      out.push({ pcs, degree: deg, fig: '' });
+    }
+    return out;
+  }
+  function identify(k, pcs) {
+    for (const c of keyChords(k)) {
+      if (pcs.every(p => c.pcs.includes(p)) && pcs.includes(c.pcs[0]) && pcs.includes(c.pcs[1])) {
+        if (c.pcs.length === 4 && !pcs.includes(c.pcs[3])) continue;
+        return c;
+      }
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- assembly
+  const attacks = r => r.flat().filter(x => x[1] === 'a').length;
+  function assemble(p, user) {
+    const out = p.voices.map((pv, v) => {
+      const n = attacks(pv.rhythm), row = [];
+      for (let i = 0; i < n; i++) {
+        const g = pv.given[i];
+        row.push(g ? g : ((user[v] && user[v][i]) || null));
+      }
+      return row;
+    });
+    const hk = home(p.cfg);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let v = 0; v < p.voices.length; v++) {
+        for (const c of (p.voices[v].copies || [])) {
+          for (let k = 0; k < c.count; k++) {
+            const src = out[c.src][c.from + k] || null;
+            let val = null;
+            if (src) {
+              if (c.mirror !== null && c.mirror !== undefined) val = mirror(hk, src, c.mirror);
+              else if (c.semis !== null && c.semis !== undefined) val = shift(src, c.dd, c.semis);
+              else val = transpose(hk, src, c.dd);
+            }
+            if (c.to + k < out[v].length) out[v][c.to + k] = val;
+          }
+        }
+      }
+    }
+    return out;
+  }
+  function editable(p) {
+    return p.voices.map(pv => {
+      const n = attacks(pv.rhythm), row = [];
+      for (let i = 0; i < n; i++) row.push(!pv.given[i] && !(pv.copies || []).some(c => i >= c.to && i < c.to + c.count));
+      return row;
+    });
+  }
+
+  // ---------------------------------------------------------------- checker
+  const covering = (ev, t) => { const i = ev.findIndex(e => e.start <= t && t < e.start + e.dur); return i < 0 ? null : i };
+  const INV_RULES = ['diss', 'susp', 'par', 'hidden', 'cross'];
+
+  function check(p, notes, full) {
+    const cfg = p.cfg, hk = home(cfg), nv = p.voices.length;
+    const evs = p.voices.map((pv, v) => build(pv.rhythm, notes[v]));
+    const out = [];
+    const push = (rule, err, v, at, msg) => { if (!out.some(i => i.rule === rule && i.v === v && i.at === at)) out.push({ rule, err, v, at, msg }) };
+    const times = [...new Set(evs.flat().map(e => e.start))].sort((a, b) => a - b);
+    const endT = Math.max(0, ...evs.flat().map(e => e.start + e.dur));
+    const sound = (v, t) => {
+      const i = covering(evs[v], t);
+      if (i === null || evs[v][i].kind === 'r' || !evs[v][i].p) return null;
+      return [i, evs[v][i].p];
+    };
+    const settled = (v, t) => { const i = covering(evs[v], t); return i === null ? true : (evs[v][i].kind === 'r' || !!evs[v][i].p) };
+    const bassAt = t => { for (let v = nv - 1; v >= 0; v--) if (sound(v, t)) return v; return null };
+    const crossingErr = !!cfg.satb || (cfg.inv !== null && cfg.inv !== undefined);
+
+    // --- per voice: vocabulary and melody
+    for (let v = 0; v < nv; v++) {
+      const ev = evs[v];
+      const att = ev.map((e, i) => i).filter(i => ev[i].kind === 'a');
+      const pen = att.length >= 2 ? att[att.length - 2] : null;
+      const last = att.length ? att[att.length - 1] : null;
+      for (const i of att) {
+        const n = ev[i].p;
+        if (n && !pitchOk(keyAt(cfg, ev[i].start), n, i === pen, i === last)) {
+          const what = cfg.tonal ? 'key (only the raised 6th and 7th of minor are allowed)' : 'mode (only the cadential leading tone and a final major third are raised)';
+          push('chromatic', true, v, i, `${name(n)} is outside the ${what}`);
+        }
+      }
+      if (cfg.tonal) {
+        for (let w = 0; w < att.length; w++) {
+          const n = ev[att[w]].p; if (!n) continue;
+          const kk = keyAt(cfg, ev[att[w]].start);
+          if (!kk.minor) continue;
+          if (n.a !== keyAcc(kk, letter(n)) + 1) continue;
+          const nx = w + 1 < att.length ? ev[att[w + 1]].p : null;
+          const deg = degree(kk, n);
+          if (deg === 5) {
+            if (nx && !(nx.d === n.d + 1 && nx.a === keyAcc(kk, letter(nx)) + 1)) push('minor6', true, v, att[w], 'a raised 6th belongs in a line rising to the raised 7th (melodic minor)');
+          } else if (deg === 6 && !cfg.block) {
+            if (nx && nx.d !== n.d + 1) push('minor7', false, v, att[w], 'the raised 7th wants to rise to the tonic');
+          }
+        }
+      }
+      let run = [];
+      for (let w = 0; w + 1 < att.length; w++) {
+        const a = att[w], b = att[w + 1], pa = ev[a].p, pb = ev[b].p;
+        if (!pa || !pb) { run = []; continue }
+        let rest = false; for (let k = a + 1; k < b; k++) if (ev[k].kind === 'r') rest = true;
+        if (rest) { run = []; continue }
+        const m = mel(pa, pb);
+        if (m.repeat) { if (!cfg.block) push('repeat', false, v, b, 'repeated note') }
+        else if (!m.allowed) {
+          if (cfg.tonal && Math.abs(m.dd) === 5 && (Math.abs(m.dm) === 8 || Math.abs(m.dm) === 9)) push('leap6', false, v, b, 'a leap of a sixth (fine, but use it sparingly)');
+          else push('melodic', true, v, b, `forbidden melodic interval ${name(pa)} → ${name(pb)}`);
+        }
+        if (Math.abs(m.dd) >= 4 && w + 2 < att.length) {
+          const c = att[w + 2], q = ev[c].p;
+          if (q) { const n2 = mel(pb, q); if (!(n2.step && n2.dir === -m.dir)) push('recover', false, v, c, 'large leap not recovered by a step back') }
+        }
+        if (m.leap) {
+          if (run.length) {
+            const [pe, pdir] = run[run.length - 1];
+            if (pdir === m.dir) {
+              if (run.length >= 2 && run[run.length - 2][1] === m.dir) push('leaps', true, v, b, 'three leaps in the same direction');
+              else { const tot = harm(ev[pe].p, pb); if (!tot.consonant || tot.dm > 12) push('outline', true, v, b, 'two leaps outline a dissonance') }
+            } else run = [];
+          }
+          run.push([a, m.dir]);
+        } else run = [];
+      }
+    }
+
+    // --- crossing, spacing, ranges
+    const RNG = [[60, 79], [55, 74], [48, 67], [40, 62]];
+    for (const t of times) {
+      for (let v = 0; v + 1 < nv; v++) {
+        const x = sound(v, t), y = sound(v + 1, t);
+        if (!x || !y) continue;
+        const [i, a] = x, [j, b] = y;
+        const onsetV = evs[v][i].start === t;
+        const cv = onsetV ? v : v + 1, ci = onsetV ? i : j;
+        if (midi(a) < midi(b)) push('cross', crossingErr, cv, ci, `${p.voices[v].name} crosses below ${p.voices[v + 1].name}`);
+        const gap = midi(a) - midi(b);
+        if (cfg.satb) {
+          if (v < 2 && gap > 12) push('spacing', true, cv, ci, 'more than an octave between neighbouring upper voices');
+          if (v === 2 && gap > 19) push('spacing', false, cv, ci, 'tenor and bass more than a twelfth apart');
+        } else if (v + 2 < nv && gap > 16) push('spacing', false, cv, ci, 'upper voices more than a tenth apart');
+      }
+      if (cfg.satb) {
+        for (let v = 0; v < Math.min(nv, 4); v++) {
+          const x = sound(v, t);
+          if (x && evs[v][x[0]].start === t && (midi(x[1]) < RNG[v][0] || midi(x[1]) > RNG[v][1])) push('range', false, v, x[0], `${name(x[1])} is outside the usual ${p.voices[v].name.toLowerCase()} range`);
+        }
+      }
+    }
+
+    // --- dissonance treatment (counterpoint)
+    if (!cfg.block) {
+      for (let v = 0; v < nv; v++) {
+        const ev = evs[v];
+        for (let i = 0; i < ev.length; i++) {
+          if (ev[i].kind === 'r') continue;
+          const pn = ev[i].p; if (!pn) continue;
+          const t = ev[i].start, bass = bassAt(t);
+          if (bass === null) continue;
+          let diss = false;
+          for (let w = 0; w < nv; w++) {
+            if (w === v) continue;
+            const j = covering(evs[w], t); if (j === null) continue;
+            const ew = evs[w][j];
+            if (ew.kind === 'r' || !ew.p) continue;
+            if (ev[i].kind === 'a' && ew.kind === 't' && ew.start === t) continue;
+            const h = harm(pn, ew.p);
+            const d = (v === bass || w === bass) ? !h.consonant : (h.k === 1 || h.k === 6 || (!h.consonant && h.k !== 3 && h.k !== 4));
+            if (d) diss = true;
+          }
+          if (!diss) continue;
+          let prv = null; for (let k = i - 1; k >= 0; k--) if (ev[k].kind !== 'r') { prv = k; break }
+          let nxt = null; for (let k = i + 1; k < ev.length; k++) if (ev[k].kind !== 'r') { nxt = k; break }
+          if (ev[i].kind === 't') {
+            if (v !== bass) {
+              const bn = sound(bass, t)[1], num = mod(pn.d - bn.d, 7);
+              if (!(num === 6 || num === 3 || num === 1)) push('susp', true, v, i, 'suspensions above the bass: 7–6, 4–3 or 9–8');
+            }
+            if (nxt !== null && ev[nxt].p) { const m = mel(pn, ev[nxt].p); if (!(m.step && m.dm < 0)) push('susp', true, v, i, 'a suspension must resolve down by step') }
+            continue;
+          }
+          if (t % BAR === 0) { push('diss', true, v, i, 'dissonance on the downbeat'); continue }
+          if (prv === null || nxt === null) { push('diss', true, v, i, 'a dissonance must be approached and left by step'); continue }
+          let gap = false;
+          for (let k = prv + 1; k < i; k++) if (ev[k].kind === 'r') gap = true;
+          for (let k = i + 1; k < nxt; k++) if (ev[k].kind === 'r') gap = true;
+          if (gap) { push('diss', true, v, i, 'a dissonance must be approached and left by step'); continue }
+          const pa = ev[prv].p, pz = ev[nxt].p;
+          if (!pa || !pz) continue;
+          const mp = mel(pa, pn), mn = mel(pn, pz);
+          if (mp.step && mn.step && mp.dir === mn.dir) continue;
+          if (mp.step && mn.step && mp.dir === -mn.dir && ev[i].dur <= 2) { push('neighbor', false, v, i, 'neighbor-note dissonance (passing tones are smoother)'); continue }
+          if (ev[i].dur === 2 && t % BAR === 2 && mp.step && mp.dm < 0 && mn.dd === -2) continue;
+          push('diss', true, v, i, 'dissonance must be a passing tone');
+        }
+      }
+    }
+
+    // --- parallels and hidden perfects
+    for (let a = 0; a < nv; a++) for (let b = a + 1; b < nv; b++) {
+      let prev = null;
+      for (const t of times) {
+        const x = sound(a, t), y = sound(b, t);
+        if (!x || !y) { prev = null; continue }
+        const [ia, na] = x, [ib, nb] = y;
+        if (prev) {
+          const [pa, pb] = prev, movedA = !same(pa, na), movedB = !same(pb, nb);
+          if (movedA && movedB) {
+            const hx = harm(pa, pb), hy = harm(na, nb);
+            const [v, at] = evs[a][ia].start === t ? [a, ia] : [b, ib];
+            if (hx.perfect && hy.perfect && hx.fifth === hy.fifth) push('par', true, v, at, `consecutive ${hy.fifth ? 'fifths' : 'octaves'} (${p.voices[a].name} and ${p.voices[b].name})`);
+            else if (a === 0 && b === nv - 1 && hy.perfect && mel(pa, na).dir === mel(pb, nb).dir) {
+              const err = cfg.tonal ? (!!cfg.block && mel(pa, na).leap) : !!cfg.strict;
+              push('hidden', err, v, at, 'outer voices move in similar motion into a perfect interval');
+            }
+          }
+        }
+        prev = [na, nb];
+      }
+    }
+
+    // --- empty sonorities
+    if (!cfg.block && nv >= 3) {
+      for (const t of times) {
+        if (t % BAR !== 0 || t === 0 || t + BAR >= endT) continue;
+        let all = true; for (let v = 0; v < nv; v++) if (!sound(v, t)) all = false;
+        if (!all) continue;
+        const bass = bassAt(t), bn = sound(bass, t)[1];
+        let imp = false; for (let v = 0; v < nv; v++) if (v !== bass && harm(sound(v, t)[1], bn).imperfect) imp = true;
+        if (!imp) {
+          let pick = null;
+          for (let v = 0; v < nv; v++) { const i = sound(v, t)[0]; if (evs[v][i].start === t) { pick = [v, i]; break } }
+          if (!pick) pick = [0, sound(0, t)[0]];
+          push('empty', false, pick[0], pick[1], 'no third or sixth in this sonority');
+        }
+      }
+    }
+
+    // --- chorale
+    if (cfg.block) {
+      const lt = mod(tonicPc(hk) + 11, 12), bv = nv - 1;
+      const bat = evs[bv].map((e, i) => i).filter(i => evs[bv][i].kind === 'a');
+      const chords = [];
+      const figs = cfg.figures || [];
+      for (const t of times) {
+        let all = true; for (let v = 0; v < nv; v++) if (!sound(v, t)) all = false;
+        if (!all) { chords.push([t, null]); continue }
+        const ns = []; for (let v = 0; v < nv; v++) ns.push(sound(v, t)[1]);
+        const pcs = ns.map(pc);
+        const bi = sound(bv, t)[0];
+        const kk = bat.indexOf(bi);
+        const fig = kk >= 0 && figs[kk] ? figs[kk] : null;
+        let chord;
+        if (fig) {
+          if (pcs.some(q => !fig.pcs.includes(q))) push('figure', true, bv, bi, `a note outside the figured chord (${fig.fig === '' ? '5/3' : fig.fig})`);
+          else if (fig.pcs.length === 4 && !pcs.includes(fig.pcs[3])) push('figure', true, bv, bi, 'the figured seventh is missing');
+          chord = fig;
+        } else {
+          chord = identify(hk, pcs);
+          if (!chord) push('chord', true, bv, bi, "these notes don't spell a chord of the key");
+        }
+        if (chord) {
+          if (!pcs.includes(chord.pcs[1])) push('incomplete', true, bv, bi, 'the chord has no third');
+          if ((chord.degree === 4 || chord.degree === 6) && pcs.filter(q => q === lt).length > 1) push('double-lt', true, bv, bi, 'doubled leading tone');
+          if (chord.pcs.length === 4 && pcs.filter(q => q === chord.pcs[3]).length > 1) push('double-7', true, bv, bi, 'doubled chordal seventh');
+          if (chord.pcs.length === 3 && pc(ns[bv]) === chord.pcs[2] && chord.degree !== 0) push('six-four', false, bv, bi, 'a six-four chord other than the cadential one');
+        }
+        chords.push([t, chord]);
+      }
+      for (let w = 0; w + 1 < chords.length; w++) {
+        const [t0, c0] = chords[w], [t1, c1] = chords[w + 1];
+        if (!c0 || !c1) continue;
+        for (let v = 0; v < nv; v++) {
+          const x = sound(v, t0), y = sound(v, t1);
+          if (!x || !y) continue;
+          const a = x[1], [ib, b] = y, m = mel(a, b);
+          if (pc(a) === lt && (c0.degree === 4 || c0.degree === 6) && c1.degree === 0 && m.dm !== 1) push('lt-res', v === 0 || v === nv - 1, v, ib, 'the leading tone should rise to the tonic');
+          if (c0.pcs.length === 4 && pc(a) === c0.pcs[3] && !(m.dm === -1 || m.dm === -2) && !(m.repeat && c1.pcs.includes(pc(a)))) push('7th-res', true, v, ib, 'the chordal seventh must resolve down by step');
+        }
+      }
+      if (cfg.start && chords.length && chords[0][1] && chords[0][1].degree !== 0) push('start', true, bv, sound(bv, chords[0][0])[0], 'begin on the tonic chord');
+      if (full && cfg.end && chords.length >= 2) {
+        const n = chords.length, [tl, lastC] = chords[n - 1], penC = chords[n - 2][1];
+        if (lastC && penC) {
+          const [bi, bn] = sound(bv, tl);
+          if (lastC.degree !== 0 || pc(bn) !== tonicPc(hk) || penC.degree !== 4) push('cadence', true, bv, bi, 'end with an authentic cadence: V (or V7) to I, both in root position');
+          const [si, sn] = sound(0, tl);
+          if (pc(sn) !== tonicPc(hk)) push('pac', false, 0, si, 'the soprano usually ends on the tonic');
+        }
+      }
+    }
+
+    // --- counterpoint: opening and close
+    if (!cfg.block && cfg.start) {
+      const t = times.find(t => { let c = 0; for (let v = 0; v < nv; v++) if (sound(v, t)) c++; return c >= 2 });
+      if (t !== undefined) {
+        let ok = true; for (let v = 0; v < nv; v++) if (!settled(v, t)) ok = false;
+        if (ok) {
+          const bass = bassAt(t), bn = sound(bass, t)[1];
+          for (let v = 0; v < nv; v++) {
+            if (v === bass) continue;
+            const x = sound(v, t); if (!x) continue;
+            const h = harm(x[1], bn);
+            if (!(h.perfect || (nv >= 3 && h.imperfect && h.k === 2))) push('start', true, v, x[0], nv >= 3 ? 'begin with octaves and fifths (a third is fine too)' : 'begin on a perfect consonance');
+          }
+        }
+      }
+    }
+    if (!cfg.block && cfg.start && !cfg.tonal && nv >= 3) {
+      const ev = evs[nv - 1], i = ev.findIndex(e => e.kind === 'a');
+      if (i >= 0 && ev[i].p && pc(ev[i].p) !== tonicPc(hk)) push('start', true, nv - 1, i, 'the lowest voice begins on the final');
+    }
+    let complete = true; for (const ev of evs) for (const e of ev) if (e.kind !== 'r' && !e.p) complete = false;
+    if (!cfg.block && cfg.end && full && complete) {
+      let tl = 0;
+      for (const t of times) { let c = 0; for (let v = 0; v < nv; v++) if (sound(v, t)) c++; if (c >= 2) tl = t }
+      const fin = tonicPc(hk), bass = bassAt(tl), [bi, bn] = sound(bass, tl);
+      if (pc(bn) !== fin) push('end', true, bass, bi, 'the lowest voice must end on the final');
+      for (let v = 0; v < nv; v++) {
+        const x = sound(v, tl); if (!x) continue;
+        const rel = mod(pc(x[1]) - fin, 12);
+        if (!(rel === 0 || rel === 7 || (rel === 4 && nv >= 3))) push('end', true, v, x[0], nv >= 3 ? 'close on the final, its fifth, or a major third' : 'close on the final or its fifth');
+      }
+      let up = false, down = false;
+      for (let v = 0; v < nv; v++) {
+        const ev = evs[v], li = covering(ev, tl);
+        if (li === null || ev[li].kind === 'r') continue;
+        let pi = null; for (let k = li - 1; k >= 0; k--) if (ev[k].kind === 'a') { pi = k; break }
+        if (pi === null) continue;
+        const a = ev[pi].p, b = ev[li].p; if (!a || !b) continue;
+        const m = mel(a, b);
+        if (pc(b) === fin && m.step) {
+          if (m.dm > 0) {
+            up = true;
+            const unraised = cfg.tonal ? (!!cfg.minor && degree(hk, a) === 6 && a.a === keyAcc(hk, letter(a))) : (letter(a) === fictaLetter(cfg.fin) && a.a === 0);
+            if (unraised) push('leading', true, v, pi, 'raise the leading tone at the cadence');
+          } else down = true;
+        }
+      }
+      if (!(up && down)) push('cadence', true, bass, bi, 'cadence: one voice steps up to the final while another steps down to it');
+    }
+
+    // --- tonal answer
+    if (cfg.answer) {
+      const ans = cfg.answer, ev = evs[ans.v];
+      const att = ev.map((e, i) => i).filter(i => ev[i].kind === 'a');
+      let off = null;
+      for (let k = 0; k < ans.notes.length; k++) {
+        const ei = att[ans.from + k]; if (ei === undefined) break;
+        const u = ev[ei].p; if (!u) continue;
+        const want = ans.notes[k];
+        if (off === null) off = Math.round((u.d - want.d) / 7) * 7;
+        if (u.d !== want.d + off || u.a !== want.a) push('answer', true, ans.v, ei, ans.tonal[k] ? "tonal answer: in the head, the subject's 5̂ is answered by 1̂ (and 1̂ by 5̂)" : "real answer here: the subject's note, a fifth higher");
+      }
+    }
+
+    // --- invertible
+    if (cfg.inv !== null && cfg.inv !== undefined) {
+      const q = { cfg: { ...cfg, inv: null, answer: null, start: false, end: false }, voices: [p.voices[1], p.voices[0]] };
+      const moved = notes[0].map(n => n ? transpose(hk, n, cfg.inv) : null);
+      for (const is of check(q, [notes[1], moved], full)) {
+        if (!INV_RULES.includes(is.rule)) continue;
+        const v = 1 - is.v;
+        push('inv-' + is.rule, is.err || is.rule === 'cross', v, is.at, 'inverted: ' + is.msg);
+      }
+    }
+    out.sort((x, y) => x.v - y.v || x.at - y.at || (y.err - x.err) || (x.rule < y.rule ? -1 : x.rule > y.rule ? 1 : 0));
+    return out;
+  }
+
+  // ---------------------------------------------------------------- stretto (levels.rs)
+  function place(durs, notes, offset, bars) {
+    const total = bars * BAR, r = Array.from({ length: bars }, () => []), given = [];
+    const put = (t, d, k) => {
+      while (d > 0) {
+        const b = Math.floor(t / BAR), room = BAR - t % BAR, x = Math.min(d, room);
+        r[b].push([x, k]); t += x; d -= x;
+        if (k === 'a') k = 't';
+      }
+    };
+    let t = 0;
+    if (offset > 0) { put(0, offset, 'r'); t = offset }
+    durs.forEach((d, i) => { put(t, d, 'a'); given.push(notes[i]); t += d });
+    if (t < total) put(t, total - t, 'r');
+    return [r, given];
+  }
+  function strettoPuzzle(cfg, durs, notes, delay, dd) {
+    const len = durs.reduce((a, b) => a + b, 0);
+    const bars = Math.floor((delay + len + BAR - 1) / BAR);
+    const hk = home(cfg);
+    const moved = notes.map(n => transpose(hk, n, dd));
+    const [lr, lg] = place(durs, notes, 0, bars), [fr, fg] = place(durs, moved, delay, bars);
+    const mk = (nm, r, g) => ({ name: nm, rhythm: r, given: g, copies: [], lo: 0, hi: 70 });
+    const lead = mk('Subject', lr, lg), foll = mk('Stretto entry', fr, fg);
+    return { cfg: { ...cfg, start: false, end: false }, voices: dd > 0 ? [foll, lead] : [lead, foll] };
+  }
+  const errors = v => v.filter(i => i.err).length;
+  return { home, keyAt, keyAcc, tonicPc, degree, transpose, shift, attacks, assemble, editable, check, errors, place, strettoPuzzle, pc };
+})();
+if (typeof module !== 'undefined') module.exports = POLY;

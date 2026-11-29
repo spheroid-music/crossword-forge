@@ -36,6 +36,10 @@ pub struct Challenge {
     pub cf: Vec<Note>,
     pub lo: i32, // counterpoint range (diatonic numbers, inclusive)
     pub hi: i32,
+    /// Invertible counterpoint: the line moved down this many diatonic steps
+    /// (7 = octave, 9 = tenth, 11 = twelfth) must also work on the other side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inv: Option<i32>,
 }
 
 #[derive(Clone, Debug)]
@@ -457,9 +461,26 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             }
         }
     }
+    if let Some(dd) = ch.inv {
+        // the inverted pair, checked up to the cadence (the last two bars are free)
+        let sh = if ch.above { -dd } else { dd };
+        let flip = Challenge { above: !ch.above, inv: None, lo: ch.lo + sh, hi: ch.hi + sh, ..ch.clone() };
+        let moved: Vec<Option<Note>> = pitches.iter().map(|p| p.map(|n| Note::new(n.d + sh, 0))).collect();
+        let cut = (bars as i32 - 2) * BAR;
+        for is in check(&flip, r, &moved, full) {
+            if !INV_RULES.contains(&is.rule.as_str()) || ev[is.at].start >= cut {
+                continue;
+            }
+            let err = is.err || is.rule == "cross";
+            push(&mut out, &format!("inv-{}", is.rule), err, is.at, format!("inverted: {}", is.msg));
+        }
+    }
     out.sort_by_key(|i| (i.at, !i.err));
     out
 }
+
+/// Harmonic rules that also apply to the inverted pair.
+pub const INV_RULES: [&str; 7] = ["diss", "susp", "upbeat-diss", "par", "hidden", "par-db", "cross"];
 
 pub fn errors(v: &[Issue]) -> usize {
     v.iter().filter(|i| i.err).count()

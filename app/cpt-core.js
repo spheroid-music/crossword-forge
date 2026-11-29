@@ -258,9 +258,21 @@ const CPT = (() => {
         }
       }
     }
+    if (ch.inv) {
+      // the inverted pair, checked up to the cadence (the last two bars are free)
+      const sh = ch.above ? -ch.inv : ch.inv;
+      const flip = { ...ch, above: !ch.above, inv: null, lo: ch.lo + sh, hi: ch.hi + sh };
+      const moved = pitches.map(p => p ? { d: p.d + sh, a: 0 } : null);
+      const cut = (bars - 2) * BAR;
+      for (const is of check(flip, r, moved, full)) {
+        if (!INV_RULES.includes(is.rule) || ev[is.at].start >= cut) continue;
+        push('inv-' + is.rule, is.err || is.rule === 'cross', is.at, 'inverted: ' + is.msg);
+      }
+    }
     out.sort((p, q) => p.at - q.at || (q.err - p.err));
     return out;
   }
+  const INV_RULES = ['diss', 'susp', 'upbeat-diss', 'par', 'hidden', 'par-db', 'cross'];
   return { BAR, LETTERS, MODE_NAMES, midi, name, letter, harm, mel, fictaLetter, fixedRhythm, TEMPLATES, attackCount, build, check, mod, fdiv };
 })();
 if (typeof module !== 'undefined') module.exports = CPT;
