@@ -129,7 +129,6 @@ const SCORE = (() => {
       const e = sounding(spec.voices[spec.sel.v].ev, spec.sel.t);
       const clef = spec.staves[si].clef;
       if (e && e.start === spec.sel.t) h += `<circle cx="${p.x}" cy="${yOf(g, p.s, si, clef, e.p.d)}" r="${ls * 1.05}" class="halo"/>`;
-      else h += `<circle cx="${p.x}" cy="${staffTop(g, p.s, si) + 2 * ls}" r="${ls * 0.75}" class="ghost"/>`;
     }
     h += `<g id="cp-ph"></g>`;
     // systems: staves, clefs, signatures, barlines, rhythm cells
