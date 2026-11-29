@@ -96,12 +96,14 @@ def rebuild_index() -> list[dict]:
             continue
         p = json.loads(f.read_text())
         items.append({"id": p["id"], "kind": p["kind"], "title": p["title"], "date": p["date"],
-                      "difficulty": p["difficulty"], "size": f"{p['rows']}x{p['cols']}"})
-    items.sort(key=lambda x: (x["date"], x["kind"]), reverse=True)
+                      "difficulty": p.get("difficulty", ""),
+                      "size": f"{p['rows']}x{p['cols']}" if "rows" in p else ""})
+    order = {"daily": 0, "mini": 1, "counterpoint": 2, "steel": 3}
+    items.sort(key=lambda x: (x["date"], -order.get(x["kind"], 9)), reverse=True)
     (PUZ / "index.json").write_text(json.dumps(items, indent=1))
     # recently used entries, for `xwf fill --exclude`
     used = sorted({e["answer"] for f in PUZ.glob("*.json") if f.name != "index.json"
-                   for e in json.loads(f.read_text())["entries"] if len(e["answer"]) >= 5})
+                   for e in json.loads(f.read_text()).get("entries", []) if len(e["answer"]) >= 5})
     (ROOT_DIR / "data" / "used_entries.txt").write_text("\n".join(used) + "\n")
     return items
 

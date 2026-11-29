@@ -9,8 +9,11 @@ engine/      Rust: autofill (CSP + arc consistency + dom/wdeg + undo trail),
              word search, grid checks.     → binary: engine/target/release/xwf
 forge/       Python glue: puzzle assembly/validation, .ipuz export, archive index,
              local refill (refine.py), multi-pattern ranking (pick.py)
-app/         Single-file solver (index.html): rebus, pencil, check/reveal,
-             autocheck, timer + pause, touch keyboard, archive, constructor notes
+app/         Solver app: index.html (crossword: rebus, pencil, check/reveal, timer,
+             touch keyboard, archive, notes) + games.js (Fux + Steel tabs) +
+             cpt-core.js (counterpoint checker). scripts/build_app.py → build/index.html
+games/       Rust: daily species-counterpoint generator/solver/checker (Fux strict)
+             and pedal-steel E9 voicing enumerator → binary games/target/release/dailies
 data/        Word lists (personal.dict, overrides.dict, blocklist.txt),
              used_entries.txt (auto), build/ (fetched lists, gitignored)
 puzzles/     Built puzzles (*.json), sources (src/), exports (ipuz/)

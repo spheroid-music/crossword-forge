@@ -3,3 +3,4 @@ data/build/
 work/
 __pycache__/
 *.pyc
+build/

@@ -5,9 +5,13 @@ follow this file. Izzy solves in the published artifact; **never show answers in
 
 ## Facts you need
 - Solver artifact: slug `59a41ba5-664b-44f9-9f1d-859e79e5a5b0`
-  (https://claude.ai/artifact/C51zBx9Yshbbu8XLJrCYUF). Files: `index.html` (= `app/index.html`),
-  `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in **patch** mode,
-  sending only the new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the app changed).
+  (https://claude.ai/artifact/C51zBx9Yshbbu8XLJrCYUF). Files: `index.html` (= **`build/index.html`**,
+  made by `python3 scripts/build_app.py`, which inlines `app/cpt-core.js` + `app/games.js` into
+  `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
+  **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
+  app changed). The app only shows puzzles dated on or before the viewer's today.
+- Tabs: Daily (15x15) · Mini · Fux (species counterpoint) · Steel (voicing hunt) · Archive.
+  Progress is per-device localStorage (Izzy chose no sync).
 - Preferences: themed 15x15 at **Thursday-ish** difficulty (tricky theme: rebus, letter play,
   hidden words, etc.). "Seasoned" personal mix: themes often nod to Izzy's world
   (jazz, guitar and pedal steel, Monk/Mingus/Frisell, Ligeti/Stravinsky/Ives, Linux/Hyprland,
@@ -54,8 +58,21 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
 `xwf fill` on a 5x5 template (`#---#` corners or open) with `--min-score 60 --want 60`,
 pick the liveliest fill, clue it lightly (a jazz nod is welcome), and build with `kind: "mini"`.
 
-## Ideas parked for later (Izzy asked)
-- Daily **species counterpoint** challenge (gamified, Fux-style).
-- Daily **pedal steel voicing hunt**: find all voicings of a triad on E9 (Buddy Emmons
-  copedent), with a found-X-of-Y counter. Reuse tech from Izzy's Copedent project.
-  Ask Izzy about scope before building.
+## Counterpoint + steel games (pre-generated, no daily work needed)
+- Rust crate `games/` (binary `dailies`): `dailies gen --from YYYY-MM-DD --days N` writes
+  `puzzles/<date>-cpt.json` (five challenges, species 1-5, Fux strict, each proven solvable with a
+  stored model answer) and `puzzles/<date>-steel.json` (all 3-string grips of the day's triad).
+  Then `python3 -m forge.puzzle index`, build, publish. **Generated through 2027-01-31**;
+  extend before then.
+- Izzy's choices: Fux strict rulebook; five challenges a day (one per species); a steel voicing =
+  bar fret 0-11 + legal pedal/lever combo + 3 strings sounding exactly the triad, within a
+  6-string reach, deduped by (fret, strings, pitches).
+- Copedent (Emmons E9, no LKV): A raises 5+10 (B→C#), B raises 3+6 (G#→A), C raises 4 (E→F#)
+  and 5 (B→C#), LKL raises 4+8 (E→F), LKR lowers 4+8 (E→D#), RKL raises 1+7 (F#→G), RKR lowers
+  2 (D#→D) and 9 (D→C#). A+C never together; P0 (planned: 5 B→C, 6 G#→A#) only alone or with A,
+  off by default in the app. *Unconfirmed against her Copedent app: ask Izzy if anything's off.*
+- The rule checker exists twice: `games/src/cpt.rs` (generator/solver) and `app/cpt-core.js`
+  (live feedback). After changing either, run `games/target/release/dailies parity --n 4000` and
+  `node scripts/parity.mjs`; they must agree 100%.
+- Rule ids and their Fux sources are listed in the app's Rules sheet. Izzy is the authority: if she
+  says a rule is wrong, change both checkers, rerun parity, regenerate future days with `--force`.

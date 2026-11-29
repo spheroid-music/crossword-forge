@@ -6,7 +6,7 @@
 <title>Izzy's Daily Crossword</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Music&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday puzzle page, calm and quick, nothing between Izzy and the grid
    IDEA a newspaper puzzle page reprinted in her terminal's Gruvbox palette
@@ -113,6 +113,60 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.game{max-width:900px;margin:0 auto;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:6px}
+.chip{border:1px solid var(--bg3);background:var(--bg1);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;font-size:15px}
+.chip[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .stars{color:#d79921;margin-left:4px}
+.chip[aria-selected=true] .stars{color:#fabd2f}
+.cp-info{font-size:14px;color:var(--ink2);padding-bottom:4px}
+.cp-rhythm{display:flex;gap:0;overflow:hidden;min-height:0}
+.staffwrap{position:relative;overflow-x:auto;overflow-y:hidden;background:var(--cell);border:1px solid var(--bg3);border-radius:10px;height:clamp(200px,34vh,300px);touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.staffwrap svg{display:block;height:100%}
+.staffwrap text.clef{font-family:"Noto Music","Segoe UI Symbol",serif}
+.cp-ctrl{display:flex;gap:6px;padding-top:8px}
+.cp-ctrl .btn{flex:1;justify-content:center;min-height:44px;font-size:16px}
+.cp-issues{padding-top:8px;font-size:14px;overflow-y:auto}
+.iss{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer}
+.iss:hover{background:var(--bg2)}
+.iss i{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.iss.e i{background:var(--red)}.iss.w i{background:var(--orange)}
+.iss b{font-weight:700;white-space:nowrap}
+.verdict{padding:8px 10px;border-radius:8px;background:var(--bg2);font-weight:600;margin-bottom:4px}
+.verdict.ok{background:color-mix(in srgb,var(--green) 25%,var(--bg))}
+.rcell{flex:none;border:0;background:none;font:600 14px 'Noto Music',Inter,sans-serif;letter-spacing:1px;color:var(--ink2);padding:4px 0;border-radius:6px;text-align:center}
+.rcell:not(:disabled){background:var(--bg2);color:var(--ink)}
+.st-count{font-weight:800;font-size:clamp(28px,5vw,40px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-count span{font-size:.55em;color:var(--mute);margin-left:4px}
+.st-prog{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.st-prog i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+.st-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-bottom:8px}
+.st-row .lbl2{font-weight:700;color:var(--ink2);font-size:14px;margin-right:2px}
+.st-fret{font-size:24px;font-weight:800;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.st-inv{margin-left:auto;font-size:13px;color:var(--ink2);text-align:right}
+.st-feet .lbl2{width:3.4em}.st-btns{display:flex;gap:6px;flex:1}.st-btns .btn{flex:1;justify-content:center;padding:0 4px}
+.st-strings{display:grid;grid-template-rows:repeat(10,minmax(0,1fr));gap:3px;flex:1;min-height:0}
+.str{display:flex;align-items:center;gap:10px;border:1px solid var(--bg3);background:var(--bg1);border-radius:8px;padding:0 10px;min-height:34px;font-size:15px;text-align:left}
+.str .sn{font-weight:800;width:1.6em;color:var(--mute)}
+.str .nn{font-weight:700;width:3.4em;font-variant-numeric:tabular-nums}
+.str .pl{font-size:13px;color:var(--orange);font-weight:600}
+.str .line{flex:1;height:2px;background:var(--bg3);border-radius:1px}
+.str.on{background:var(--cur);color:var(--curink);border-color:var(--cur)}
+.str.on .sn,.str.on .pl{color:var(--curink)}
+.st-msg{min-height:24px;padding:6px 2px;font-weight:600;font-size:15px}
+.st-msg.good{color:var(--green)}.st-msg.bad{color:var(--red)}
+.st-list{display:flex;gap:5px;flex-wrap:wrap;max-height:84px;overflow-y:auto;padding-bottom:6px}
+.fchip{font-size:12px;font-weight:600;border-radius:6px;padding:3px 7px;background:var(--bg2);white-space:nowrap}
+.fchip.miss{background:none;border:1px dashed var(--bg3);color:var(--mute)}
+.st-foot .btn{flex:1;justify-content:center}
+.cope{width:100%;border-collapse:collapse;font-size:14px}.cope th,.cope td{border-bottom:1px solid var(--bg2);padding:4px 6px;text-align:center}
+body.touch #view-cpt:not([hidden]),body.touch #view-steel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
+body.touch .game .bar{padding:4px 0}
+body.touch .game .ptitle h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch .game #cp-meta,body.touch .game #st-meta{font-size:12.5px}
+body.touch .cp-issues{flex:1;min-height:0}
+body.touch .staffwrap{height:auto;flex:0 1 270px;min-height:180px}
+body.touch .str{min-height:0}
 @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.board{max-width:600px;margin:0 auto;width:100%}.clues{position:static;max-height:none}.list{max-height:340px}}
 body.touch .kb{display:flex}body.touch .clues.hidecoarse{display:none}body.touch #b-pencil{display:none}
 /* phones/tablets: the whole solve fits one screen, no page scroll */
@@ -127,7 +181,7 @@ body.touch .status{display:none}
 body.touch header{padding-bottom:4px;border-bottom-width:2px}
 body.touch .tab{min-height:34px;padding:4px 10px}
 body.touch .bar{flex-wrap:nowrap;gap:6px;padding:6px 0}
-body.touch .ptitle{flex:1 1 auto;flex-basis:auto}
+body.touch #view-puzzle .ptitle{display:none}body.touch .timer{margin-right:auto!important;text-align:left}
 body.touch .bar>*:not(.ptitle){flex-shrink:0}
 body.touch header{flex-wrap:nowrap;gap:6px}body.touch header .tabs{width:auto;margin-right:auto}body.touch header .tab{flex:none}body.touch header .timer{margin-left:auto}
 body.touch .ptitle h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -159,6 +213,8 @@ body.touch .ptitle h1{font-size:16px}}
     <nav class="tabs" role="tablist">
       <button class="tab" id="tab-daily" role="tab" aria-selected="true">Daily</button>
       <button class="tab" id="tab-mini" role="tab" aria-selected="false">Mini</button>
+      <button class="tab" id="tab-cpt" role="tab" aria-selected="false">Fux</button>
+      <button class="tab" id="tab-steel" role="tab" aria-selected="false">Steel</button>
       <button class="tab" id="tab-archive" role="tab" aria-selected="false">Archive</button>
     </nav>
   </header>
@@ -197,6 +253,40 @@ body.touch .ptitle h1{font-size:16px}}
     </main>
   </section>
 
+  <section id="view-cpt" class="game" hidden>
+    <div class="bar"><div class="ptitle"><h1 id="cp-title">Species Counterpoint</h1><p id="cp-meta"></p></div>
+      <button class="btn" id="cp-rules">Rules</button></div>
+    <div class="chips" id="cp-chips"></div>
+    <div class="cp-info" id="cp-info"></div>
+    <div class="cp-rhythm" id="cp-rhythm"></div>
+    <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
+    <div class="cp-ctrl">
+      <button class="btn" data-c="prev" aria-label="Previous note">◀</button><button class="btn" data-c="up" aria-label="Up a step">▲</button>
+      <button class="btn" data-c="down" aria-label="Down a step">▼</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
+      <button class="btn" data-c="sharp" aria-label="Sharp">♯</button><button class="btn" data-c="del" aria-label="Clear note">⌫</button>
+    </div>
+    <div class="cp-ctrl">
+      <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="live" id="cp-live" aria-pressed="false">Live hints</button>
+      <button class="btn" data-c="check" id="cp-check" aria-pressed="true">Check</button><button class="btn" data-c="model" id="cp-model">Model</button>
+    </div>
+    <div class="cp-issues" id="cp-issues"></div>
+  </section>
+
+  <section id="view-steel" class="game" hidden>
+    <div class="bar"><div class="ptitle"><h1 id="st-title">Voicing hunt</h1><p id="st-meta"></p></div>
+      <div class="st-count"><b id="st-found">0</b><span>/ <span id="st-total">0</span></span></div></div>
+    <div class="st-prog"><i id="st-bar"></i></div>
+    <div class="st-row"><span class="lbl2">Bar</span><button class="btn" id="st-fm" aria-label="Fret down">−</button><b class="st-fret" id="st-fret">0</b><button class="btn" id="st-fp" aria-label="Fret up">+</button>
+      <span class="st-inv" id="st-inv"></span></div>
+    <div class="st-row st-feet"><span class="lbl2">Feet</span><span class="st-btns" id="st-feet"></span></div>
+    <div class="st-row st-feet"><span class="lbl2">Knees</span><span class="st-btns" id="st-knees"></span></div>
+    <div class="st-strings" id="st-strings"></div>
+    <div class="st-msg" id="st-msg">Pick three strings.</div>
+    <div class="st-list" id="st-list"></div>
+    <div class="st-row st-foot"><button class="btn" id="st-clear">Clear</button><button class="btn" id="st-cope">Copedent</button>
+      <button class="btn" id="st-p0" aria-pressed="false">P0</button><button class="btn" id="st-reveal">Reveal</button></div>
+  </section>
+
   <section id="view-archive" hidden>
     <div class="bar"><div class="ptitle"><h1>Archive</h1><p>Every puzzle so far. Progress is saved in this browser.</p></div></div>
     <div class="archive" id="archive"></div>
@@ -213,12 +303,16 @@ body.touch .ptitle h1{font-size:16px}}
   <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
   <div class="keys"><kbd>Space</kbd><span>switch direction</span><kbd>Tab</kbd> <span>next clue (<kbd>Shift</kbd> for previous)</span><kbd>Esc</kbd><span>rebus: type several letters, <kbd>Enter</kbd> to commit</span><kbd>`</kbd><span>pencil on/off</span><kbd>Ctrl P</kbd><span>pause</span><kbd>Backspace</kbd><span>delete, then step back</span></div>
   <div class="acts"><button class="btn" id="set-close">Done</button></div></div></div>
+<div class="modal" id="m-info"><div class="sheet"><h2 id="info-h"></h2><div class="notes" id="info-b"></div><div class="acts"><button class="btn" id="info-close">Close</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
+/*__CPT_CORE__*/
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
-const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;if(TOUCH){document.body.classList.add('touch');const hd=document.querySelector('header');hd.append(document.getElementById('timer'),document.getElementById('b-pause'))}
+const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=s=>{const L=esc(s).split('\n');let h='',ul=false;for(const l of L){const t=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');if(/^- /.test(l)){if(!ul){h+='<ul>';ul=true}h+='<li>'+t.slice(2)+'</li>'}else{if(ul){h+='</ul>';ul=false}if(l.trim())h+='<p>'+t+'</p>'}}return h+(ul?'</ul>':'')};
@@ -236,23 +330,37 @@ async function boot(){
   try{index=await getJSON('index.json')}catch(e){$('ptitle').textContent='No puzzles found';return}
   window.addEventListener('hashchange',route);route();
 }
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const avail=()=>index.filter(x=>x.date<=todayStr());
+const latest=kind=>avail().find(x=>x.kind===kind);
+const VIEWS=['view-puzzle','view-cpt','view-steel','view-archive'];
+function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)CPV.stop()}
 function route(){
   const h=location.hash.slice(1);
   if(h==='archive')return showArchive();
   let id=h.startsWith('p-')?h.slice(2):null;
-  if(h==='mini'||!id&&h!=='daily'&&h){id=(index.find(x=>x.kind==='mini')||{}).id}
-  if(!id)id=(index.find(x=>x.kind==='daily')||index[0]||{}).id;
-  if(id)openPuzzle(id);
+  const map={mini:'mini',fux:'counterpoint',steel:'steel'};
+  if(!id&&map[h])id=(latest(map[h])||{}).id;
+  if(!id)id=(latest('daily')||avail()[0]||{}).id;
+  if(id)openAny(id);
 }
-function setTab(t){for(const k of ['daily','mini','archive'])$('tab-'+k).setAttribute('aria-selected',k===t)}
-$('tab-daily').onclick=()=>{const d=index.find(x=>x.kind==='daily');location.hash=d?'p-'+d.id:'daily'};
-$('tab-mini').onclick=()=>{const d=index.find(x=>x.kind==='mini');location.hash=d?'p-'+d.id:'mini'};
+function setTab(t){for(const k of ['daily','mini','cpt','steel','archive'])$('tab-'+k).setAttribute('aria-selected',k===t)}
+const goKind=(kind,fallback)=>{const d=latest(kind);location.hash=d?'p-'+d.id:fallback};
+$('tab-daily').onclick=()=>goKind('daily','daily');
+$('tab-mini').onclick=()=>goKind('mini','mini');
+$('tab-cpt').onclick=()=>goKind('counterpoint','fux');
+$('tab-steel').onclick=()=>goKind('steel','steel');
 $('tab-archive').onclick=()=>{location.hash='archive'};
-
-async function openPuzzle(id){
-  stopTimer();
+async function openAny(id){
   let p;try{p=await getJSON(id+'.json')}catch(e){toast('Could not load that puzzle');return}
-  P=p;$('view-archive').hidden=true;$('view-puzzle').hidden=false;setTab(p.kind==='mini'?'mini':'daily');
+  if(p.kind==='counterpoint'){showView('view-cpt');setTab('cpt');CPV.open(p)}
+  else if(p.kind==='steel'){showView('view-steel');setTab('steel');STV.open(p)}
+  else openPuzzle(p);
+}
+
+function openPuzzle(p){
+  stopTimer();
+  P=p;showView('view-puzzle');setTab(p.kind==='mini'?'mini':'daily');
   $('ptitle').textContent=p.title||'Crossword';
   const d=new Date(p.date+'T12:00:00');
   $('pmeta').textContent=[d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),p.difficulty,'by '+p.author].filter(Boolean).join(' · ');
@@ -440,6 +548,8 @@ for(const [b,d] of [['b-check','d-check'],['b-reveal','d-reveal']]){$(b).onclick
 document.addEventListener('click',closeDrops);
 $('m-auto').textContent='Autocheck: '+(S.auto?'on':'off');
 $('done-close').onclick=()=>$('m-done').classList.remove('on');
+$('info-close').onclick=()=>$('m-info').classList.remove('on');
+const info=(h,html)=>{$('info-h').textContent=h;$('info-b').innerHTML=html;$('m-info').classList.add('on')};
 $('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
 const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
 for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
@@ -448,13 +558,18 @@ for(const m of document.querySelectorAll('.modal'))m.addEventListener('click',ev
 
 // ---------- archive
 function showArchive(){
-  stopTimer();setTab('archive');$('view-puzzle').hidden=true;$('view-archive').hidden=false;
-  $('archive').innerHTML=index.map(x=>{const s=store.get('xw-'+x.id,null);const st=s&&s.done?`<span class="st solved">Solved · ${fmt(s.t)}</span>`:s&&s.v&&s.v.some(Boolean)?`<span class="st prog">In progress · ${fmt(s.t)}</span>`:'<span class="st">Not started</span>';
+  showView('view-archive');setTab('archive');
+  const label={daily:x=>x.difficulty||'Daily',mini:()=>'Mini',counterpoint:()=>'Counterpoint',steel:()=>'Steel'};
+  $('archive').innerHTML=avail().map(x=>{const s=store.get('xw-'+x.id,null);let st='<span class="st">Not started</span>';
+    if(x.kind==='counterpoint'){if(s&&s.ch){const n=s.ch.filter(c=>c.solved).length,stars=s.ch.reduce((a,c)=>a+(c.stars||0),0);if(n)st=`<span class="st ${n===5?'solved':'prog'}">${n}/5 species · ${stars}★</span>`}}
+    else if(x.kind==='steel'){if(s&&s.found&&s.found.length)st=`<span class="st prog">${s.found.length} grips found</span>`}
+    else st=s&&s.done?`<span class="st solved">Solved · ${fmt(s.t)}</span>`:s&&s.v&&s.v.some(Boolean)?`<span class="st prog">In progress · ${fmt(s.t)}</span>`:st;
     const d=new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-    return `<button class="card" data-id="${esc(x.id)}"><span class="k">${esc(d)} · ${esc(x.kind==='mini'?'Mini':x.difficulty||'Daily')} · ${esc(x.size)}</span><span class="t">${esc(x.title)}</span>${st}</button>`}).join('');
+    return `<button class="card" data-id="${esc(x.id)}"><span class="k">${esc(d)} · ${esc((label[x.kind]||label.daily)(x))}${x.size?' · '+esc(x.size):''}</span><span class="t">${esc(x.title)}</span>${st}</button>`}).join('');
 }
 $('archive').addEventListener('click',ev=>{const c=ev.target.closest('.card');if(c)location.hash='p-'+c.dataset.id});
 
+/*__GAMES__*/
 boot();
 }
 </script>

@@ -10,5 +10,6 @@ if [ ! -s data/build/nexus.dict ]; then
 fi
 echo "building engine..."
 (cd engine && cargo build --release --quiet)
+(cd games && cargo build --release --quiet)
 pip install --quiet --break-system-packages playwright >/dev/null 2>&1 || true
 echo "ready: $(wc -l < data/build/nexus.dict) entries; engine at engine/target/release/xwf"

@@ -1,11 +1,1011 @@
 [
  {
-  "id": "2026-11-29-mini",
-  "kind": "mini",
-  "title": "Mini",
-  "date": "2026-11-29",
-  "difficulty": "Mini",
-  "size": "5x5"
+  "id": "2027-01-31-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-31",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-31-steel",
+  "kind": "steel",
+  "title": "C+ voicing hunt",
+  "date": "2027-01-31",
+  "difficulty": "C augmented",
+  "size": ""
+ },
+ {
+  "id": "2027-01-30-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-30",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-30-steel",
+  "kind": "steel",
+  "title": "C voicing hunt",
+  "date": "2027-01-30",
+  "difficulty": "C major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-29-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-29",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-29-steel",
+  "kind": "steel",
+  "title": "Am voicing hunt",
+  "date": "2027-01-29",
+  "difficulty": "A minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-28-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-28",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-28-steel",
+  "kind": "steel",
+  "title": "B\u00b0 voicing hunt",
+  "date": "2027-01-28",
+  "difficulty": "B diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-27-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-27",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-27-steel",
+  "kind": "steel",
+  "title": "D+ voicing hunt",
+  "date": "2027-01-27",
+  "difficulty": "D augmented",
+  "size": ""
+ },
+ {
+  "id": "2027-01-26-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-26",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-26-steel",
+  "kind": "steel",
+  "title": "F+ voicing hunt",
+  "date": "2027-01-26",
+  "difficulty": "F augmented",
+  "size": ""
+ },
+ {
+  "id": "2027-01-25-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-25",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-25-steel",
+  "kind": "steel",
+  "title": "Dm voicing hunt",
+  "date": "2027-01-25",
+  "difficulty": "D minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-24-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-24",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-24-steel",
+  "kind": "steel",
+  "title": "A voicing hunt",
+  "date": "2027-01-24",
+  "difficulty": "A major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-23-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-23",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-23-steel",
+  "kind": "steel",
+  "title": "C voicing hunt",
+  "date": "2027-01-23",
+  "difficulty": "C major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-22-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-22",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-22-steel",
+  "kind": "steel",
+  "title": "F\u266f\u00b0 voicing hunt",
+  "date": "2027-01-22",
+  "difficulty": "F\u266f diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-21-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-21",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-21-steel",
+  "kind": "steel",
+  "title": "Cm voicing hunt",
+  "date": "2027-01-21",
+  "difficulty": "C minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-20-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-20",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-20-steel",
+  "kind": "steel",
+  "title": "F\u266f voicing hunt",
+  "date": "2027-01-20",
+  "difficulty": "F\u266f major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-19-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-19",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-19-steel",
+  "kind": "steel",
+  "title": "A\u266d voicing hunt",
+  "date": "2027-01-19",
+  "difficulty": "A\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-18-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-18",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-18-steel",
+  "kind": "steel",
+  "title": "C voicing hunt",
+  "date": "2027-01-18",
+  "difficulty": "C major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-17-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-17",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-17-steel",
+  "kind": "steel",
+  "title": "C voicing hunt",
+  "date": "2027-01-17",
+  "difficulty": "C major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-16-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-16",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-16-steel",
+  "kind": "steel",
+  "title": "D voicing hunt",
+  "date": "2027-01-16",
+  "difficulty": "D major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-15-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-15",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-15-steel",
+  "kind": "steel",
+  "title": "C voicing hunt",
+  "date": "2027-01-15",
+  "difficulty": "C major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-14-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-14",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-14-steel",
+  "kind": "steel",
+  "title": "Bm voicing hunt",
+  "date": "2027-01-14",
+  "difficulty": "B minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-13-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-13",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-13-steel",
+  "kind": "steel",
+  "title": "G\u00b0 voicing hunt",
+  "date": "2027-01-13",
+  "difficulty": "G diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-12-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-12",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-12-steel",
+  "kind": "steel",
+  "title": "F\u00b0 voicing hunt",
+  "date": "2027-01-12",
+  "difficulty": "F diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-11-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-11",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-11-steel",
+  "kind": "steel",
+  "title": "A\u266d\u00b0 voicing hunt",
+  "date": "2027-01-11",
+  "difficulty": "A\u266d diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-10-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-10",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-10-steel",
+  "kind": "steel",
+  "title": "F\u266f+ voicing hunt",
+  "date": "2027-01-10",
+  "difficulty": "F\u266f augmented",
+  "size": ""
+ },
+ {
+  "id": "2027-01-09-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-09",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-09-steel",
+  "kind": "steel",
+  "title": "Cm voicing hunt",
+  "date": "2027-01-09",
+  "difficulty": "C minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-08-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-08",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-08-steel",
+  "kind": "steel",
+  "title": "B voicing hunt",
+  "date": "2027-01-08",
+  "difficulty": "B major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-07-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-07",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-07-steel",
+  "kind": "steel",
+  "title": "A\u266dm voicing hunt",
+  "date": "2027-01-07",
+  "difficulty": "A\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-06-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-06",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-06-steel",
+  "kind": "steel",
+  "title": "A\u266d\u00b0 voicing hunt",
+  "date": "2027-01-06",
+  "difficulty": "A\u266d diminished",
+  "size": ""
+ },
+ {
+  "id": "2027-01-05-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-05",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-05-steel",
+  "kind": "steel",
+  "title": "D voicing hunt",
+  "date": "2027-01-05",
+  "difficulty": "D major",
+  "size": ""
+ },
+ {
+  "id": "2027-01-04-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-04",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-04-steel",
+  "kind": "steel",
+  "title": "Cm voicing hunt",
+  "date": "2027-01-04",
+  "difficulty": "C minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-03-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-03",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-03-steel",
+  "kind": "steel",
+  "title": "E\u266dm voicing hunt",
+  "date": "2027-01-03",
+  "difficulty": "E\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-02-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-02",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-02-steel",
+  "kind": "steel",
+  "title": "A\u266dm voicing hunt",
+  "date": "2027-01-02",
+  "difficulty": "A\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2027-01-01-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2027-01-01",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2027-01-01-steel",
+  "kind": "steel",
+  "title": "E voicing hunt",
+  "date": "2027-01-01",
+  "difficulty": "E major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-31-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-31",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-31-steel",
+  "kind": "steel",
+  "title": "Em voicing hunt",
+  "date": "2026-12-31",
+  "difficulty": "E minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-30-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-30",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-30-steel",
+  "kind": "steel",
+  "title": "C+ voicing hunt",
+  "date": "2026-12-30",
+  "difficulty": "C augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-29-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-29",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-29-steel",
+  "kind": "steel",
+  "title": "Fm voicing hunt",
+  "date": "2026-12-29",
+  "difficulty": "F minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-28-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-28",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-28-steel",
+  "kind": "steel",
+  "title": "D\u266dm voicing hunt",
+  "date": "2026-12-28",
+  "difficulty": "D\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-27-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-27",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-27-steel",
+  "kind": "steel",
+  "title": "B\u266dm voicing hunt",
+  "date": "2026-12-27",
+  "difficulty": "B\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-26-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-26",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-26-steel",
+  "kind": "steel",
+  "title": "D+ voicing hunt",
+  "date": "2026-12-26",
+  "difficulty": "D augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-25-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-25",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-25-steel",
+  "kind": "steel",
+  "title": "A\u266d voicing hunt",
+  "date": "2026-12-25",
+  "difficulty": "A\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-24-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-24",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-24-steel",
+  "kind": "steel",
+  "title": "Cm voicing hunt",
+  "date": "2026-12-24",
+  "difficulty": "C minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-23-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-23",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-23-steel",
+  "kind": "steel",
+  "title": "E voicing hunt",
+  "date": "2026-12-23",
+  "difficulty": "E major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-22-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-22",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-22-steel",
+  "kind": "steel",
+  "title": "D\u266d voicing hunt",
+  "date": "2026-12-22",
+  "difficulty": "D\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-21-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-21",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-21-steel",
+  "kind": "steel",
+  "title": "B\u266d voicing hunt",
+  "date": "2026-12-21",
+  "difficulty": "B\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-20-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-20",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-20-steel",
+  "kind": "steel",
+  "title": "G+ voicing hunt",
+  "date": "2026-12-20",
+  "difficulty": "G augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-19-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-19",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-19-steel",
+  "kind": "steel",
+  "title": "F\u266f+ voicing hunt",
+  "date": "2026-12-19",
+  "difficulty": "F\u266f augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-18-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-18",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-18-steel",
+  "kind": "steel",
+  "title": "E voicing hunt",
+  "date": "2026-12-18",
+  "difficulty": "E major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-17-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-17",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-17-steel",
+  "kind": "steel",
+  "title": "Am voicing hunt",
+  "date": "2026-12-17",
+  "difficulty": "A minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-16-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-16",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-16-steel",
+  "kind": "steel",
+  "title": "C+ voicing hunt",
+  "date": "2026-12-16",
+  "difficulty": "C augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-15-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-15",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-15-steel",
+  "kind": "steel",
+  "title": "B+ voicing hunt",
+  "date": "2026-12-15",
+  "difficulty": "B augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-14-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-14",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-14-steel",
+  "kind": "steel",
+  "title": "Dm voicing hunt",
+  "date": "2026-12-14",
+  "difficulty": "D minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-13-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-13",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-13-steel",
+  "kind": "steel",
+  "title": "E\u266dm voicing hunt",
+  "date": "2026-12-13",
+  "difficulty": "E\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-12-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-12",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-12-steel",
+  "kind": "steel",
+  "title": "F\u266f voicing hunt",
+  "date": "2026-12-12",
+  "difficulty": "F\u266f major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-11-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-11",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-11-steel",
+  "kind": "steel",
+  "title": "E voicing hunt",
+  "date": "2026-12-11",
+  "difficulty": "E major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-10-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-10",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-10-steel",
+  "kind": "steel",
+  "title": "Gm voicing hunt",
+  "date": "2026-12-10",
+  "difficulty": "G minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-09-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-09",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-09-steel",
+  "kind": "steel",
+  "title": "Gm voicing hunt",
+  "date": "2026-12-09",
+  "difficulty": "G minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-08-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-08",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-08-steel",
+  "kind": "steel",
+  "title": "C\u00b0 voicing hunt",
+  "date": "2026-12-08",
+  "difficulty": "C diminished",
+  "size": ""
+ },
+ {
+  "id": "2026-12-07-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-07",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-07-steel",
+  "kind": "steel",
+  "title": "Fm voicing hunt",
+  "date": "2026-12-07",
+  "difficulty": "F minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-06-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-06",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-06-steel",
+  "kind": "steel",
+  "title": "A\u266dm voicing hunt",
+  "date": "2026-12-06",
+  "difficulty": "A\u266d minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-05-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-05",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-05-steel",
+  "kind": "steel",
+  "title": "D\u266d voicing hunt",
+  "date": "2026-12-05",
+  "difficulty": "D\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2026-12-04-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-04",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-04-steel",
+  "kind": "steel",
+  "title": "Cm voicing hunt",
+  "date": "2026-12-04",
+  "difficulty": "C minor",
+  "size": ""
+ },
+ {
+  "id": "2026-12-03-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-03",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-03-steel",
+  "kind": "steel",
+  "title": "E\u266d+ voicing hunt",
+  "date": "2026-12-03",
+  "difficulty": "E\u266d augmented",
+  "size": ""
+ },
+ {
+  "id": "2026-12-02-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-02",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-02-steel",
+  "kind": "steel",
+  "title": "B\u00b0 voicing hunt",
+  "date": "2026-12-02",
+  "difficulty": "B diminished",
+  "size": ""
+ },
+ {
+  "id": "2026-12-01-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-12-01",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-12-01-steel",
+  "kind": "steel",
+  "title": "B\u266d voicing hunt",
+  "date": "2026-12-01",
+  "difficulty": "B\u266d major",
+  "size": ""
+ },
+ {
+  "id": "2026-11-30-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-11-30",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-11-30-steel",
+  "kind": "steel",
+  "title": "Bm voicing hunt",
+  "date": "2026-11-30",
+  "difficulty": "B minor",
+  "size": ""
  },
  {
   "id": "2026-11-29",
@@ -14,5 +1014,29 @@
   "date": "2026-11-29",
   "difficulty": "Thursday-ish",
   "size": "15x15"
+ },
+ {
+  "id": "2026-11-29-mini",
+  "kind": "mini",
+  "title": "Mini",
+  "date": "2026-11-29",
+  "difficulty": "Mini",
+  "size": "5x5"
+ },
+ {
+  "id": "2026-11-29-cpt",
+  "kind": "counterpoint",
+  "title": "Species Counterpoint",
+  "date": "2026-11-29",
+  "difficulty": "Fux strict",
+  "size": ""
+ },
+ {
+  "id": "2026-11-29-steel",
+  "kind": "steel",
+  "title": "B\u00b0 voicing hunt",
+  "date": "2026-11-29",
+  "difficulty": "B diminished",
+  "size": ""
  }
 ]
