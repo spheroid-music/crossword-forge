@@ -32,7 +32,7 @@ const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(
   .mk-e{fill:none;stroke:var(--red);stroke-width:2}.mk-w{fill:none;stroke:var(--orange);stroke-width:2;stroke-dasharray:4 2}
   .ph{fill:var(--orange);opacity:.18}.rest{fill:var(--ink2)}
   .fig,.vlab,.iv,.mo,.rc{font-family:Inter,sans-serif;text-anchor:middle}.fig{fill:var(--ink);font-weight:600}.vlab{fill:var(--mute);font-weight:600;text-anchor:start}
-  .iv{font-weight:800}.iv.p{fill:var(--ink)}.iv.i{fill:var(--green)}.iv.d{fill:var(--orange)}.mo{fill:var(--mute);font-weight:600}.mo.bad{fill:var(--red)}
+  .iv,.mo{fill:var(--red);font-weight:800}
   .rcell{fill:var(--bg1);stroke:var(--bg3)}.rcell.dis{opacity:.45}.rc{fill:var(--ink);font-family:"Noto Music",Inter,sans-serif}</style>`;
 
 // ---------------------------------------------------------------- shared renderer
@@ -47,12 +47,11 @@ const SCORE = (() => {
   function layout(spec, W, H) {
     const ns = spec.staves.length;
     const staffOf = v => spec.staves.findIndex(st => st.voices.includes(v));
-    const same = spec.pairs.map(([u, l]) => staffOf(u) === staffOf(l) ? staffOf(u) : -1);
-    const labTop = same.includes(0) ? 2.4 : 0;
-    const labBot = ns > 1 && same.includes(ns - 1) ? 2.6 : 0;
+    // interval rows sit above each system, motion rows below it (one row per pair of voices)
+    const np = spec.pairs.length;
     const rc = spec.rcells ? 2.6 : 0;
     const figs = spec.figs && spec.figs.length ? 3.0 : 0;
-    const top = 2.6 + labTop + rc, gap = 5.2, bottom = 2.2 + labBot + figs;
+    const top = 2.6 + rc + np * 1.3, gap = ns > 2 ? 4.0 : 4.4, bottom = 2.4 + figs + np * 1.25 + 1.6;
     const U = top + ns * 4 + (ns - 1) * gap + bottom;
     const durs = spec.voices.flatMap(v => v.ev.filter(e => e.kind !== 'r').map(e => e.dur));
     const minDur = durs.length ? Math.min(...durs) : 8;
@@ -66,7 +65,7 @@ const SCORE = (() => {
     }
     const ls = Math.max(4.5, best.ls), left = leftU * ls;
     const barW = (W - 6 - left - ls) / best.per;
-    return { ls, U, n: best.n, per: best.per, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: best.n * U * ls + 2, top, gap, labBot, ns, staffOf, bars: spec.bars };
+    return { ls, U, n: best.n, per: best.per, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: best.n * U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars };
   }
   const sysTop = (g, s) => s * g.U * g.ls;
   const staffTop = (g, s, si) => sysTop(g, s) + (g.top + si * (4 + g.gap)) * g.ls;
@@ -182,42 +181,34 @@ const SCORE = (() => {
     if (spec.figs && spec.figs.length) {
       const si = g.ns - 1;
       for (const f of spec.figs) {
-        const p = pos(g, f.t), y0 = staffTop(g, p.s, si) + 4 * ls + (g.labBot ? 2.6 : 0) * ls + 1.9 * ls;
+        const p = pos(g, f.t), y0 = staffTop(g, p.s, si) + 4 * ls + 1.9 * ls;
         f.lines.forEach((line, j) => { h += `<text x="${p.x}" y="${y0 + j * ls * 1.15}" class="fig" font-size="${ls * 1.15}">${esc(line)}</text>` });
       }
     }
-    // interval and motion labels for each pair of neighbouring voices
-    const fs = Math.min(1.2 * ls, Math.max(0.85 * ls, g.ppe * 1.7));
-    for (const [u, l] of spec.pairs) {
-      const su = g.staffOf(u), sl = g.staffOf(l), cu = spec.staves[su].clef, cl = spec.staves[sl].clef;
+    // interval numbers above the system, motion letters (O C S) below it, under the second note
+    const fs = Math.min(1.15 * ls, Math.max(0.85 * ls, g.ppe * 1.7));
+    spec.pairs.forEach(([u, l], k) => {
       const times = [...new Set([...spec.voices[u].ev, ...spec.voices[l].ev].filter(e => e.kind !== 'r').map(e => e.start))].sort((a, b) => a - b);
+      const yI = s => sysTop(g, s) + (g.rc + 1.25 + k * 1.3) * ls;
+      const yM = s => staffTop(g, s, g.ns - 1) + (4 + 2.4 + g.figs + 1.0 + k * 1.25) * ls;
+      if (spec.pairs.length > 1) for (let s = 0; s < g.n; s++) {
+        const nm = v => (spec.voices[v].name || '?')[0];
+        h += `<text x="2" y="${yI(s)}" class="vlab" font-size="${ls * 0.9}">${esc(nm(u) + '–' + nm(l))}</text><text x="2" y="${yM(s)}" class="vlab" font-size="${ls * 0.9}">${esc(nm(u) + '–' + nm(l))}</text>`;
+      }
       let prev = null;
       for (const t of times) {
         const eu = sounding(spec.voices[u].ev, t), el = sounding(spec.voices[l].ev, t);
         if (!eu || !el) { prev = null; continue }
         const p = pos(g, t), iv = ivl(eu.p, el.p);
-        let x = p.x, yN, yM;
-        if (su !== sl) {
-          // halfway between the two notes, clear of the staves where possible
-          const y1 = yOf(g, p.s, su, cu, eu.p.d), y2 = yOf(g, p.s, sl, cl, el.p.d);
-          const lo = staffTop(g, p.s, su) + 4.9 * ls, hi = staffTop(g, p.s, sl) - 0.6 * ls;
-          yN = Math.max(lo, Math.min(hi, (y1 + y2) / 2 + 0.4 * ls));
-          if (Math.abs(y2 - y1) < 3.2 * ls || Math.abs(y1 - yN) < ls || Math.abs(y2 - yN) < ls) x += 1.4 * ls;
-          yM = Math.min(hi + 0.3 * ls, yN + 1.25 * ls);
-        } else if (su === 0) { yN = staffTop(g, p.s, 0) - 0.9 * ls; yM = yN - 1.2 * ls }
-        else { yN = staffTop(g, p.s, su) + 5.9 * ls; yM = yN + 1.2 * ls }
-        h += `<text x="${x}" y="${yN}" class="iv ${iv.cls}" font-size="${fs}">${iv.n}</text>`;
+        h += `<text x="${p.x}" y="${yI(p.s)}" class="iv" font-size="${fs}">${iv.n}</text>`;
         if (prev) {
           const m = motion(prev.u, prev.l, eu.p, el.p);
           // oblique motion against a held note is only worth naming at a barline (suspensions)
-          if (m && prev.s === p.s && (m !== 'obl' || t % 8 === 0)) {
-            const bad = m === 'par' && iv.h.perfect;
-            h += `<text x="${(prev.x + x) / 2}" y="${(prev.yM + yM) / 2}" class="mo${bad ? ' bad' : ''}" font-size="${ls * 0.85}">${m}</text>`;
-          }
+          if (m && (m !== 'obl' || t % 8 === 0)) h += `<text x="${p.x}" y="${yM(p.s)}" class="mo" font-size="${fs * 0.95}">${m === 'con' ? 'C' : m === 'obl' ? 'O' : 'S'}</text>`;
         }
-        prev = { u: eu.p, l: el.p, x, s: p.s, yM };
+        prev = { u: eu.p, l: el.p };
       }
-    }
+    });
     // issue rings
     for (const m of spec.marks || []) {
       const q = xy[m.v] && xy[m.v][m.i]; if (!q) continue;
