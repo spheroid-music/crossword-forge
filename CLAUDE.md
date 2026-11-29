@@ -6,11 +6,11 @@ follow this file. Izzy solves in the published artifact; **never show answers in
 ## Facts you need
 - Solver artifact: slug `59a41ba5-664b-44f9-9f1d-859e79e5a5b0`
   (https://claude.ai/artifact/C51zBx9Yshbbu8XLJrCYUF). Files: `index.html` (= **`build/index.html`**,
-  made by `python3 scripts/build_app.py`, which inlines `app/cpt-core.js` + `app/games.js` into
-  `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
+  made by `python3 scripts/build_app.py`, which inlines `app/cpt-core.js`, `app/poly-core.js`,
+  `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
-- Tabs: Daily (15x15) · Mini · Fux (species counterpoint) · Steel (voicing hunt) · Archive.
+- Tabs: Daily (15x15) · Mini · Fux (the 24-level counterpoint ladder) · Steel (voicing hunt) · Archive.
   Progress is per-device localStorage (Izzy chose no sync).
 - Preferences: themed 15x15 at **Thursday-ish** difficulty (tricky theme: rebus, letter play,
   hidden words, etc.). "Seasoned" personal mix: themes often nod to Izzy's world
@@ -57,6 +57,23 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
 ## Mini (5x5)
 `xwf fill` on a 5x5 template (`#---#` corners or open) with `--min-score 60 --want 60`,
 pick the liveliest fill, clue it lightly (a jazz nod is welcome), and build with `kind: "mini"`.
+
+## Counterpoint ladder (Fux tab)
+24 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
+order", both Fux 3-4 voice and Bach-chorale SATB, rule-graded fugue pieces, load-as-you-go):
+species 1-5 · invertible at 8ve/10th/12th (`cpt.rs` `inv`) · 3v I/II/IV · 4v I/II · canons
+(octave, fifth, florid, inversion) · figured bass (triads; 7ths + cadential 6/4) · chorale
+harmonization · fugue: tonal answer, invertible countersubject, stretto hunt, 3-voice exposition.
+- Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the
+  answer is judged in the dominant, figures, tonal answers, invertibility) and `levels.rs`
+  (generators). Banks: `dailies bank --level all --n 60` writes `puzzles/lv/<id>.json`
+  (~2 MB, ~6 min; s2 and inv12 are the slow ones). The app shows bank item
+  `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
+  "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
+- Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
+  Playtest: `python3 scripts/playtest_ladder.py` seeds every level with its model and expects Correct.
+- After changing a rule, regenerate the affected banks (models must still pass) and republish
+  them plus `index.html`.
 
 ## Counterpoint + steel games (pre-generated, no daily work needed)
 - Rust crate `games/` (binary `dailies`): `dailies gen --from YYYY-MM-DD --days N` writes
