@@ -1,0 +1,821 @@
+{
+ "version": "http://ipuz.org/v2",
+ "kind": [
+  "http://ipuz.org/crossword#1"
+ ],
+ "title": "Mind the Gap",
+ "author": "Claude",
+ "date": "2026-11-29",
+ "dimensions": {
+  "width": 15,
+  "height": 15
+ },
+ "puzzle": [
+  [
+   1,
+   2,
+   3,
+   4,
+   "#",
+   5,
+   6,
+   7,
+   8,
+   9,
+   "#",
+   10,
+   11,
+   12,
+   13
+  ],
+  [
+   14,
+   0,
+   0,
+   0,
+   "#",
+   15,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   16,
+   0,
+   0,
+   0
+  ],
+  [
+   17,
+   0,
+   0,
+   0,
+   "#",
+   18,
+   0,
+   0,
+   0,
+   0,
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   20,
+   0,
+   0,
+   21,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   22,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   "#",
+   23,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   24,
+   0,
+   0,
+   "#",
+   25,
+   26,
+   27,
+   28,
+   0,
+   0,
+   "#",
+   29,
+   30,
+   31,
+   "#"
+  ],
+  [
+   32,
+   0,
+   0,
+   "#",
+   33,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   34,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   "#",
+   35,
+   0,
+   36,
+   0,
+   0,
+   0,
+   0,
+   37,
+   38,
+   0,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   "#",
+   39,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   40,
+   0,
+   0,
+   0,
+   "#",
+   41,
+   0,
+   42
+  ],
+  [
+   "#",
+   43,
+   0,
+   0,
+   "#",
+   44,
+   45,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   46,
+   0,
+   0
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   47,
+   48,
+   0,
+   0,
+   "#",
+   "#",
+   "#",
+   49,
+   50,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   51,
+   52,
+   0,
+   0,
+   0,
+   0,
+   53,
+   54,
+   55,
+   0,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   56,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   57,
+   0,
+   0,
+   58
+  ],
+  [
+   59,
+   0,
+   0,
+   0,
+   "#",
+   60,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   61,
+   0,
+   0,
+   0
+  ],
+  [
+   62,
+   0,
+   0,
+   0,
+   "#",
+   63,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   64,
+   0,
+   0,
+   0
+  ]
+ ],
+ "solution": [
+  [
+   "J",
+   "E",
+   "D",
+   "I",
+   "#",
+   "B",
+   "L",
+   "A",
+   "N",
+   "K",
+   "#",
+   "U",
+   "R",
+   "G",
+   "E"
+  ],
+  [
+   "A",
+   "V",
+   "I",
+   "D",
+   "#",
+   "L",
+   "A",
+   "M",
+   "E",
+   "R",
+   "#",
+   "N",
+   "O",
+   "I",
+   "R"
+  ],
+  [
+   "M",
+   "A",
+   "N",
+   "I",
+   "#",
+   "A",
+   "C",
+   "E",
+   "B",
+   "A",
+   "N",
+   "D",
+   "A",
+   "G",
+   "E"
+  ],
+  [
+   "#",
+   "P",
+   "I",
+   "N",
+   "T",
+   "B",
+   "Y",
+   "N",
+   "U",
+   "M",
+   "B",
+   "E",
+   "R",
+   "S",
+   "#"
+  ],
+  [
+   "M",
+   "O",
+   "N",
+   "A",
+   "E",
+   "#",
+   "#",
+   "#",
+   "L",
+   "E",
+   "A",
+   "R",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "O",
+   "R",
+   "G",
+   "#",
+   "E",
+   "N",
+   "D",
+   "E",
+   "A",
+   "R",
+   "#",
+   "S",
+   "T",
+   "S",
+   "#"
+  ],
+  [
+   "M",
+   "A",
+   "C",
+   "#",
+   "H",
+   "E",
+   "A",
+   "D",
+   "#",
+   "#",
+   "C",
+   "E",
+   "R",
+   "A",
+   "#"
+  ],
+  [
+   "#",
+   "T",
+   "A",
+   "K",
+   "E",
+   "T",
+   "H",
+   "E",
+   "A",
+   "T",
+   "R",
+   "A",
+   "I",
+   "N",
+   "#"
+  ],
+  [
+   "#",
+   "E",
+   "R",
+   "I",
+   "E",
+   "#",
+   "#",
+   "N",
+   "C",
+   "A",
+   "A",
+   "#",
+   "P",
+   "D",
+   "A"
+  ],
+  [
+   "#",
+   "D",
+   "S",
+   "L",
+   "#",
+   "P",
+   "A",
+   "S",
+   "T",
+   "R",
+   "Y",
+   "#",
+   "L",
+   "I",
+   "D"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "O",
+   "W",
+   "E",
+   "S",
+   "#",
+   "#",
+   "#",
+   "O",
+   "V",
+   "E",
+   "N",
+   "S"
+  ],
+  [
+   "#",
+   "N",
+   "I",
+   "G",
+   "H",
+   "T",
+   "I",
+   "N",
+   "T",
+   "U",
+   "N",
+   "I",
+   "S",
+   "I",
+   "#"
+  ],
+  [
+   "D",
+   "E",
+   "F",
+   "R",
+   "O",
+   "S",
+   "T",
+   "E",
+   "R",
+   "S",
+   "#",
+   "O",
+   "H",
+   "S",
+   "O"
+  ],
+  [
+   "N",
+   "A",
+   "S",
+   "A",
+   "#",
+   "P",
+   "I",
+   "O",
+   "U",
+   "S",
+   "#",
+   "L",
+   "O",
+   "T",
+   "R"
+  ],
+  [
+   "A",
+   "T",
+   "O",
+   "M",
+   "#",
+   "A",
+   "S",
+   "N",
+   "E",
+   "R",
+   "#",
+   "A",
+   "T",
+   "A",
+   "D"
+  ]
+ ],
+ "clues": {
+  "Across": [
+   [
+    1,
+    "Knight with a lightsaber"
+   ],
+   [
+    5,
+    "It can be drawn or fired"
+   ],
+   [
+    10,
+    "Itch"
+   ],
+   [
+    14,
+    "Keen"
+   ],
+   [
+    15,
+    "More feeble, as an excuse"
+   ],
+   [
+    16,
+    "Hard-boiled film genre"
+   ],
+   [
+    17,
+    "Salon treatment, for short"
+   ],
+   [
+    18,
+    "Stretchy wrap for a sprain"
+   ],
+   [
+    20,
+    "Hobby kit with color-coded shapes"
+   ],
+   [
+    22,
+    "Janelle of \"Dirty Computer\""
+   ],
+   [
+    23,
+    "King with three daughters"
+   ],
+   [
+    24,
+    "Nonprofit's URL ending"
+   ],
+   [
+    25,
+    "Win over"
+   ],
+   [
+    29,
+    "Rds. and aves."
+   ],
+   [
+    32,
+    "Apple computer, or a raincoat"
+   ],
+   [
+    33,
+    "Foam on a stout"
+   ],
+   [
+    34,
+    "Michael of \"Superbad\""
+   ],
+   [
+    35,
+    "Billy Strayhorn tune that became Duke Ellington's theme song ... and your instructions for entering 20- and 51-Across"
+   ],
+   [
+    39,
+    "Canal that made Buffalo boom"
+   ],
+   [
+    40,
+    "March Madness org."
+   ],
+   [
+    41,
+    "Hand-holding in the hallway, for short"
+   ],
+   [
+    43,
+    "Internet over phone lines: Abbr."
+   ],
+   [
+    44,
+    "Puff piece?"
+   ],
+   [
+    46,
+    "Pot cover"
+   ],
+   [
+    47,
+    "Is in the red"
+   ],
+   [
+    49,
+    "Kilns' kitchen cousins"
+   ],
+   [
+    51,
+    "Dizzy Gillespie standard famous for its four-bar break"
+   ],
+   [
+    56,
+    "They clear rear windows on icy mornings"
+   ],
+   [
+    57,
+    "\"___ slightly\""
+   ],
+   [
+    59,
+    "Artemis program agency"
+   ],
+   [
+    60,
+    "Devout"
+   ],
+   [
+    61,
+    "Tolkien saga, briefly"
+   ],
+   [
+    62,
+    "Bit of matter that can be split"
+   ],
+   [
+    63,
+    "Ed of \"Up\""
+   ],
+   [
+    64,
+    "Just ___ (slightly)"
+   ]
+  ],
+  "Down": [
+   [
+    1,
+    "Session where players might trade fours"
+   ],
+   [
+    2,
+    "Vanished into thin air"
+   ],
+   [
+    3,
+    "Places to eat while making tracks?"
+   ],
+   [
+    4,
+    "Menzel of \"Wicked\""
+   ],
+   [
+    5,
+    "Spill the beans"
+   ],
+   [
+    6,
+    "Like doilies"
+   ],
+   [
+    7,
+    "Word after a prayer"
+   ],
+   [
+    8,
+    "Stellar nursery"
+   ],
+   [
+    9,
+    "Seinfeld neighbor famous for his entrances"
+   ],
+   [
+    10,
+    "Like the Nautilus's twenty thousand leagues"
+   ],
+   [
+    11,
+    "Lion's line?"
+   ],
+   [
+    12,
+    "Bookings for a working band"
+   ],
+   [
+    13,
+    "Before, poetically"
+   ],
+   [
+    19,
+    "Celtics' org."
+   ],
+   [
+    21,
+    "Titter"
+   ],
+   [
+    22,
+    "Pop's partner"
+   ],
+   [
+    26,
+    "After-tax amount"
+   ],
+   [
+    27,
+    "Morse code dash"
+   ],
+   [
+    28,
+    "Paradises"
+   ],
+   [
+    30,
+    "Extra-strong espresso order"
+   ],
+   [
+    31,
+    "Nicaraguan revolutionary named for a 1930s rebel leader"
+   ],
+   [
+    34,
+    "Coloring-box item"
+   ],
+   [
+    36,
+    "Unit redefined in 2019 by a constant of nature instead of a metal cylinder"
+   ],
+   [
+    37,
+    "Part of a play"
+   ],
+   [
+    38,
+    "Roofing goo"
+   ],
+   [
+    42,
+    "Spots on TV?"
+   ],
+   [
+    44,
+    "Place for a poodle's shampoo and set?"
+   ],
+   [
+    45,
+    "With no changes, as a sale item"
+   ],
+   [
+    48,
+    "Doctor of British TV"
+   ],
+   [
+    50,
+    "Instrument that reads alto clef"
+   ],
+   [
+    51,
+    "Without ice or mixer, as whiskey"
+   ],
+   [
+    52,
+    "\"In that case ...\""
+   ],
+   [
+    53,
+    "Vegas glow gas"
+   ],
+   [
+    54,
+    "On the level"
+   ],
+   [
+    55,
+    "Sputnik launcher: Abbr."
+   ],
+   [
+    56,
+    "Genetic code carrier"
+   ],
+   [
+    58,
+    "O'Hare's code"
+   ]
+  ]
+ }
+}

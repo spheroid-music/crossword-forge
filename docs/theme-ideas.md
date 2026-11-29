@@ -5,6 +5,8 @@ Strike through an idea once it's used, and note the puzzle id.
 ## Used
 - ~~**Session Players**: rebus GUITAR/BASS/KEYS/DRUM squares, revealer RHYTHM SECTION~~ (2026-11-29)
 
+- ~~**Mind the Gap**: TAKE THE A TRAIN revealer; PAINT BY NUMBERS and A NIGHT IN TUNISIA entered with every A removed~~ (2026-11-29-b)
+
 ## Fresh
 - **Straight, No Chaser**: phrases with a drink word removed; revealer STRAIGHT NO CHASER (16 letters, so use a 15-letter variant or a two-part revealer).
 - **Trading Fours**: two themer pairs swap their four-letter words; revealer TRADING FOURS (12).

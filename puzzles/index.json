@@ -1008,12 +1008,28 @@
   "size": ""
  },
  {
+  "id": "2026-11-29-b",
+  "kind": "daily",
+  "title": "Mind the Gap",
+  "date": "2026-11-29",
+  "difficulty": "Thursday-ish",
+  "size": "15x15"
+ },
+ {
   "id": "2026-11-29",
   "kind": "daily",
   "title": "Session Players",
   "date": "2026-11-29",
   "difficulty": "Thursday-ish",
   "size": "15x15"
+ },
+ {
+  "id": "2026-11-29-mini-b",
+  "kind": "mini",
+  "title": "Open Source",
+  "date": "2026-11-29",
+  "difficulty": "Easy",
+  "size": "5x5"
  },
  {
   "id": "2026-11-29-mini",

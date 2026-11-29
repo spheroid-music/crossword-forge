@@ -41,6 +41,11 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
    `xwf design work/<id>_base.txt --iters 12000 --runs 4 --max-run 6 --min-words 74 --test-fill 12 --test-top 8 > work/d.json`
 4. **Fill and rank:** `python3 -m forge.pick work/d.json --seconds 25 --want 40`
    (ranks by substring dupes, then entries scoring under 60, then average).
+   Non-dictionary theme entries (letter-dropped phrases etc.): put them in a small
+   `work/<id>/theme.dict` (`ENTRY;100`) and pass `--list data/build/nexus.dict --list
+   data/wordlists/personal.dict --list work/<id>/theme.dict` to `xwf`, or set
+   `XWF_LISTS=a:b:c` for the Python tools. `xwf fill --exclude file` bans weak entries.
+   Bonus puzzles on a day that already has one use ids like `<date>-b` / `<date>-mini-b`.
 5. **Polish:** rip out weak areas and refill them:
    `python3 -m forge.refine work/grid.txt --box r0-r1,c0-c1 --keep <theme slot ids>`,
    or `forge/surgery.py` helpers with fixed letters. Bury junk via

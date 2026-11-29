@@ -1,0 +1,404 @@
+{
+ "id": "2026-11-29-mini-b",
+ "kind": "mini",
+ "title": "Open Source",
+ "author": "Claude",
+ "difficulty": "Easy",
+ "date": "2026-11-29",
+ "rows": 5,
+ "cols": 5,
+ "solution": [
+  [
+   "#",
+   "L",
+   "A",
+   "P",
+   "S"
+  ],
+  [
+   "B",
+   "I",
+   "B",
+   "L",
+   "E"
+  ],
+  [
+   "E",
+   "N",
+   "I",
+   "A",
+   "C"
+  ],
+  [
+   "A",
+   "U",
+   "D",
+   "I",
+   "T"
+  ],
+  [
+   "U",
+   "S",
+   "E",
+   "D",
+   "#"
+  ]
+ ],
+ "numbers": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  [
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   8,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "Pool lengths",
+   "answer": "LAPS",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "A",
+   "clue": "Definitive guide, figuratively",
+   "answer": "BIBLE",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "A",
+   "clue": "Room-filling 1940s computer",
+   "answer": "ENIAC",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "A",
+   "clue": "IRS review",
+   "answer": "AUDIT",
+   "cells": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "A",
+   "clue": "Secondhand",
+   "answer": "USED",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "Torvalds who wrote the Linux kernel",
+   "answer": "LINUS",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "Put up with",
+   "answer": "ABIDE",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "Tartan pattern",
+   "answer": "PLAID",
+   "cells": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "Splinter group",
+   "answer": "SECT",
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Sweetheart",
+   "answer": "BEAU",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  }
+ ],
+ "notes": "**Things worth knowing**\n- **ENIAC** (1945) used about 17,500 vacuum tubes and weighed some 30 tons. Its first programmers were six women: Kathleen McNulty, Jean Jennings, Betty Snyder, Marlyn Wescoff, Frances Bilas and Ruth Lichterman.\n- **Linus Torvalds** announced Linux in 1991 on Usenet as \"just a hobby, won't be big and professional like gnu.\"\n- **Plaid** comes from the Scottish Gaelic *plaide*, a blanket; in Scotland the word means the cloth itself, and the pattern is the *tartan*.",
+ "stats": {
+  "size": "5x5",
+  "words": 10,
+  "blacks": 2,
+  "avg_len": 4.6,
+  "threes": 0,
+  "longest": 5
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "LAPS"
+  },
+  {
+   "id": "5A",
+   "answer": "BIBLE"
+  },
+  {
+   "id": "6A",
+   "answer": "ENIAC"
+  },
+  {
+   "id": "7A",
+   "answer": "AUDIT"
+  },
+  {
+   "id": "8A",
+   "answer": "USED"
+  },
+  {
+   "id": "1D",
+   "answer": "LINUS"
+  },
+  {
+   "id": "2D",
+   "answer": "ABIDE"
+  },
+  {
+   "id": "3D",
+   "answer": "PLAID"
+  },
+  {
+   "id": "4D",
+   "answer": "SECT"
+  },
+  {
+   "id": "5D",
+   "answer": "BEAU"
+  }
+ ]
+}

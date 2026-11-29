@@ -1,0 +1,28 @@
+{
+ "id": "2026-11-29-mini-b",
+ "date": "2026-11-29",
+ "kind": "mini",
+ "title": "Open Source",
+ "difficulty": "Easy",
+ "author": "Claude",
+ "grid": [
+  "#LAPS",
+  "BIBLE",
+  "ENIAC",
+  "AUDIT",
+  "USED#"
+ ],
+ "clues": {
+  "1A": "Pool lengths",
+  "5A": "Definitive guide, figuratively",
+  "6A": "Room-filling 1940s computer",
+  "7A": "IRS review",
+  "8A": "Secondhand",
+  "1D": "Torvalds who wrote the Linux kernel",
+  "2D": "Put up with",
+  "3D": "Tartan pattern",
+  "4D": "Splinter group",
+  "5D": "Sweetheart"
+ },
+ "notes": "**Things worth knowing**\n- **ENIAC** (1945) used about 17,500 vacuum tubes and weighed some 30 tons. Its first programmers were six women: Kathleen McNulty, Jean Jennings, Betty Snyder, Marlyn Wescoff, Frances Bilas and Ruth Lichterman.\n- **Linus Torvalds** announced Linux in 1991 on Usenet as \"just a hobby, won't be big and professional like gnu.\"\n- **Plaid** comes from the Scottish Gaelic *plaide*, a blanket; in Scotland the word means the cloth itself, and the pattern is the *tartan*."
+}

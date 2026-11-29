@@ -7,6 +7,7 @@ drive the engine comfortably.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -23,6 +24,12 @@ def ensure_built() -> Path:
 
 def _run(args: list[str], quiet: bool = True) -> str:
     ensure_built()
+    # XWF_LISTS="a.dict:b.dict" replaces the default word lists (e.g. to add a puzzle's
+    # non-dictionary theme entries such as letter-dropped phrases).
+    extra = os.environ.get("XWF_LISTS")
+    if extra and args[0] in ("fill", "design", "domains"):
+        for l in extra.split(":"):
+            args += ["--list", l]
     res = subprocess.run([str(XWF), *args], cwd=ROOT_DIR, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(res.stderr.strip())
