@@ -20,7 +20,7 @@
 --cell:light-dark(#fffcf0,#45403d);--block:light-dark(#3c3836,#1d2021);--line:light-dark(#665c54,#1d2021);
 --cur:light-dark(#fabd2f,#fabd2f);--curink:#282828;--word:light-dark(#b8e0d0,#427b58);--xref:light-dark(#e9d3e0,#8f3f71);
 --red:light-dark(#9d0006,#fb4934);--blue:light-dark(#076678,#83a598);--green:light-dark(#79740e,#b8bb26);--orange:light-dark(#af3a03,#fe8019);
---pencil:light-dark(#928374,#a89984)}
+--pencil:light-dark(#928374,#a89984);--purple:light-dark(#8f3f71,#d3869b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -160,6 +160,29 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .fchip.miss{background:none;border:1px dashed var(--bg3);color:var(--mute)}
 .st-foot .btn{flex:1;justify-content:center}
 .cope{width:100%;border-collapse:collapse;font-size:14px}.cope th,.cope td{border-bottom:1px solid var(--bg2);padding:4px 6px;text-align:center}
+.chips.ladder{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.chips.ladder::-webkit-scrollbar{display:none}
+.lgrp{display:flex;gap:4px;flex:none;padding-left:10px;border-left:2px solid var(--bg3)}.lgrp:first-child{padding-left:0;border-left:0}
+.lchip{min-height:34px;padding:0 10px;font-size:14px;white-space:nowrap}.lchip sup{font-size:10px;color:var(--green);margin-left:2px}
+.lchip .stars{font-size:11px}
+.cp-head{display:flex;gap:8px;align-items:flex-start}.cp-head .cp-info{flex:1}
+.cp-tools{display:flex;gap:4px;flex:none}
+.vchip{border:1px solid var(--bg3);background:var(--bg1);border-radius:7px;min-height:30px;padding:0 9px;font-weight:700;font-size:13px}
+.vchip[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+.btn.mini{min-height:30px;padding:0 10px;margin-left:6px}
+#view-cpt [hidden]{display:none!important}
+.hunt-wrap{padding:4px 0 6px;overflow-x:auto}
+.hunt{border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.hunt th{font-weight:600;color:var(--ink2);white-space:nowrap;text-align:right;padding-right:4px}.hunt tr:first-child th{text-align:center;padding:0}
+.hc{width:34px;height:28px;border-radius:6px;border:1px solid var(--bg3);background:var(--bg1);font-weight:800;font-size:14px;padding:0}
+.hc.on{outline:3px solid var(--cur);outline-offset:-1px}.hc.f{background:color-mix(in srgb,var(--green) 35%,var(--bg1));color:var(--ink)}
+.hc.w{background:color-mix(in srgb,var(--red) 25%,var(--bg1));color:var(--red)}.hc.r{color:var(--green)}
+.hunt-cap{font-size:12px;color:var(--mute);padding-left:4px}
+.lv-h{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 0 4px}
+.lv-row{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bg2);background:none;padding:7px 4px;border-radius:6px}
+.lv-row:hover{background:var(--bg2)}.lv-row span{grid-column:1;font-size:13.5px;color:var(--ink2)}.lv-row em{grid-row:1/3;grid-column:2;font-style:normal;font-size:12.5px;color:var(--mute);align-self:center;text-align:right}
+body.touch .cp-ctrl .btn{font-size:15px;padding:0 4px}
+body.touch.hunting .staffwrap{flex:0 1 200px;min-height:150px}
 body.touch #view-cpt:not([hidden]),body.touch #view-steel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
 body.touch .game .bar{padding:4px 0}
 body.touch .game .ptitle h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -254,20 +277,22 @@ body.touch .ptitle h1{font-size:16px}}
   </section>
 
   <section id="view-cpt" class="game" hidden>
-    <div class="bar"><div class="ptitle"><h1 id="cp-title">Species Counterpoint</h1><p id="cp-meta"></p></div>
-      <button class="btn" id="cp-rules">Rules</button></div>
-    <div class="chips" id="cp-chips"></div>
-    <div class="cp-info" id="cp-info"></div>
+    <div class="bar"><div class="ptitle"><h1 id="cp-title">Counterpoint</h1><p id="cp-meta"></p></div>
+      <button class="btn" id="cp-levels">Levels</button><button class="btn" id="cp-rules">Rules</button></div>
+    <div class="chips ladder" id="cp-chips"></div>
+    <div class="cp-head"><div class="cp-info" id="cp-info"></div><div class="cp-tools" id="cp-tools"></div></div>
+    <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
-    <div class="cp-ctrl">
+    <div class="cp-ctrl cp-edit">
       <button class="btn" data-c="prev" aria-label="Previous note">◀</button><button class="btn" data-c="up" aria-label="Up a step">▲</button>
       <button class="btn" data-c="down" aria-label="Down a step">▼</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
-      <button class="btn" data-c="sharp" aria-label="Sharp">♯</button><button class="btn" data-c="del" aria-label="Clear note">⌫</button>
+      <button class="btn" data-c="sharp" aria-label="Accidental">♯♭</button><button class="btn" data-c="del" aria-label="Clear note">⌫</button>
     </div>
     <div class="cp-ctrl">
-      <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="live" id="cp-live" aria-pressed="false">Live hints</button>
+      <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="live" id="cp-live" aria-pressed="false">Hints</button>
       <button class="btn" data-c="check" id="cp-check" aria-pressed="true">Check</button><button class="btn" data-c="model" id="cp-model">Model</button>
+      <button class="btn" id="cp-next" aria-label="Another puzzle at this level">Next ›</button>
     </div>
     <div class="cp-issues" id="cp-issues"></div>
   </section>
@@ -308,6 +333,7 @@ body.touch .ptitle h1{font-size:16px}}
 
 <script>
 /*__CPT_CORE__*/
+/*__POLY_CORE__*/
 </script>
 <script>
 {
@@ -334,7 +360,7 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const avail=()=>index.filter(x=>x.date<=todayStr());
 const latest=kind=>avail().find(x=>x.kind===kind);
 const VIEWS=['view-puzzle','view-cpt','view-steel','view-archive'];
-function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)CPV.stop()}
+function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
 function route(){
   const h=location.hash.slice(1);
   if(h==='archive')return showArchive();
@@ -353,7 +379,7 @@ $('tab-steel').onclick=()=>goKind('steel','steel');
 $('tab-archive').onclick=()=>{location.hash='archive'};
 async function openAny(id){
   let p;try{p=await getJSON(id+'.json')}catch(e){toast('Could not load that puzzle');return}
-  if(p.kind==='counterpoint'){showView('view-cpt');setTab('cpt');CPV.open(p)}
+  if(p.kind==='counterpoint'){showView('view-cpt');setTab('cpt');window.CPV.open(p)}
   else if(p.kind==='steel'){showView('view-steel');setTab('steel');STV.open(p)}
   else openPuzzle(p);
 }

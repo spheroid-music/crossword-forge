@@ -1,0 +1,81 @@
+"""Playwright run over the whole counterpoint ladder.
+
+Seeds each level's first puzzle with its model answer, then checks it in the app,
+which must say "Correct!". Serve the repo root first:  python3 -m http.server 8765
+"""
+import json
+from playwright.sync_api import sync_playwright
+
+IDS = ["s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v4", "4v1", "4v2", "can8", "can5", "canr", "cani",
+       "fb", "fb7", "harm", "ans", "cs", "str", "expo"]
+DAY = json.load(open('puzzles/2026-11-29-cpt.json'))
+
+
+def bars_of(rhythm, pitches):
+    out, k = [], 0
+    for bar in rhythm:
+        n = sum(1 for x in bar if x[1] == 'a')
+        out.append(pitches[k:k + n])
+        k += n
+    return out
+
+
+def seeds():
+    st = {}
+    daily = {'ci': 0, 'ch': [{'rhythm': c['model']['rhythm'], 'bars': bars_of(c['model']['rhythm'], c['model']['pitches'])} for c in DAY['challenges']]}
+    st['xw-2026-11-29-cpt'] = daily
+    for lid in IDS[5:]:
+        pz = json.load(open(f'puzzles/lv/{lid}.json'))['puzzles'][0]
+        key = f'xw-lv-{lid}-0'
+        if pz['kind'] == 'species':
+            st[key] = {'rhythm': pz['model']['rhythm'], 'bars': bars_of(pz['model']['rhythm'], pz['model']['pitches'])}
+        elif pz['kind'] == 'stretto':
+            cells = [f'{a}-{b}' for a, row in enumerate(pz['ok']) for b, ok in enumerate(row) if ok]
+            st[key] = {'found': cells[:-1], 'wrong': [], 'cur': cells[-1]}
+        else:
+            st[key] = {'user': pz['model']}
+    return st
+
+
+errs = []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for name, vp, touch in [('phone', {'width': 393, 'height': 760}, True), ('desk', {'width': 1280, 'height': 860}, False)]:
+        ctx = b.new_context(viewport=vp, has_touch=touch, is_mobile=touch, device_scale_factor=2)
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errs.append(name + ': ' + str(e)))
+        pg.goto('http://localhost:8765/build/index.html#fux')
+        pg.wait_for_timeout(600)
+        for k, v in seeds().items():
+            pg.evaluate(f"localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))})")
+        pg.reload()
+        pg.wait_for_timeout(800)
+        res = []
+        for i, lid in enumerate(IDS):
+            pg.click(f'#cp-chips .lchip[data-i="{i}"]')
+            pg.wait_for_timeout(350)
+            pg.click('#cp-check')
+            pg.wait_for_timeout(200)
+            txt = pg.inner_text('#cp-issues').split('\n')[0] if lid != 'str' else pg.inner_text('#cp-info')
+            ok = 'Correct' in txt or (lid == 'str' and 'found' in txt)
+            res.append((lid, ok, txt[:60]))
+            if lid in ('s5', 'inv10', '3v4', '4v2', 'canr', 'fb7', 'harm', 'str', 'expo', 'ans'):
+                pg.screenshot(path=f'work/l_{name}_{lid}.png')
+            over = pg.evaluate("document.documentElement.scrollHeight-innerHeight")
+            if over > 1:
+                res.append((lid, False, f'page overflow {over}px'))
+        bad = [r for r in res if not r[1]]
+        print(name, f'{len(res) - len(bad)}/{len(res)} ok')
+        for r in bad:
+            print('  FAIL', r)
+        # bonus puzzle + inverted view
+        pg.click('#cp-chips .lchip[data-i="5"]'); pg.wait_for_timeout(300)
+        pg.click('#cp-flip'); pg.wait_for_timeout(200)
+        pg.screenshot(path=f'work/l_{name}_inv_flip.png')
+        pg.click('#cp-next'); pg.wait_for_timeout(500)
+        print(name, 'next ->', pg.inner_text('#cp-meta'))
+        pg.click('#cp-levels'); pg.wait_for_timeout(200)
+        pg.screenshot(path=f'work/l_{name}_levels.png')
+        ctx.close()
+    b.close()
+print('errors', errs)
