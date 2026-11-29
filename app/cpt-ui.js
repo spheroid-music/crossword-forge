@@ -204,7 +204,7 @@ const SCORE = (() => {
         if (prev) {
           const m = motion(prev.u, prev.l, eu.p, el.p);
           // oblique motion against a held note is only worth naming at a barline (suspensions)
-          if (m && (m !== 'obl' || t % 8 === 0)) h += `<text x="${p.x}" y="${yM(p.s)}" class="mo" font-size="${fs * 0.95}">${m === 'con' ? 'C' : m === 'obl' ? 'O' : 'S'}</text>`;
+          if (m && (m !== 'obl' || t % 8 === 0)) h += `<text x="${p.x}" y="${yM(p.s)}" class="mo" font-size="${fs * 0.95}">${m === 'con' ? 'C' : m === 'obl' ? 'O' : m === 'par' ? 'P' : 'S'}</text>`;
         }
         prev = { u: eu.p, l: el.p };
       }
@@ -908,7 +908,7 @@ const LAD = (() => {
 - **Invertible:** the same line, moved an octave/tenth/twelfth to the other side of the cantus, must also pass the harmonic rules (dissonance, parallels, crossing), up to the cadence. Use **⇅ Inverted** to look at it.
 
 **Style notes (cost stars, not the solve)**
-Unrecovered big leaps, repeated climax, range or spacing over a tenth, more than three parallel 3rds/6ths, hidden perfects (2nd–5th species), neighbor tones, 9–8 suspensions, wobbling between two notes, three identical rhythms in a row.`));
+Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices more than a twelfth apart, more than three parallel 3rds/6ths, hidden perfects (2nd–5th species), neighbor tones, 9–8 suspensions, wobbling between two notes, three identical rhythms in a row.`));
     } else info('Rules for this level', md(RULES.poly));
   }
 

@@ -200,7 +200,7 @@ const POLY = (() => {
         if (cfg.satb) {
           if (v < 2 && gap > 12) push('spacing', true, cv, ci, 'more than an octave between neighbouring upper voices');
           if (v === 2 && gap > 19) push('spacing', false, cv, ci, 'tenor and bass more than a twelfth apart');
-        } else if (v + 2 < nv && gap > 16) push('spacing', false, cv, ci, 'upper voices more than a tenth apart');
+        } else if (v + 2 < nv && gap > 19) push('spacing', false, cv, ci, 'upper voices more than a twelfth apart');
       }
       if (cfg.satb) {
         for (let v = 0; v < Math.min(nv, 4); v++) {

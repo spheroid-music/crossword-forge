@@ -209,8 +209,8 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
         if (ch.above && p.midi() < c.midi()) || (!ch.above && p.midi() > c.midi()) {
             push(&mut out, "cross", true, i, "the voices cross".into());
         }
-        if harm(c, p).dd > 9 {
-            push(&mut out, "spacing", false, i, "voices more than a tenth apart".into());
+        if harm(c, p).dd > 11 {
+            push(&mut out, "spacing", false, i, "voices more than a twelfth apart".into());
         }
     }
     let known: Vec<Note> = att.iter().filter_map(|&i| ev[i].p).collect();

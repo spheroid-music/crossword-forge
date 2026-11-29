@@ -101,7 +101,7 @@ const CPT = (() => {
         if (!ok) push('chromatic', true, i, `${name(p)} is outside the mode (only the cadential leading tone is raised)`);
       }
       if ((ch.above && midi(p) < midi(c)) || (!ch.above && midi(p) > midi(c))) push('cross', true, i, 'the voices cross');
-      if (harm(c, p).dd > 9) push('spacing', false, i, 'voices more than a tenth apart');
+      if (harm(c, p).dd > 11) push('spacing', false, i, 'voices more than a twelfth apart');
     }
     const known = att.map(i => ev[i].p).filter(Boolean);
     if (known.length >= 2) {

@@ -413,8 +413,8 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 if v == 2 && gap > 19 {
                     push(&mut out, "spacing", false, cv, ci, "tenor and bass more than a twelfth apart".into());
                 }
-            } else if v + 2 < nv && gap > 16 {
-                push(&mut out, "spacing", false, cv, ci, "upper voices more than a tenth apart".into());
+            } else if v + 2 < nv && gap > 19 {
+                push(&mut out, "spacing", false, cv, ci, "upper voices more than a twelfth apart".into());
             }
         }
         if cfg.satb {
