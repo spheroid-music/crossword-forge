@@ -1,5 +1,6 @@
 // Counterpoint ladder UI. Inlined into index.html by scripts/build_app.py
 // (runs inside the app's main block: $, store, esc, toast, md, info, confirmBox, getJSON exist).
+//   SCORE shared renderer: wraps the piece onto systems that fit the box, interval/motion labels
 //   CPV  two-voice species editor (levels 1-8, incl. invertible)
 //   PLV  multi-voice editor (levels 9-24) and read-only staff for the stretto hunt
 //   HUNT stretto hunt controller
@@ -26,14 +27,235 @@ const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(
   .cf.fill,.gv.fill{fill:var(--ink2)}.cf.open,.gv.open{stroke:var(--ink2)}.stem.cf,.stem.gv{stroke:var(--ink2)}.acc.cf,.acc.gv{fill:var(--ink2)}
   .cp.fill,.us.fill{fill:var(--blue)}.cp.open,.us.open{stroke:var(--blue)}.stem.cp,.stem.us{stroke:var(--blue)}.acc.cp,.acc.us{fill:var(--blue)}
   .cy.fill{fill:var(--purple)}.cy.open{stroke:var(--purple)}.stem.cy{stroke:var(--purple)}.acc.cy{fill:var(--purple)}
-  .selband{fill:var(--cur);opacity:.35}.caret{fill:var(--cur);opacity:.85}.tie{fill:none;stroke-width:1.4}.tie.us,.tie.cp{stroke:var(--blue)}.tie.gv{stroke:var(--ink2)}.tie.cy{stroke:var(--purple)}
-  .mk-e{fill:var(--red)}.mk-w{fill:var(--orange)}.ph{fill:var(--orange);opacity:.18}.rest{fill:var(--ink2)}  .fig{fill:var(--ink);font-family:Inter,sans-serif;font-weight:600}
-  .vlab{fill:var(--mute);font-family:Inter,sans-serif;font-weight:600}</style>`;
+  .selband{fill:var(--cur);opacity:.3}.halo{fill:var(--cur);opacity:.9}.ghost{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:3 2}
+  .tie{fill:none;stroke-width:1.4}.tie.us,.tie.cp{stroke:var(--blue)}.tie.gv,.tie.cf{stroke:var(--ink2)}.tie.cy{stroke:var(--purple)}
+  .mk-e{fill:none;stroke:var(--red);stroke-width:2}.mk-w{fill:none;stroke:var(--orange);stroke-width:2;stroke-dasharray:4 2}
+  .ph{fill:var(--orange);opacity:.18}.rest{fill:var(--ink2)}
+  .fig,.vlab,.iv,.mo,.rc{font-family:Inter,sans-serif;text-anchor:middle}.fig{fill:var(--ink);font-weight:600}.vlab{fill:var(--mute);font-weight:600;text-anchor:start}
+  .iv{font-weight:800}.iv.p{fill:var(--ink)}.iv.i{fill:var(--green)}.iv.d{fill:var(--orange)}.mo{fill:var(--mute);font-weight:600}.mo.bad{fill:var(--red)}
+  .rcell{fill:var(--bg1);stroke:var(--bg3)}.rcell.dis{opacity:.45}.rc{fill:var(--ink);font-family:"Noto Music",Inter,sans-serif}</style>`;
+
+// ---------------------------------------------------------------- shared renderer
+// spec: { bars, sig, staves:[{clef, voices:[v]}], voices:[{name, ev:[{start,dur,kind,p,cls}]}],
+//         acc(n) -> '♯'|'♭'|'♮'|'', pairs:[[upper, lower]], figs:[{t, lines}], sel:{t,dur,v}|null,
+//         marks:[{v,i,err}], rcells:[{label,dis}]|null }
+const SCORE = (() => {
+  const C = CPT;
+  const BOT = { treble: 30, bass: 18 };
+  const SIGPOS = { 1: { treble: [38, 35, 39, 36, 33, 37, 34], bass: [24, 21, 25, 22, 19, 23, 20] }, '-1': { treble: [34, 37, 33, 36, 32, 35, 31], bass: [20, 23, 19, 22, 18, 21, 17] } };
+
+  function layout(spec, W, H) {
+    const ns = spec.staves.length;
+    const staffOf = v => spec.staves.findIndex(st => st.voices.includes(v));
+    const same = spec.pairs.map(([u, l]) => staffOf(u) === staffOf(l) ? staffOf(u) : -1);
+    const labTop = same.includes(0) ? 2.4 : 0;
+    const labBot = ns > 1 && same.includes(ns - 1) ? 2.6 : 0;
+    const rc = spec.rcells ? 2.6 : 0;
+    const figs = spec.figs && spec.figs.length ? 3.0 : 0;
+    const top = 2.6 + labTop + rc, gap = 5.2, bottom = 2.2 + labBot + figs;
+    const U = top + ns * 4 + (ns - 1) * gap + bottom;
+    const durs = spec.voices.flatMap(v => v.ev.filter(e => e.kind !== 'r').map(e => e.dur));
+    const minDur = durs.length ? Math.min(...durs) : 8;
+    const f = minDur >= 8 ? 0.5 : minDur >= 4 ? 0.8 : minDur >= 2 ? 1.1 : 1.4;
+    const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.0 + sig * 0.95 + (sig ? 0.5 : 0);
+    let best = null;
+    for (let n = 1; n <= Math.min(6, spec.bars); n++) {
+      const per = Math.ceil(spec.bars / n);
+      const ls = Math.min((W - 6) / (leftU + per * barU + 1), H / (n * U), 11);
+      if (!best || ls > best.ls + 0.3) best = { n, per, ls };
+    }
+    const ls = Math.max(4.5, best.ls), left = leftU * ls;
+    const barW = (W - 6 - left - ls) / best.per;
+    return { ls, U, n: best.n, per: best.per, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: best.n * U * ls + 2, top, gap, labBot, ns, staffOf, bars: spec.bars };
+  }
+  const sysTop = (g, s) => s * g.U * g.ls;
+  const staffTop = (g, s, si) => sysTop(g, s) + (g.top + si * (4 + g.gap)) * g.ls;
+  function pos(g, t) {
+    const b = Math.min(g.bars - 1, Math.floor(t / 8)), s = Math.floor(b / g.per), col = b - s * g.per;
+    return { s, x: g.left + col * g.barW + 1.1 * g.ls + (t - b * 8) * g.ppe };
+  }
+  const yOf = (g, s, si, clef, d) => staffTop(g, s, si) + 4 * g.ls - (d - BOT[clef]) * g.ls / 2;
+
+  function noteSvg(g, top, y, x, n, dur, cls, up, acc) {
+    const ls = g.ls, bot = top + 4 * ls;
+    let h = '';
+    for (let ly = bot + ls; ly <= y + 0.1; ly += ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
+    for (let ly = top - ls; ly >= y - 0.1; ly -= ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
+    h += `<ellipse cx="${x}" cy="${y}" rx="${ls * 0.62}" ry="${ls * 0.44}" transform="rotate(-20 ${x} ${y})" class="${cls} ${dur <= 2 ? 'fill' : 'open'}"/>`;
+    if (up === null) up = y > top + 2 * ls;
+    if (dur < 8) {
+      const sx = up ? x + ls * 0.58 : x - ls * 0.58, sy2 = up ? y - 3.3 * ls : y + 3.3 * ls;
+      h += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy2}" class="stem ${cls}"/>`;
+      if (dur === 1) h += `<path d="M${sx} ${sy2} q ${ls * 0.9} ${up ? ls * 0.9 : -ls * 0.9} ${ls * 0.5} ${up ? ls * 2 : -ls * 2}" class="stem ${cls}"/>`;
+    }
+    if (acc) h += `<text x="${x - ls * 1.55}" y="${y + ls * 0.4}" class="acc ${cls}" font-size="${ls * 1.45}">${acc}</text>`;
+    return h;
+  }
+  function restSvg(g, top, x, dur, up) {
+    const ls = g.ls, off = up === null ? 0 : up ? -ls : ls;
+    let h = '', t = 0;
+    for (const piece of [8, 4, 2, 1]) while (dur - t >= piece) {
+      const xx = x + t * g.ppe;
+      if (piece === 8) h += `<rect x="${xx - ls * 0.6}" y="${top + ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
+      else if (piece === 4) h += `<rect x="${xx - ls * 0.6}" y="${top + 1.5 * ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
+      else h += `<text x="${xx - ls * 0.45}" y="${top + 2.9 * ls + off}" class="rest clef" font-size="${ls * 3}">${piece === 2 ? '𝄽' : '𝄾'}</text>`;
+      t += piece;
+    }
+    return h;
+  }
+  // reduced interval number and its class
+  function ivl(u, l) {
+    const h = C.harm(u, l), n = h.dd % 7 === 0 && h.dd > 0 ? 8 : h.dd % 7 + 1;
+    return { n, cls: h.perfect ? 'p' : h.imperfect ? 'i' : 'd', h };
+  }
+  function motion(pu, pl, u, l) {
+    const mu = C.midi(u) - C.midi(pu), ml = C.midi(l) - C.midi(pl);
+    if (!mu && !ml) return null;
+    if (!mu || !ml) return 'obl';
+    if (Math.sign(mu) !== Math.sign(ml)) return 'con';
+    return C.harm(pu, pl).dd === C.harm(u, l).dd ? 'par' : 'sim';
+  }
+  const sounding = (ev, t) => { for (const e of ev) if (e.start <= t && t < e.start + e.dur) return e.kind === 'r' || !e.p ? null : e; return null };
+
+  function draw(svg, spec, g) {
+    const ls = g.ls;
+    svg.setAttribute('width', g.W); svg.setAttribute('height', g.H); svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
+    let h = STAFF_CSS;
+    // selection band (under everything)
+    if (spec.sel) {
+      const p = pos(g, spec.sel.t), si = g.staffOf(spec.sel.v);
+      const w = Math.max(ls * 2.2, Math.min(spec.sel.dur * g.ppe, g.barW - ls));
+      h += `<rect x="${p.x - ls * 1.1}" y="${sysTop(g, p.s) + ls * 0.4}" width="${w}" height="${g.U * ls - ls * 0.8}" rx="5" class="selband"/>`;
+      const e = sounding(spec.voices[spec.sel.v].ev, spec.sel.t);
+      const clef = spec.staves[si].clef;
+      if (e && e.start === spec.sel.t) h += `<circle cx="${p.x}" cy="${yOf(g, p.s, si, clef, e.p.d)}" r="${ls * 1.05}" class="halo"/>`;
+      else h += `<circle cx="${p.x}" cy="${staffTop(g, p.s, si) + 2 * ls}" r="${ls * 0.75}" class="ghost"/>`;
+    }
+    h += `<g id="cp-ph"></g>`;
+    // systems: staves, clefs, signatures, barlines, rhythm cells
+    for (let s = 0; s < g.n; s++) {
+      const b0 = s * g.per, b1 = Math.min(g.bars, b0 + g.per), end = g.left + (b1 - b0) * g.barW;
+      spec.staves.forEach((st, si) => {
+        const top = staffTop(g, s, si);
+        for (let i = 0; i < 5; i++) h += `<line x1="2" x2="${end}" y1="${top + i * ls}" y2="${top + i * ls}" class="sl"/>`;
+        const tr = st.clef === 'treble';
+        h += `<text x="${ls * 0.6}" y="${top + (tr ? 3.1 : 1.05) * ls}" class="clef" font-size="${ls * (tr ? 4.4 : 3.6)}" fill="var(--ink)">${tr ? '𝄞' : '𝄢'}</text>`;
+        if (spec.sig) {
+          const ps = SIGPOS[spec.sig > 0 ? 1 : '-1'][st.clef];
+          for (let i = 0; i < Math.abs(spec.sig); i++) h += `<text x="${ls * 3.7 + i * ls * 0.95}" y="${top + 4 * ls - (ps[i] - BOT[st.clef]) * ls / 2 + ls * 0.4}" class="acc" font-size="${ls * 1.45}">${spec.sig > 0 ? '♯' : '♭'}</text>`;
+        }
+        if (s === 0 && st.voices.length === 1 && spec.voices[st.voices[0]].name) h += `<text x="2" y="${top - ls * 1.3}" class="vlab" font-size="${ls * 1.0}">${esc(spec.voices[st.voices[0]].name)}</text>`;
+      });
+      const yA = staffTop(g, s, 0), yB = staffTop(g, s, g.ns - 1) + 4 * ls;
+      h += `<line x1="2" x2="2" y1="${yA}" y2="${yB}" class="bl"/>`;
+      for (let b = b0 + 1; b <= b1; b++) {
+        const x = g.left + (b - b0) * g.barW;
+        h += `<line x1="${x}" x2="${x}" y1="${yA}" y2="${yB}" class="bl" ${b === g.bars ? 'stroke-width="3"' : ''}/>`;
+      }
+      if (spec.rcells) for (let b = b0; b < b1; b++) {
+        const rc = spec.rcells[b], x = g.left + (b - b0) * g.barW, y = sysTop(g, s) + ls * 0.5;
+        h += `<rect x="${x + ls * 0.3}" y="${y}" width="${g.barW - ls * 0.6}" height="${ls * 2}" rx="${ls * 0.5}" class="rcell${rc.dis ? ' dis' : ''}"/><text x="${x + g.barW / 2}" y="${y + ls * 1.45}" class="rc" font-size="${ls * 1.3}">${esc(rc.label)}</text>`;
+      }
+    }
+    // notes
+    const xy = spec.voices.map(() => []);
+    spec.voices.forEach((vc, v) => {
+      const si = g.staffOf(v), st = spec.staves[si], up = st.voices.length > 1 ? st.voices[0] === v : null;
+      vc.ev.forEach((e, i) => {
+        const p = pos(g, e.start), top = staffTop(g, p.s, si);
+        if (e.kind === 'r') { xy[v][i] = { x: p.x, y: top + 2 * ls, s: p.s }; h += restSvg(g, top, p.x, e.dur, up); return }
+        if (!e.p) { xy[v][i] = { x: p.x, y: top + 2 * ls, s: p.s }; return }
+        const y = yOf(g, p.s, si, st.clef, e.p.d);
+        xy[v][i] = { x: p.x, y, s: p.s };
+        if (e.kind === 't' && i > 0 && xy[v][i - 1]) {
+          const pv = xy[v][i - 1], dn = up === null ? y < top + 2 * ls : !up, oy = dn ? -ls * 0.8 : ls * 0.8, cy = dn ? -ls : ls;
+          if (pv.s === p.s) h += `<path d="M${pv.x + ls * 0.5} ${y + oy} Q ${(pv.x + p.x) / 2} ${y + oy + cy} ${p.x - ls * 0.5} ${y + oy}" class="tie ${e.cls}"/>`;
+          else {
+            const yp = pv.y + oy, ex = g.left + g.per * g.barW;
+            h += `<path d="M${pv.x + ls * 0.5} ${yp} Q ${(pv.x + ex) / 2} ${yp + cy} ${ex} ${yp}" class="tie ${e.cls}"/>`;
+            h += `<path d="M${g.left - ls} ${y + oy} Q ${(g.left + p.x) / 2} ${y + oy + cy} ${p.x - ls * 0.5} ${y + oy}" class="tie ${e.cls}"/>`;
+          }
+        }
+        h += noteSvg(g, top, y, p.x, e.p, e.dur, e.cls, up, spec.acc(e.p, v));
+      });
+    });
+    // figures under the bass
+    if (spec.figs && spec.figs.length) {
+      const si = g.ns - 1;
+      for (const f of spec.figs) {
+        const p = pos(g, f.t), y0 = staffTop(g, p.s, si) + 4 * ls + (g.labBot ? 2.6 : 0) * ls + 1.9 * ls;
+        f.lines.forEach((line, j) => { h += `<text x="${p.x}" y="${y0 + j * ls * 1.15}" class="fig" font-size="${ls * 1.15}">${esc(line)}</text>` });
+      }
+    }
+    // interval and motion labels for each pair of neighbouring voices
+    const fs = Math.min(1.2 * ls, Math.max(0.85 * ls, g.ppe * 1.7));
+    for (const [u, l] of spec.pairs) {
+      const su = g.staffOf(u), sl = g.staffOf(l), cu = spec.staves[su].clef, cl = spec.staves[sl].clef;
+      const times = [...new Set([...spec.voices[u].ev, ...spec.voices[l].ev].filter(e => e.kind !== 'r').map(e => e.start))].sort((a, b) => a - b);
+      let prev = null;
+      for (const t of times) {
+        const eu = sounding(spec.voices[u].ev, t), el = sounding(spec.voices[l].ev, t);
+        if (!eu || !el) { prev = null; continue }
+        const p = pos(g, t), iv = ivl(eu.p, el.p);
+        let x = p.x, yN, yM;
+        if (su !== sl) {
+          // halfway between the two notes, clear of the staves where possible
+          const y1 = yOf(g, p.s, su, cu, eu.p.d), y2 = yOf(g, p.s, sl, cl, el.p.d);
+          const lo = staffTop(g, p.s, su) + 4.9 * ls, hi = staffTop(g, p.s, sl) - 0.6 * ls;
+          yN = Math.max(lo, Math.min(hi, (y1 + y2) / 2 + 0.4 * ls));
+          if (Math.abs(y2 - y1) < 3.2 * ls || Math.abs(y1 - yN) < ls || Math.abs(y2 - yN) < ls) x += 1.4 * ls;
+          yM = Math.min(hi + 0.3 * ls, yN + 1.25 * ls);
+        } else if (su === 0) { yN = staffTop(g, p.s, 0) - 0.9 * ls; yM = yN - 1.2 * ls }
+        else { yN = staffTop(g, p.s, su) + 5.9 * ls; yM = yN + 1.2 * ls }
+        h += `<text x="${x}" y="${yN}" class="iv ${iv.cls}" font-size="${fs}">${iv.n}</text>`;
+        if (prev) {
+          const m = motion(prev.u, prev.l, eu.p, el.p);
+          // oblique motion against a held note is only worth naming at a barline (suspensions)
+          if (m && prev.s === p.s && (m !== 'obl' || t % 8 === 0)) {
+            const bad = m === 'par' && iv.h.perfect;
+            h += `<text x="${(prev.x + x) / 2}" y="${(prev.yM + yM) / 2}" class="mo${bad ? ' bad' : ''}" font-size="${ls * 0.85}">${m}</text>`;
+          }
+        }
+        prev = { u: eu.p, l: el.p, x, s: p.s, yM };
+      }
+    }
+    // issue rings
+    for (const m of spec.marks || []) {
+      const q = xy[m.v] && xy[m.v][m.i]; if (!q) continue;
+      h += `<circle cx="${q.x}" cy="${q.y}" r="${ls * 1.15}" class="${m.err ? 'mk-e' : 'mk-w'}"/>`;
+    }
+    svg.innerHTML = h;
+  }
+  // what did a tap hit? -> {s, si, t, rcell}
+  function hit(g, x, y) {
+    const s = Math.max(0, Math.min(g.n - 1, Math.floor(y / (g.U * g.ls)))), ls = g.ls;
+    const col = Math.max(0, Math.min(g.per - 1, Math.floor((x - g.left) / g.barW)));
+    const b = Math.min(g.bars - 1, s * g.per + col);
+    const t = b * 8 + Math.max(0, Math.min(7.99, (x - (g.left + col * g.barW + 1.1 * ls)) / g.ppe + 0.5));
+    let si = 0, bd = 1e9;
+    for (let i = 0; i < g.ns; i++) { const d = Math.abs(y - (staffTop(g, s, i) + 2 * ls)); if (d < bd) { bd = d; si = i } }
+    const rcell = y - sysTop(g, s) < (g.top - 2.4) * ls && y - sysTop(g, s) > 0 ? b : null;
+    return { s, si, t, rcell };
+  }
+  function playhead(g, t) {
+    const p = pos(g, Math.min(t, g.bars * 8 - 0.01));
+    return `<rect x="${p.x - 2}" y="${sysTop(g, p.s) + g.ls * 0.4}" width="4" height="${g.U * g.ls - g.ls * 0.8}" class="ph"/>`;
+  }
+  // nearest note with letter L (0 = C) to a reference, preferring the voice's range
+  function nearest(L, ref, lo, hi) {
+    const c = [];
+    for (let d = ref - 6; d <= ref + 6; d++) if (C.mod(d, 7) === L) c.push(d);
+    c.sort((a, b) => Math.abs(a - ref) - Math.abs(b - ref));
+    return c.find(d => d >= lo - 3 && d <= hi + 3) ?? c[0];
+  }
+  return { layout, draw, hit, pos, playhead, nearest };
+})();
+const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(150, w.clientHeight - 2)] };
 
 // ---------------------------------------------------------------- two-voice species (levels 1-8)
 const CPV = (() => {
   const C = CPT;
-  let c = null, s = null, save = null, solvedCb = null, sel = 0, live = false, showModel = false, flip = false, issues = [], verdict = null, playing = [], playTimer = null;
+  let c = null, s = null, save = null, solvedCb = null, sel = 0, live = false, showModel = false, flip = false, issues = [], verdict = null, playing = [], playTimer = null, g = null;
   const defaultR5 = c => c.cf.map((_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === c.cf.length - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   const emptyBars = r => r.map(bar => bar.filter(x => x[1] === 'a').map(() => null));
   const shiftOf = () => c.above ? -c.inv : c.inv;
@@ -43,7 +265,7 @@ const CPV = (() => {
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
     if (!s.bars) s.bars = emptyBars(s.rhythm);
     sel = 0; showModel = false; flip = false; verdict = null;
-    tools(); refresh(); $('cp-wrap').scrollLeft = 0;
+    tools(); refresh();
   }
   function tools() {
     const el = $('cp-tools');
@@ -64,33 +286,29 @@ const CPV = (() => {
   }
   function evaluate(full) {
     if (flip) {
-      // the inverted view shows what the inversion check found on the real line
       const f = showModel ? c.model.pitches : s.bars.flat();
       issues = C.check(c, rhythm(), f, full).filter(i => i.rule.startsWith('inv-'));
     } else issues = C.check(ch(), rhythm(), flat(), full);
   }
   function refresh() {
     if (live || verdict || showModel || flip) evaluate(!!verdict || showModel); else issues = [];
-    rhythmRow(); draw(); issueList(); LAD.buttons({ live, model: showModel });
+    $('cp-rhythm').style.display = 'none';
+    draw(); issueList(); LAD.buttons({ live, model: showModel });
   }
 
-  // --- fifth-species rhythm row
+  // --- fifth-species rhythm cells (drawn above each bar)
   function validTemplates(b) {
     const r = s.rhythm, n = r.length;
     if (b === n - 1) return [];
     const prevHalf = b > 0 && r[b - 1].length && r[b - 1][r[b - 1].length - 1][0] === 4 && r[b - 1][r[b - 1].length - 1][1] !== 'r';
     return C.TEMPLATES.filter(([nm, bar]) => bar[0][1] === 'r' ? b === 0 : bar[0][1] === 't' ? b > 0 && prevHalf : true);
   }
-  function rhythmRow() {
-    const el = $('cp-rhythm');
-    if (c.species !== 5 || readonly()) { el.innerHTML = ''; el.style.display = 'none'; return }
-    el.style.display = 'flex';
-    const g = geo(), r = s.rhythm;
-    el.innerHTML = `<span style="width:${g.left}px;flex:none"></span>` + r.map((bar, b) => {
+  function rcells() {
+    if (c.species !== 5 || readonly()) return null;
+    return s.rhythm.map((bar, b) => {
       const nm = (C.TEMPLATES.find(t => JSON.stringify(t[1]) === JSON.stringify(bar)) || ['whole'])[0];
-      return `<button class="rcell" data-b="${b}" style="width:${g.barW}px" ${b === r.length - 1 ? 'disabled' : ''}>${esc(nm.replace(/h/g, '𝅗𝅥').replace(/q/g, '♩').replace(/e e/g, '♫').replace(/t/g, '⁀').replace(/r/g, '𝄽'))}</button>`;
-    }).join('');
-    el.scrollLeft = $('cp-wrap').scrollLeft;
+      return { label: nm.replace(/h/g, '𝅗𝅥').replace(/q/g, '♩').replace(/e e/g, '♫').replace(/t/g, '⁀').replace(/r/g, '𝄽'), dis: b === s.rhythm.length - 1 };
+    });
   }
   function cycleTemplate(b) {
     const opts = validTemplates(b); if (!opts.length) return;
@@ -105,76 +323,29 @@ const CPV = (() => {
       const last = next[next.length - 1];
       if (!(last[0] === 4 && last[1] !== 'r')) { s.rhythm[b + 1] = [[4, 'a'], [4, 'a']]; s.bars[b + 1] = [null, s.bars[b + 1][s.bars[b + 1].length - 1] || null] }
     }
+    const sl = slots(); if (sel >= sl.length) sel = sl.length - 1;
     verdict = null; save(); refresh();
   }
 
-  // --- staff
-  function geo() {
-    const sp = c.species, wrap = $('cp-wrap');
-    const H = Math.max(170, wrap.clientHeight || 240);
-    const ls = Math.max(7, Math.min(11, H / 19));
-    const ppe = { 1: 5.5, 2: 8, 3: 11, 4: 8, 5: 13 }[sp] * ls / 9;
-    const barW = Math.round(8 * ppe + ls * 2.2), left = Math.round(ls * 4.2);
-    const y0 = ls * 4.2, y1 = y0 + ls * 9.2;
-    return { H, ls, ppe, barW, left, y0, y1, W: left + barW * c.cf.length + ls * 2 };
-  }
-  const yOf = (g, staff, d) => staff === 0 ? g.y0 + 4 * g.ls - (d - 30) * g.ls / 2 : g.y1 + 4 * g.ls - (d - 18) * g.ls / 2;
-  const dOf = (g, staff, y) => staff === 0 ? Math.round((g.y0 + 4 * g.ls - y) / (g.ls / 2)) + 30 : Math.round((g.y1 + 4 * g.ls - y) / (g.ls / 2)) + 18;
-  function note(g, staff, x, n, dur, cls) {
-    const y = yOf(g, staff, n.d), ls = g.ls;
-    let h = '';
-    const top = staff === 0 ? g.y0 : g.y1, bot = top + 4 * ls;
-    for (let ly = bot + ls; ly <= y + 0.1; ly += ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
-    for (let ly = top - ls; ly >= y - 0.1; ly -= ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
-    h += `<ellipse cx="${x}" cy="${y}" rx="${ls * 0.62}" ry="${ls * 0.44}" transform="rotate(-20 ${x} ${y})" class="${cls} ${dur <= 2 ? 'fill' : 'open'}"/>`;
-    if (dur < 8) {
-      const up = y > top + 2 * ls, sx = up ? x + ls * 0.58 : x - ls * 0.58, sy2 = up ? y - 3.4 * ls : y + 3.4 * ls;
-      h += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy2}" class="stem ${cls}"/>`;
-      if (dur === 1) h += `<path d="M${sx} ${sy2} q ${ls * 0.9} ${up ? ls * 0.9 : -ls * 0.9} ${ls * 0.5} ${up ? ls * 2 : -ls * 2}" class="stem ${cls}"/>`;
-    }
-    if (n.a === 1) h += `<text x="${x - ls * 1.5}" y="${y + ls * 0.4}" class="acc ${cls}" font-size="${ls * 1.5}">♯</text>`;
-    if (n.a === -1) h += `<text x="${x - ls * 1.4}" y="${y + ls * 0.4}" class="acc ${cls}" font-size="${ls * 1.5}">♭</text>`;
-    return h;
+  // --- drawing
+  function spec() {
+    const k = ch(), cpV = k.above ? 0 : 1, cfV = 1 - cpV;
+    const cfEv = k.cf.map((n, b) => ({ start: b * 8, dur: 8, kind: 'a', p: n, cls: 'cf' }));
+    const cpEv = C.build(rhythm(), flat()).map(e => ({ ...e, cls: 'cp' }));
+    const voices = [];
+    voices[cpV] = { name: '', ev: cpEv }; voices[cfV] = { name: '', ev: cfEv };
+    const sl = slots()[sel];
+    return {
+      bars: k.cf.length, sig: 0, staves: [{ clef: 'treble', voices: [0] }, { clef: 'bass', voices: [1] }], voices,
+      acc: n => n.a === 1 ? '♯' : n.a === -1 ? '♭' : '', pairs: [[0, 1]], figs: [],
+      sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: cpV } : null,
+      marks: issues.map(i => ({ v: cpV, i: i.at, err: i.err })), rcells: rcells(),
+    };
   }
   function draw() {
-    const g = geo(), k = ch(), svg = $('cp-staff');
-    const cpStaff = k.above ? 0 : 1, cfStaff = 1 - cpStaff;
-    svg.setAttribute('width', g.W); svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
-    let h = STAFF_CSS;
-    for (const [top, glyph, dy] of [[g.y0, '𝄞', 3.1], [g.y1, '𝄢', 1.05]]) {
-      for (let i = 0; i < 5; i++) h += `<line x1="0" x2="${g.W}" y1="${top + i * g.ls}" y2="${top + i * g.ls}" class="sl"/>`;
-      h += `<text x="${g.ls * 0.5}" y="${top + dy * g.ls}" class="clef" font-size="${g.ls * (glyph === '𝄞' ? 4.4 : 3.6)}" fill="var(--ink)">${glyph}</text>`;
-    }
-    const sl = slots(), ev = C.build(rhythm(), flat());
-    if (!readonly() && sl[sel]) {
-      const s0 = sl[sel], x = g.left + s0.b * g.barW + g.ls + (s0.start % 8) * g.ppe;
-      h += `<rect x="${x - g.ls * 1.1}" y="${g.y0 - g.ls * 3}" width="${Math.max(g.ls * 2.2, s0.dur * g.ppe)}" height="${g.y1 + g.ls * 7 - g.y0}" rx="4" class="selband"/>`;
-    }
-    h += `<g id="cp-ph"></g>`;
-    for (let b = 0; b <= c.cf.length; b++) {
-      const x = g.left + b * g.barW - g.ls * 0.2;
-      h += `<line x1="${x}" x2="${x}" y1="${g.y0}" y2="${g.y1 + 4 * g.ls}" class="bl" ${b === c.cf.length ? 'stroke-width="3"' : ''}/>`;
-    }
-    c.cf.forEach((n, b) => { h += note(g, cfStaff, g.left + b * g.barW + g.ls, n, 8, 'cf') });
-    const xs = [];
-    ev.forEach((e, i) => {
-      const b = Math.floor(e.start / 8), x = g.left + b * g.barW + g.ls + (e.start % 8) * g.ppe;
-      xs[i] = x;
-      if (e.kind === 'r') {
-        const ry = (cpStaff === 0 ? g.y0 : g.y1) + 2 * g.ls;
-        h += `<rect x="${x - g.ls * 0.6}" y="${ry - g.ls * 0.45}" width="${g.ls * 1.2}" height="${g.ls * 0.45}" class="rest"/>`;
-        return;
-      }
-      if (!e.p) return;
-      if (e.kind === 't') {
-        const px = xs[i - 1], y = yOf(g, cpStaff, e.p.d) + (cpStaff === 0 ? g.ls * 0.9 : -g.ls * 0.9);
-        h += `<path d="M${px + g.ls * 0.5} ${y} Q ${(px + x) / 2} ${y + (cpStaff === 0 ? g.ls * 1.1 : -g.ls * 1.1)} ${x - g.ls * 0.5} ${y}" class="tie cp"/>`;
-      }
-      h += note(g, cpStaff, x, e.p, e.dur, 'cp');
-    });
-    const markY = g.y1 + 4 * g.ls + g.ls * 2.2;
-    for (const is of issues) if (xs[is.at] !== undefined) h += `<circle cx="${xs[is.at]}" cy="${is.err ? markY : markY + g.ls * 1.2}" r="${g.ls * 0.45}" class="${is.err ? 'mk-e' : 'mk-w'}"/>`;
-    svg.innerHTML = h;
+    const sp = spec(), [W, H] = boxSize();
+    g = SCORE.layout(sp, W, H);
+    SCORE.draw($('cp-staff'), sp, g);
   }
   function issueList() {
     const el = $('cp-issues'), ev = C.build(rhythm(), flat());
@@ -182,19 +353,19 @@ const CPV = (() => {
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (flip) head = `<div class="verdict">Your line moved ${({ 7: 'an octave', 9: 'a tenth', 11: 'a twelfth' })[c.inv]} to the other side of the cantus (read only). The last two bars are free.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!live) head = `<div class="cp-info">Tap the staff to place notes, then press Check. Hints show mistakes as you go.</div>`;
+    else if (!live) head = `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Press Check when you're done, or turn on Hints.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}"><i></i><b>bar ${Math.floor(ev[i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
   // --- editing
   function curNote() { const sl = slots()[sel]; return sl ? s.bars[sl.b][sl.k] : null }
   function setNote(n) {
-    if (readonly()) return;
-    const sl = slots()[sel]; if (!sl) return;
-    if (n) n = { d: Math.max(c.lo, Math.min(c.hi, n.d)), a: n.a };
+    if (readonly()) return false;
+    const sl = slots()[sel]; if (!sl) return false;
+    if (n && (n.d < c.lo - 4 || n.d > c.hi + 4)) { toast('That’s out of range for this line'); return false }
     s.bars[sl.b][sl.k] = n; verdict = null; save();
     if (n) AU.tone(C.midi(n), 0, 0.5);
-    refresh();
+    refresh(); return true;
   }
   function defaultNote() {
     const sl = slots()[sel];
@@ -202,13 +373,16 @@ const CPV = (() => {
     if (prevFilled) return { d: prevFilled.d, a: 0 };
     return { d: c.cf[sl.b].d + (c.above ? 4 : -7), a: 0 };
   }
-  function step(dd) { const n = curNote() || defaultNote(); setNote({ d: n.d + (curNote() ? dd : 0), a: 0 }) }
-  function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); scrollToSel(); refresh() }
-  function scrollToSel() {
-    const g = geo(), sl = slots()[sel]; if (!sl) return;
-    const x = g.left + sl.b * g.barW, w = $('cp-wrap');
-    if (x < w.scrollLeft + g.left || x > w.scrollLeft + w.clientWidth - g.barW) w.scrollLeft = x - w.clientWidth / 3;
+  function refNote() { const p = s.bars.flat().slice(0, sel).filter(Boolean).pop(); return p || curNote() || defaultNote() }
+  function letter(L) {
+    if (readonly() || !slots()[sel]) return;
+    const d = SCORE.nearest(L, refNote().d, c.lo, c.hi);
+    if (setNote({ d, a: 0 }) && sel < slots().length - 1) move(1);
   }
+  function acc(a) { const n = curNote(); if (n) setNote({ d: n.d, a }) }
+  function octave(k) { const n = curNote(); if (n) setNote({ d: n.d + 7 * k, a: n.a }) }
+  function step(dd) { const n = curNote() || defaultNote(); setNote({ d: n.d + (curNote() ? dd : 0), a: 0 }) }
+  function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
   function check() {
     if (readonly()) return;
     const fl = flat();
@@ -238,19 +412,20 @@ const CPV = (() => {
     });
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
-    const g = geo(), t0 = performance.now(), total = c.cf.length * 8 * e8 * 1000;
+    const t0 = performance.now(), total = c.cf.length * 8;
     playTimer = setInterval(() => {
-      const t = (performance.now() - t0) / 1000 / e8, b = Math.floor(t / 8);
-      if (t * e8 * 1000 > total + 300) { stop(); return }
-      const x = g.left + b * g.barW + g.ls + (t % 8) * g.ppe;
-      const ph = $('cp-ph'); if (ph) ph.innerHTML = `<rect x="${x - 2}" y="${g.y0 - g.ls * 3}" width="4" height="${g.y1 + g.ls * 7 - g.y0}" class="ph"/>`;
+      const t = (performance.now() - t0) / 1000 / e8;
+      if (t > total + 1.5) { stop(); return }
+      const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
   }
 
   // --- engine interface for LAD
   function cmd(k) {
-    if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
-    else if (k === 'sharp') { const n = curNote(); if (n) setNote({ d: n.d, a: n.a === 1 ? 0 : 1 }) }
+    if (k[0] === 'L' && k.length === 2) letter(+k[1]);
+    else if (k === 'flat') acc(-1); else if (k === 'nat') acc(0); else if (k === 'sharp') acc(1);
+    else if (k === 'oct-') octave(-1); else if (k === 'oct+') octave(1);
+    else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
     else if (k === 'play') play();
     else if (k === 'live') { live = !live; refresh() }
@@ -260,24 +435,21 @@ const CPV = (() => {
       else { showModel = !showModel; refresh() }
     }
   }
+  // a tap selects (it never writes a pitch); on fifth species the cells above the bars change the rhythm
   function tap(ev) {
-    if (readonly()) return;
-    const svg = $('cp-staff'), r = svg.getBoundingClientRect(), g = geo();
-    const x = (ev.clientX - r.left) * (g.W / r.width), y = (ev.clientY - r.top) * (g.H / r.height);
+    if (readonly() || !g) return;
+    const svg = $('cp-staff'), r = svg.getBoundingClientRect();
+    const hp = SCORE.hit(g, (ev.clientX - r.left) * (g.W / r.width), (ev.clientY - r.top) * (g.H / r.height));
+    if (hp.rcell !== null && c.species === 5) { if (hp.rcell < s.rhythm.length - 1) cycleTemplate(hp.rcell); return }
     let best = 0, bd = 1e9;
-    slots().forEach((sl, i) => { const sx = g.left + sl.b * g.barW + g.ls + (sl.start % 8) * g.ppe; const d = Math.abs(sx - x); if (d < bd) { bd = d; best = i } });
-    sel = best;
-    const cpStaff = c.above ? 0 : 1, top = cpStaff === 0 ? g.y0 : g.y1;
-    if (y > top - g.ls * 4 && y < top + g.ls * 8) {
-      const cur = curNote(), d = dOf(g, cpStaff, y);
-      setNote({ d, a: cur && cur.d === d ? cur.a : 0 });
-    } else refresh();
+    slots().forEach((sl, i) => { const d = Math.abs(sl.start + Math.min(sl.dur, 2) / 2 - hp.t); if (d < bd) { bd = d; best = i } });
+    sel = best; refresh();
   }
   function issueClick(at) {
     if (readonly()) return;
     const evs = C.build(rhythm(), flat());
     let a = at; while (a > 0 && evs[a].kind !== 'a') a--;
-    sel = evs.slice(0, a).filter(e => e.kind === 'a').length; scrollToSel(); refresh();
+    sel = evs.slice(0, a).filter(e => e.kind === 'a').length; refresh();
   }
   function key(ev) {
     const k = ev.key;
@@ -285,26 +457,19 @@ const CPV = (() => {
     else if (k === 'ArrowLeft') { ev.preventDefault(); move(-1) } else if (k === 'ArrowRight' || k === 'Tab') { ev.preventDefault(); move(1) }
     else if (k === 'Backspace' || k === 'Delete') { ev.preventDefault(); setNote(null) }
     else if (k === ' ') { ev.preventDefault(); play() } else if (k === 'Enter') { ev.preventDefault(); check() }
-    else if (k === '#' || k === '3') { const n = curNote(); if (n) setNote({ d: n.d, a: n.a === 1 ? 0 : 1 }) }
-    else if (/^[a-gA-G]$/.test(k)) {
-      ev.preventDefault();
-      const L = 'CDEFGAB'.indexOf(k.toUpperCase()), ref = curNote() || defaultNote();
-      let best = null; for (let d = ref.d - 4; d <= ref.d + 4; d++) if (C.mod(d, 7) === L) best = d;
-      setNote({ d: best, a: 0 }); move(1);
-    }
+    else if (k === '#' || k === '3') acc(1); else if (k === '-') acc(-1); else if (k === '=') acc(0);
+    else if (k === ',' || k === '<') octave(-1); else if (k === '.' || k === '>') octave(1);
+    else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
   function rhythmClick(b) { if (!readonly()) cycleTemplate(b) }
-  function redraw() { if (c) { rhythmRow(); draw() } }
+  function redraw() { if (c) draw() }
   return { load, cmd, tap, key, issueClick, rhythmClick, redraw, stop };
 })();
 
 // ---------------------------------------------------------------- multi-voice editor (levels 9-24)
 const PLV = (() => {
   const P = POLY, C = CPT;
-  const BOT = { treble: 30, bass: 18 };
-  const SIG = { 1: { treble: [38, 35, 39, 36, 33, 37, 34], bass: [24, 21, 25, 22, 19, 23, 20] }, '-1': { treble: [34, 37, 33, 36, 32, 35, 31], bass: [20, 23, 19, 22, 18, 21, 17] } };
-  let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [];
-  const hasFigs = () => (p.cfg.figures || []).some(Boolean);
+  let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
     stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly;
@@ -312,7 +477,7 @@ const PLV = (() => {
     if (!s.user) s.user = p.voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
     av = ed.findIndex(r => r.some(Boolean)); if (av < 0) av = 0;
     sel = 0; showModel = false; verdict = null; issues = opts.issues || [];
-    tools(); refresh(); $('cp-wrap').scrollLeft = 0;
+    tools(); refresh();
   }
   const editVoices = () => ed.map((r, v) => r.some(Boolean) ? v : -1).filter(v => v >= 0);
   function tools() {
@@ -320,9 +485,8 @@ const PLV = (() => {
     el.innerHTML = ro || vs.length < 2 ? '' : vs.map(v => `<button class="vchip" data-v="${v}" aria-pressed="${v === av}">${esc(p.voices[v].name.split(' ')[0])}</button>`).join('');
     el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { setVoice(+b.dataset.v) });
   }
-  function setVoice(v) {
-    if (v === av) return;
-    const t = (slots()[sel] || {}).start || 0;
+  function setVoice(v, t) {
+    if (t === undefined) t = (slots()[sel] || {}).start || 0;
     av = v; const sl = slots(); let best = 0;
     sl.forEach((x, i) => { if (Math.abs(x.start - t) < Math.abs(sl[best].start - t)) best = i });
     sel = best; tools(); refresh();
@@ -342,124 +506,36 @@ const PLV = (() => {
     $('cp-rhythm').style.display = 'none';
     draw(); issueList(); if (!ro) LAD.buttons({ live, model: showModel });
   }
-
-  // --- geometry and drawing
-  function geo() {
-    const wrap = $('cp-wrap'), H = Math.max(170, wrap.clientHeight || 240), ns = staves.length;
-    const ls = Math.max(5.5, Math.min(11, H / (ns * 8.4 + 1.6 + (hasFigs() ? 2.6 : 0))));
-    const minDur = Math.min(...p.voices.flatMap(v => v.rhythm.flat().filter(x => x[1] !== 'r').map(x => x[0])));
-    const f = minDur >= 8 ? 0.62 : minDur >= 4 ? 0.95 : minDur >= 2 ? 1.3 : 1.6;
-    const ppe = ls * f, sig = signature(), sigW = Math.abs(sig) * ls * 0.95;
-    const left = Math.round(ls * 4.2 + sigW + (sig ? ls * 0.6 : 0)), barW = Math.round(8 * ppe + ls * 2.2);
-    const tops = staves.map((_, i) => ls * 4 + i * ls * 8.4);
-    const bars = p.voices[0].rhythm.length;
-    return { H, ls, ppe, barW, left, tops, bars, sig, W: left + barW * bars + ls * 2 };
-  }
   function signature() { if (!hk.tonal) return 0; let n = 0; for (let l = 0; l < 7; l++) n += P.keyAcc(hk, l); return n }
-  const staffOf = v => staves.findIndex(st => st.voices.includes(v));
-  const yOf = (g, si, d) => g.tops[si] + 4 * g.ls - (d - BOT[staves[si].clef]) * g.ls / 2;
-  const dOf = (g, si, y) => Math.round((g.tops[si] + 4 * g.ls - y) / (g.ls / 2)) + BOT[staves[si].clef];
-  const xOf = (g, start) => g.left + Math.floor(start / 8) * g.barW + g.ls + (start % 8) * g.ppe;
   function accSym(n) { const k = P.keyAcc(hk, C.mod(n.d, 7)); return n.a === k ? '' : n.a === 1 ? '♯' : n.a === -1 ? '♭' : '♮' }
-  function noteSvg(g, si, x, n, dur, cls, up) {
-    const y = yOf(g, si, n.d), ls = g.ls, top = g.tops[si], bot = top + 4 * ls;
-    let h = '';
-    for (let ly = bot + ls; ly <= y + 0.1; ly += ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
-    for (let ly = top - ls; ly >= y - 0.1; ly -= ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
-    h += `<ellipse cx="${x}" cy="${y}" rx="${ls * 0.62}" ry="${ls * 0.44}" transform="rotate(-20 ${x} ${y})" class="${cls} ${dur <= 2 ? 'fill' : 'open'}"/>`;
-    if (up === null) up = y > top + 2 * ls;
-    if (dur < 8) {
-      const sx = up ? x + ls * 0.58 : x - ls * 0.58, sy2 = up ? y - 3.3 * ls : y + 3.3 * ls;
-      h += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy2}" class="stem ${cls}"/>`;
-      if (dur === 1) h += `<path d="M${sx} ${sy2} q ${ls * 0.9} ${up ? ls * 0.9 : -ls * 0.9} ${ls * 0.5} ${up ? ls * 2 : -ls * 2}" class="stem ${cls}"/>`;
-    }
-    const a = accSym(n);
-    if (a) h += `<text x="${x - ls * 1.55}" y="${y + ls * 0.4}" class="acc ${cls}" font-size="${ls * 1.45}">${a}</text>`;
-    return h;
-  }
-  function restSvg(g, si, x, dur, up) {
-    const ls = g.ls, top = g.tops[si], off = up === null ? 0 : up ? -ls : ls;
-    let h = '', t = 0;
-    for (const piece of [8, 4, 2, 1]) while (dur - t >= piece) {
-      const xx = x + t * g.ppe;
-      if (piece === 8) h += `<rect x="${xx - ls * 0.6}" y="${top + ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
-      else if (piece === 4) h += `<rect x="${xx - ls * 0.6}" y="${top + 1.5 * ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
-      else h += `<text x="${xx - ls * 0.45}" y="${top + 2.9 * ls + off}" class="rest clef" font-size="${ls * 3}">${piece === 2 ? '𝄽' : '𝄾'}</text>`;
-      t += piece;
-    }
-    return h;
-  }
   function role(v, k) {
     if (ed[v][k]) return 'us';
     if ((p.voices[v].copies || []).some(c => k >= c.to && k < c.to + c.count)) return 'cy';
     return 'gv';
   }
-  function draw() {
-    const g = geo(), svg = $('cp-staff'), evs = events();
-    svg.setAttribute('width', g.W); svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
-    let h = STAFF_CSS;
-    const yTop = g.tops[0] - g.ls * 3, yBot = g.tops[g.tops.length - 1] + g.ls * 7;
-    // selection
-    const sl = slots();
-    if (!readonly() && sl[sel]) {
-      const s0 = sl[sel], x = xOf(g, s0.start), si = staffOf(av);
-      h += `<rect x="${x - g.ls * 1.1}" y="${yTop}" width="${Math.max(g.ls * 2.2, s0.dur * g.ppe)}" height="${yBot - yTop}" rx="4" class="selband"/>`;
-      h += `<rect x="${x - g.ls * 1.1}" y="${g.tops[si] - g.ls * 2.2}" width="${g.ls * 2.2}" height="${g.ls * 0.5}" rx="2" class="caret"/>`;
-    }
-    h += `<g id="cp-ph"></g>`;
-    staves.forEach((st, si) => {
-      const top = g.tops[si];
-      for (let i = 0; i < 5; i++) h += `<line x1="0" x2="${g.W}" y1="${top + i * g.ls}" y2="${top + i * g.ls}" class="sl"/>`;
-      const tr = st.clef === 'treble';
-      h += `<text x="${g.ls * 0.5}" y="${top + (tr ? 3.1 : 1.05) * g.ls}" class="clef" font-size="${g.ls * (tr ? 4.4 : 3.6)}" fill="var(--ink)">${tr ? '𝄞' : '𝄢'}</text>`;
-      if (g.sig) {
-        const pos = SIG[g.sig > 0 ? 1 : '-1'][st.clef];
-        for (let i = 0; i < Math.abs(g.sig); i++) {
-          const y = top + 4 * g.ls - (pos[i] - BOT[st.clef]) * g.ls / 2;
-          h += `<text x="${g.ls * 3.6 + i * g.ls * 0.95}" y="${y + g.ls * 0.4}" class="acc" font-size="${g.ls * 1.45}">${g.sig > 0 ? '♯' : '♭'}</text>`;
-        }
-      }
-      if (st.voices.length === 1) h += `<text x="${g.ls * 0.4}" y="${top - g.ls * 1.4}" class="vlab" font-size="${g.ls * 1.05}">${esc(p.voices[st.voices[0]].name.split(' ')[0])}</text>`;
-    });
-    for (let b = 0; b <= g.bars; b++) {
-      const x = g.left + b * g.barW - g.ls * 0.2;
-      h += `<line x1="${x}" x2="${x}" y1="${g.tops[0]}" y2="${g.tops[g.tops.length - 1] + 4 * g.ls}" class="bl" ${b === g.bars ? 'stroke-width="3"' : ''}/>`;
-    }
-    const xs = p.voices.map(() => []);
-    p.voices.forEach((pv, v) => {
-      const si = staffOf(v), st = staves[si], two = st.voices.length > 1, up = two ? st.voices[0] === v : null;
+  function spec() {
+    const evs = events(), nv = p.voices.length;
+    const voices = evs.map((ev, v) => {
       let k = -1;
-      evs[v].forEach((e, i) => {
-        const x = xOf(g, e.start); xs[v][i] = x;
-        if (e.kind === 'a') k++;
-        if (e.kind === 'r') { h += restSvg(g, si, x, e.dur, up); return }
-        if (!e.p) return;
-        const cls = role(v, Math.max(0, k));
-        if (e.kind === 't') {
-          const px = xs[v][i - 1], dn = up === null ? yOf(g, si, e.p.d) < g.tops[si] + 2 * g.ls : !up;
-          const y = yOf(g, si, e.p.d) + (dn ? -g.ls * 0.8 : g.ls * 0.8);
-          h += `<path d="M${px + g.ls * 0.5} ${y} Q ${(px + x) / 2} ${y + (dn ? -g.ls : g.ls)} ${x - g.ls * 0.5} ${y}" class="tie ${cls}"/>`;
-        }
-        h += noteSvg(g, si, x, e.p, e.dur, cls, up);
-      });
+      return { name: p.voices[v].name.split(' ')[0], ev: ev.map(e => { if (e.kind === 'a') k++; return { ...e, cls: role(v, Math.max(0, k)) } }) };
     });
-    // figures under the bass
-    if (hasFigs()) {
-      const bv = p.voices.length - 1, si = staffOf(bv), y0 = g.tops[si] + 4 * g.ls + g.ls * 3.6;
+    const figs = [];
+    if ((p.cfg.figures || []).some(Boolean)) {
       let k = 0;
-      evs[bv].forEach((e, i) => {
-        if (e.kind !== 'a') return;
-        const f = p.cfg.figures[k++]; if (!f || !f.fig) return;
-        f.fig.split('/').forEach((line, j) => { h += `<text x="${xs[bv][i] - g.ls * 0.5}" y="${y0 + j * g.ls * 1.15}" class="fig" font-size="${g.ls * 1.15}">${esc(line)}</text>` });
-      });
+      for (const e of evs[nv - 1]) if (e.kind === 'a') { const f = p.cfg.figures[k++]; if (f && f.fig) figs.push({ t: e.start, lines: f.fig.split('/') }) }
     }
-    // issue markers above each staff
-    for (const is of issues) {
-      const x = xs[is.v] && xs[is.v][is.at]; if (x === undefined) continue;
-      const si = staffOf(is.v);
-      h += `<circle cx="${x}" cy="${g.tops[si] - g.ls * (is.err ? 2.9 : 2.0)}" r="${g.ls * 0.42}" class="${is.err ? 'mk-e' : 'mk-w'}"/>`;
-    }
-    svg.innerHTML = h;
+    const sl = slots()[sel];
+    const pairs = []; for (let v = 0; v + 1 < nv; v++) pairs.push([v, v + 1]);
+    return {
+      bars: p.voices[0].rhythm.length, sig: signature(), staves, voices, acc: n => accSym(n), pairs, figs,
+      sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: av } : null,
+      marks: issues.map(i => ({ v: i.v, i: i.at, err: i.err })), rcells: null,
+    };
+  }
+  function draw() {
+    const sp = spec(), [W, H] = boxSize();
+    g = SCORE.layout(sp, W, H);
+    SCORE.draw($('cp-staff'), sp, g);
   }
   function issueList() {
     if (ro) return;
@@ -467,44 +543,41 @@ const PLV = (() => {
     let head = '';
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!live) head = `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to place notes, then Check.</div>`;
+    else if (!live) head = `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}" data-v="${i.v}"><i></i><b>${esc(p.voices[i.v].name.split(' ')[0])} · bar ${Math.floor(evs[i.v][i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
   // --- editing
   const curNote = () => { const sl = slots()[sel]; return sl ? s.user[av][sl.k] : null };
   function setNote(n) {
-    if (readonly()) return;
-    const sl = slots()[sel]; if (!sl) return;
+    if (readonly()) return false;
+    const sl = slots()[sel]; if (!sl) return false;
     const pv = p.voices[av];
-    if (n) n = { d: Math.max(pv.lo - 2, Math.min(pv.hi + 2, n.d)), a: n.a };
+    if (n && (n.d < pv.lo - 4 || n.d > pv.hi + 4)) { toast('That’s out of range for this voice'); return false }
     s.user[av][sl.k] = n; verdict = null; save();
     if (n) AU.tone(C.midi(n), 0, 0.5);
-    refresh();
+    refresh(); return true;
   }
   const natural = (d, t) => P.keyAcc(P.keyAt(p.cfg, t), C.mod(d, 7));
-  function defaultNote() {
+  function refNote() {
     const sl = slots()[sel], row = notes()[av];
-    for (let k = sl.k - 1; k >= 0; k--) if (row[k]) return { d: row[k].d, a: natural(row[k].d, sl.start) };
-    const d = Math.round((p.voices[av].lo + p.voices[av].hi) / 2);
-    return { d, a: natural(d, sl.start) };
+    for (let k = sl.k - 1; k >= 0; k--) if (row[k]) return row[k];
+    if (row[sl.k]) return row[sl.k];
+    return { d: Math.round((p.voices[av].lo + p.voices[av].hi) / 2), a: 0 };
   }
+  function letter(L) {
+    const sl = slots()[sel]; if (readonly() || !sl) return;
+    const pv = p.voices[av], d = SCORE.nearest(L, refNote().d, pv.lo, pv.hi);
+    if (setNote({ d, a: natural(d, sl.start) }) && sel < slots().length - 1) move(1);
+  }
+  function acc(a) { const n = curNote(); if (n) setNote({ d: n.d, a }) }
+  function octave(k) { const n = curNote(); if (n) setNote({ d: n.d + 7 * k, a: n.a }) }
   function step(dd) {
     const n = curNote(), sl = slots()[sel]; if (!sl) return;
-    const base = n || defaultNote(), d = base.d + (n ? dd : 0);
+    const d = (n || refNote()).d + (n ? dd : 0);
     setNote({ d, a: natural(d, sl.start) });
   }
-  function sharp() {
-    const n = curNote(), sl = slots()[sel]; if (!n || !sl) return;
-    const k = natural(n.d, sl.start), cyc = [k, k + 1, k - 1].filter(a => Math.abs(a) <= 1);
-    setNote({ d: n.d, a: cyc[(cyc.indexOf(n.a) + 1) % cyc.length] });
-  }
-  function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); scrollToSel(); refresh() }
-  function scrollToSel() {
-    const g = geo(), sl = slots()[sel]; if (!sl) return;
-    const x = xOf(g, sl.start), w = $('cp-wrap');
-    if (x < w.scrollLeft + g.left || x > w.scrollLeft + w.clientWidth - g.barW) w.scrollLeft = x - w.clientWidth / 3;
-  }
+  function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
   function check() {
     if (readonly()) return;
     const n = notes();
@@ -537,18 +610,18 @@ const PLV = (() => {
     }));
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
-    const g = geo(), t0 = performance.now(), total = end * e8 * 1000;
-    const yTop = g.tops[0] - g.ls * 3, yBot = g.tops[g.tops.length - 1] + g.ls * 7;
+    const t0 = performance.now();
     playTimer = setInterval(() => {
       const t = (performance.now() - t0) / 1000 / e8;
-      if (t * e8 * 1000 > total + 300) { stop(); return }
-      const x = xOf(g, Math.floor(t)) + (t % 1) * g.ppe;
-      const ph = $('cp-ph'); if (ph) ph.innerHTML = `<rect x="${x - 2}" y="${yTop}" width="4" height="${yBot - yTop}" class="ph"/>`;
+      if (t > end + 1.5) { stop(); return }
+      const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
   }
   function cmd(k) {
-    if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
-    else if (k === 'sharp') sharp();
+    if (k[0] === 'L' && k.length === 2) letter(+k[1]);
+    else if (k === 'flat') acc(-1); else if (k === 'nat') acc(0); else if (k === 'sharp') acc(1);
+    else if (k === 'oct-') octave(-1); else if (k === 'oct+') octave(1);
+    else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
     else if (k === 'play') play();
     else if (k === 'live') { live = !live; refresh() }
@@ -558,29 +631,24 @@ const PLV = (() => {
       else { showModel = !showModel; refresh() }
     }
   }
+  // a tap picks the voice (by staff) and the spot; it never writes a pitch
   function tap(ev) {
-    if (readonly()) return;
-    const svg = $('cp-staff'), r = svg.getBoundingClientRect(), g = geo();
-    const x = (ev.clientX - r.left) * (g.W / r.width), y = (ev.clientY - r.top) * (g.H / r.height);
-    // which staff?
-    let si = -1, bd = 1e9;
-    g.tops.forEach((top, i) => { const d = Math.abs(y - (top + 2 * g.ls)); if (d < bd) { bd = d; si = i } });
-    if (bd > g.ls * 6) return;
-    const cands = staves[si].voices.filter(v => ed[v].some(Boolean));
+    if (readonly() || !g) return;
+    const svg = $('cp-staff'), r = svg.getBoundingClientRect();
+    const hp = SCORE.hit(g, (ev.clientX - r.left) * (g.W / r.width), (ev.clientY - r.top) * (g.H / r.height));
+    const cands = staves[hp.si].voices.filter(v => ed[v].some(Boolean));
     if (!cands.length) return;
     let v = cands.includes(av) ? av : cands[0];
-    if (cands.length > 1 && !cands.includes(av)) {
-      // nearest by pitch at this time
-      const d = dOf(g, si, y), n = notes();
-      let best = 1e9;
-      for (const c of cands) { const row = n[c].filter(Boolean); const ref = row.length ? row[row.length - 1].d : (p.voices[c].lo + p.voices[c].hi) / 2; if (Math.abs(ref - d) < best) { best = Math.abs(ref - d); v = c } }
+    if (cands.length > 1) {
+      // two editable voices on one staff: the upper or lower half of the staff picks
+      const y = (ev.clientY - r.top) * (g.H / r.height);
+      const staffMid = g.U * g.ls * hp.s + (g.top + hp.si * (4 + g.gap)) * g.ls + 2 * g.ls;
+      v = y < staffMid ? cands[0] : cands[cands.length - 1];
     }
-    if (v !== av) { av = v; tools() }
+    av = v; tools();
     let bi = 0, bx = 1e9;
-    slots().forEach((sl, i) => { const dx = Math.abs(xOf(g, sl.start) - x); if (dx < bx) { bx = dx; bi = i } });
-    sel = bi;
-    const d = dOf(g, si, y), cur = curNote(), sl = slots()[sel];
-    setNote({ d, a: cur && cur.d === d ? cur.a : natural(d, sl.start) });
+    slots().forEach((sl, i) => { const d = Math.abs(sl.start + Math.min(sl.dur, 2) / 2 - hp.t); if (d < bx) { bx = d; bi = i } });
+    sel = bi; refresh();
   }
   function issueClick(at, v) {
     if (readonly() || !ed[v] || !ed[v].some(Boolean)) return;
@@ -589,7 +657,7 @@ const PLV = (() => {
     const k = evs.slice(0, a).filter(e => e.kind === 'a').length;
     av = v; tools();
     const sl = slots(); const i = sl.findIndex(x => x.k >= k); sel = i < 0 ? sl.length - 1 : i;
-    scrollToSel(); refresh();
+    refresh();
   }
   function key(ev) {
     const k = ev.key;
@@ -597,19 +665,15 @@ const PLV = (() => {
     else if (k === 'ArrowLeft') { ev.preventDefault(); move(-1) } else if (k === 'ArrowRight' || k === 'Tab') { ev.preventDefault(); move(1) }
     else if (k === 'Backspace' || k === 'Delete') { ev.preventDefault(); setNote(null) }
     else if (k === ' ') { ev.preventDefault(); play() } else if (k === 'Enter') { ev.preventDefault(); check() }
-    else if (k === '#' || k === '3') sharp();
+    else if (k === '#' || k === '3') acc(1); else if (k === '-') acc(-1); else if (k === '=') acc(0);
+    else if (k === ',' || k === '<') octave(-1); else if (k === '.' || k === '>') octave(1);
     else if (/^[1-4]$/.test(k)) { const vs = editVoices(); if (vs[+k - 1] !== undefined) setVoice(vs[+k - 1]) }
-    else if (/^[a-gA-G]$/.test(k)) {
-      ev.preventDefault();
-      const sl = slots()[sel]; if (!sl) return;
-      const L = 'CDEFGAB'.indexOf(k.toUpperCase()), ref = curNote() || defaultNote();
-      let best = null; for (let d = ref.d - 4; d <= ref.d + 4; d++) if (C.mod(d, 7) === L) best = d;
-      setNote({ d: best, a: natural(best, sl.start) }); move(1);
-    }
+    else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
   function redraw() { if (p) draw() }
   return { load, cmd, tap, key, issueClick, redraw, stop, play };
 })();
+
 
 // ---------------------------------------------------------------- stretto hunt
 const HUNT = (() => {

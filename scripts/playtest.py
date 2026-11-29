@@ -8,7 +8,7 @@ with sync_playwright() as p:
     for name,vp,touch in [('desktop',{'width':1280,'height':900},False),('phone',{'width':390,'height':844},True)]:
         ctx=b.new_context(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=2)
         pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and errs.append(m.text))
-        pg.goto('http://localhost:8765/app/index.html'); pg.wait_for_timeout(800)
+        pg.goto('http://localhost:8765/build/index.html#p-2026-11-29'); pg.wait_for_timeout(800)
         if name=='desktop':
             # type first across answer and a rebus
             pg.keyboard.type('SSN'); 
@@ -25,7 +25,7 @@ with sync_playwright() as p:
             pg.screenshot(path=f'work/shot_{name}2.png', full_page=True)
     # full solve test: fill all answers via localStorage-free path: type every across
     ctx=b.new_context(viewport={'width':1280,'height':900}); pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('http://localhost:8765/app/index.html#p-2026-11-29-mini'); pg.wait_for_timeout(600)
+    pg.goto('http://localhost:8765/build/index.html#p-2026-11-29-mini'); pg.wait_for_timeout(600)
     M=json.load(open('puzzles/2026-11-29-mini.json'))
     for e in M['across']:
         pg.click(f"#cl-{e['num']}A"); pg.keyboard.type(e['answer'])

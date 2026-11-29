@@ -117,10 +117,16 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .chip[aria-selected=true] .stars{color:#fabd2f}
 .cp-info{font-size:14px;color:var(--ink2);padding-bottom:4px}
 .cp-rhythm{display:flex;gap:0;overflow:hidden;min-height:0}
-.staffwrap{position:relative;overflow-x:auto;overflow-y:hidden;background:var(--cell);border:1px solid var(--bg3);border-radius:10px;height:clamp(200px,34vh,300px);touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.staffwrap{position:relative;overflow:hidden;background:var(--cell);border:1px solid var(--bg3);border-radius:10px;height:clamp(240px,42vh,420px);touch-action:manipulation;-webkit-overflow-scrolling:touch}
 .staffwrap svg{display:block;height:100%}
 .staffwrap text.clef{font-family:"Noto Music","Segoe UI Symbol",serif}
 .cp-ctrl{display:flex;gap:6px;padding-top:8px}
+.cp-keys{display:flex;gap:6px;padding-top:8px}
+.nk{flex:1;min-height:46px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);font:700 19px Inter,sans-serif;border-radius:14px;box-shadow:0 2px 0 var(--bg3);touch-action:manipulation}
+@supports (corner-shape:squircle){.nk{border-radius:40%;corner-shape:squircle}}
+.nk:active{transform:translateY(1px);box-shadow:0 1px 0 var(--bg3)}
+.cp-ctrl .btn.acc{font-family:"Noto Music",Inter,sans-serif;font-size:20px}
+.cp-ctrl .btn.oct sup{font-size:.6em;margin-left:1px}
 .cp-ctrl .btn{flex:1;justify-content:center;min-height:44px;font-size:16px}
 .cp-issues{padding-top:8px;font-size:14px;overflow-y:auto}
 .iss{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer}
@@ -178,13 +184,15 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .lv-row{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bg2);background:none;padding:7px 4px;border-radius:6px}
 .lv-row:hover{background:var(--bg2)}.lv-row span{grid-column:1;font-size:13.5px;color:var(--ink2)}.lv-row em{grid-row:1/3;grid-column:2;font-style:normal;font-size:12.5px;color:var(--mute);align-self:center;text-align:right}
 body.touch .cp-ctrl .btn{font-size:15px;padding:0 4px}
-body.touch.hunting .staffwrap{flex:0 1 200px;min-height:150px}
+body.touch.hunting .staffwrap{flex:1 1 180px;min-height:140px}
 body.touch #view-cpt:not([hidden]),body.touch #view-steel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
 body.touch .game .bar{padding:4px 0}
 body.touch .game .ptitle h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.touch .game #cp-meta,body.touch .game #st-meta{font-size:12.5px}
-body.touch .cp-issues{flex:1;min-height:0}
-body.touch .staffwrap{height:auto;flex:0 1 270px;min-height:180px}
+body.touch .cp-issues{flex:0 1 auto;min-height:44px;max-height:22vh}
+body.touch .staffwrap{height:auto;flex:1 1 260px;min-height:180px}
+body.touch .cp-keys .nk{min-height:44px}
+body.touch .cp-ctrl .btn{min-height:42px}
 body.touch .str{min-height:0}
 @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.board{max-width:600px;margin:0 auto;width:100%}.clues{position:static;max-height:none}.list{max-height:340px}}
 body.touch .kb{display:flex}body.touch .clues.hidecoarse{display:none}
@@ -279,10 +287,14 @@ body.touch .ptitle h1{font-size:16px}}
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
+    <div class="cp-keys cp-edit">
+      <button class="nk" data-c="L0">C</button><button class="nk" data-c="L1">D</button><button class="nk" data-c="L2">E</button><button class="nk" data-c="L3">F</button><button class="nk" data-c="L4">G</button><button class="nk" data-c="L5">A</button><button class="nk" data-c="L6">B</button>
+    </div>
     <div class="cp-ctrl cp-edit">
-      <button class="btn" data-c="prev" aria-label="Previous note">◀</button><button class="btn" data-c="up" aria-label="Up a step">▲</button>
-      <button class="btn" data-c="down" aria-label="Down a step">▼</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
-      <button class="btn" data-c="sharp" aria-label="Accidental">♯♭</button><button class="btn" data-c="del" aria-label="Clear note">⌫</button>
+      <button class="btn" data-c="prev" aria-label="Previous note">◀</button>
+      <button class="btn acc" data-c="flat" aria-label="Flat">♭</button><button class="btn acc" data-c="nat" aria-label="Natural">♮</button><button class="btn acc" data-c="sharp" aria-label="Sharp">♯</button>
+      <button class="btn oct" data-c="oct-" aria-label="Down an octave">8<sup>vb</sup></button><button class="btn oct" data-c="oct+" aria-label="Up an octave">8<sup>va</sup></button>
+      <button class="btn" data-c="del" aria-label="Clear note">⌫</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
     </div>
     <div class="cp-ctrl">
       <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="live" id="cp-live" aria-pressed="false">Hints</button>
