@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Izzy's Daily Crossword</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday puzzle page, calm and quick, nothing between Izzy and the grid
+   IDEA a newspaper puzzle page reprinted in her terminal's Gruvbox palette
+   PICTURE the live grid itself, as large as the screen allows
+   COLOUR gruvbox: dark bg #282828 / light #fbf1c7, yellow cursor, aqua word, red errors, blue reveals
+   TYPE Inter throughout (neo-grotesque), heavy numerals for the timer
+   LAYOUT desktop: grid left, clue columns right; phone: clue bar, grid, custom keyboard */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf1c7,#282828);--bg1:light-dark(#f2e5bc,#32302f);--bg2:light-dark(#ebdbb2,#3c3836);--bg3:light-dark(#d5c4a1,#504945);
+--ink:light-dark(#3c3836,#ebdbb2);--ink2:light-dark(#665c54,#bdae93);--mute:light-dark(#7c6f64,#928374);
+--cell:light-dark(#fffcf0,#45403d);--block:light-dark(#3c3836,#1d2021);--line:light-dark(#665c54,#1d2021);
+--cur:light-dark(#fabd2f,#fabd2f);--curink:#282828;--word:light-dark(#b8e0d0,#427b58);--xref:light-dark(#e9d3e0,#8f3f71);
+--red:light-dark(#9d0006,#fb4934);--blue:light-dark(#076678,#83a598);--green:light-dark(#79740e,#b8bb26);--orange:light-dark(#af3a03,#fe8019);
+--pencil:light-dark(#928374,#a89984)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:1240px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left)) 16px max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;min-height:100%}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;margin-right:auto}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:none;padding:8px 12px;border-radius:8px;font-weight:600;color:var(--ink2);min-height:40px}
+.tab[aria-selected=true]{background:var(--bg2);color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}
+.ptitle{margin-right:auto;min-width:0}
+.ptitle h1{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:800}
+.ptitle p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.btn{border:1px solid var(--bg3);background:var(--bg1);border-radius:8px;padding:0 12px;min-height:40px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg2)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,.tab:focus-visible,.clue:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.timer{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;min-width:4.2em;text-align:right}
+.menu{position:relative}
+.drop{position:absolute;right:0;top:calc(100% + 6px);background:var(--bg1);border:1px solid var(--bg3);border-radius:10px;padding:6px;display:none;z-index:20;min-width:170px;box-shadow:0 8px 24px rgb(0 0 0 / .25)}
+.drop.open{display:block}
+.drop button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:6px;font-size:15px}
+.drop button:hover{background:var(--bg2)}
+.drop hr{border:0;border-top:1px solid var(--bg3);margin:4px 0}
+main{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start;flex:1}
+.board{position:relative}
+.cluebar{display:flex;align-items:stretch;gap:0;background:var(--word);border-radius:8px;margin-bottom:10px;min-height:52px}
+.cluebar button{border:0;background:none;padding:0 12px;font-size:20px;color:var(--ink)}
+.cluebar .ct{flex:1;display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:17px;line-height:1.3;cursor:pointer}
+.cluebar .cn{font-weight:800;white-space:nowrap}
+.gridwrap{position:relative;width:100%;aspect-ratio:1;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.grid{position:absolute;inset:0;display:grid;background:var(--line);gap:1px;border:2px solid var(--line);border-radius:4px}
+.c{position:relative;background:var(--cell);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c.b{background:var(--block)}
+.c.w{background:var(--word)}
+.c.x{background:var(--xref)}
+.c.s{background:var(--cur);color:var(--curink)}
+.c .n{position:absolute;left:2px;top:0;font-size:calc(var(--cs)*.27);font-weight:600;line-height:1.2;pointer-events:none}
+.c .v{font-size:calc(var(--cs)*.6);font-weight:600;line-height:1;padding-top:calc(var(--cs)*.12);pointer-events:none;white-space:nowrap}
+.c .v.r{font-size:calc(var(--cs)*.26);letter-spacing:-.03em}
+.c.p .v{color:var(--pencil);font-weight:500}
+.c.s.p .v{color:#504945}
+.c.ok .v{color:var(--blue)}
+.c.bad::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--red) calc(50% - 1px),var(--red) calc(50% + 1px),transparent calc(50% + 1px))}
+.c.rev::before{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 calc(var(--cs)*.28) calc(var(--cs)*.28) 0;border-color:transparent var(--blue) transparent transparent}
+.c .ring{position:absolute;inset:6%;border:1px solid var(--mute);border-radius:50%;pointer-events:none}
+.c.reb{outline:3px solid var(--orange);outline-offset:-3px}
+.pause{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg1);border-radius:4px;text-align:center;padding:16px;z-index:5}
+.pause.on{display:flex}
+.pause h2{margin:0;font-size:28px;letter-spacing:-.02em}
+.pause .big{font-size:18px;min-height:48px;padding:0 24px}
+.clues{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;max-height:calc(100svh - 170px);position:sticky;top:12px}
+.col{display:flex;flex-direction:column;min-height:0}
+.col h3{margin:0 0 6px;font-size:15px;font-weight:800;border-bottom:1px solid var(--bg3);padding-bottom:6px}
+.list{overflow-y:auto;flex:1;padding-right:4px;scrollbar-width:thin}
+.clue{display:flex;gap:10px;padding:7px 8px;border-radius:6px;border-left:4px solid transparent;font-size:15px;line-height:1.35;cursor:pointer}
+.clue b{min-width:1.8em;text-align:right;font-weight:700}
+.clue.on{background:var(--word)}
+.clue.cross{border-left-color:var(--word)}
+.clue.xr{background:var(--xref)}
+.clue.done{color:var(--mute)}
+.kb{display:none;margin-top:10px;gap:6px;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.kb .row{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1;max-width:46px;min-height:50px;border:0;border-radius:7px;background:var(--bg2);font-weight:600;font-size:18px;touch-action:manipulation}
+.kb button.wide{max-width:none;flex:1.6;font-size:14px}
+.kb button.on{background:var(--ink);color:var(--bg)}
+.kb button:active{background:var(--bg3)}
+.status{color:var(--mute);font-size:14px;margin-top:8px}.status:empty{display:none}
+.modal{position:fixed;inset:0;background:rgb(0 0 0 / .45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.sheet{background:var(--bg);border:1px solid var(--bg3);border-radius:14px;max-width:560px;width:100%;max-height:88svh;overflow-y:auto;padding:22px}
+.sheet h2{margin:0 0 6px;font-size:28px;letter-spacing:-.02em;line-height:1.1}
+.sheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.notes{font-size:16px;line-height:1.55}
+.notes ul{padding-left:1.2em;margin:.4em 0}
+.notes p{margin:.6em 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bg2);font-size:15px}
+.opt input{width:22px;height:22px;accent-color:#d79921}
+.keys{font-size:14px;color:var(--ink2);margin-top:12px;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
+kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;padding:1px 6px}
+.archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px 0}
+.card{border:1px solid var(--bg3);background:var(--bg1);border-radius:12px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.card:hover{background:var(--bg2)}
+.card .k{font-size:13px;color:var(--mute);font-weight:600}
+.card .t{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.card .st{font-size:14px;font-weight:600}
+.st.solved{color:var(--green)}.st.prog{color:var(--orange)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.board{max-width:600px;margin:0 auto;width:100%}.clues{position:static;max-height:none}.list{max-height:340px}}
+body.touch .kb{display:flex}body.touch .clues.hidecoarse{display:none}body.touch #b-pencil{display:none}
+body.touch .cluebar{position:sticky;top:0;z-index:4}
+@media (max-width:600px){.app{padding-top:8px}.brand{display:none}header{padding-bottom:6px}.tabs{width:100%}.tab{flex:1}.ptitle{flex-basis:100%}.timer{margin-right:auto;text-align:left}.c .n{font-size:calc(var(--cs)*.3)}.bar{padding:6px 0}.ptitle h1{font-size:20px}.btn{padding:0 10px}.btn .lbl{display:none}.cluebar .ct{font-size:15px}.clues{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Izzy's Daily Crossword</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" id="tab-daily" role="tab" aria-selected="true">Daily</button>
+      <button class="tab" id="tab-mini" role="tab" aria-selected="false">Mini</button>
+      <button class="tab" id="tab-archive" role="tab" aria-selected="false">Archive</button>
+    </nav>
+  </header>
+
+  <section id="view-puzzle">
+    <div class="bar">
+      <div class="ptitle"><h1 id="ptitle">Loading…</h1><p id="pmeta"></p></div>
+      <span class="timer" id="timer" aria-live="off">0:00</span>
+      <button class="btn" id="b-pause" title="Pause (Ctrl+P)">❚❚</button>
+      <button class="btn" id="b-pencil" aria-pressed="false" title="Pencil (`)">✎<span class="lbl">Pencil</span></button>
+      <div class="menu"><button class="btn" id="b-check">Check</button>
+        <div class="drop" id="d-check">
+          <button data-a="check-sq">Square</button><button data-a="check-word">Word</button><button data-a="check-all">Puzzle</button><hr>
+          <button data-a="autocheck" id="m-auto">Autocheck: off</button>
+        </div></div>
+      <div class="menu"><button class="btn" id="b-reveal">Reveal</button>
+        <div class="drop" id="d-reveal">
+          <button data-a="rev-sq">Square</button><button data-a="rev-word">Word</button><button data-a="rev-all">Puzzle</button><hr>
+          <button data-a="clear-bad">Clear incorrect</button><button data-a="clear-all">Clear puzzle</button>
+        </div></div>
+      <button class="btn" id="b-settings" title="Settings">⚙</button>
+    </div>
+    <main>
+      <div class="board">
+        <div class="cluebar"><button id="cb-prev" aria-label="Previous clue">‹</button><div class="ct" id="cb-text"><span class="cn" id="cb-num"></span><span id="cb-clue"></span></div><button id="cb-next" aria-label="Next clue">›</button></div>
+        <div class="gridwrap" id="gw"><div class="grid" id="grid"></div>
+          <div class="pause" id="pause"><h2>Paused</h2><p id="pause-sub">Your timer is stopped.</p><button class="btn big" id="b-resume">Resume</button></div>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="kb" id="kb"></div>
+      </div>
+      <div class="clues" id="clues">
+        <div class="col"><h3>Across</h3><div class="list" id="l-A"></div></div>
+        <div class="col"><h3>Down</h3><div class="list" id="l-D"></div></div>
+      </div>
+    </main>
+  </section>
+
+  <section id="view-archive" hidden>
+    <div class="bar"><div class="ptitle"><h1>Archive</h1><p>Every puzzle so far. Progress is saved in this browser.</p></div></div>
+    <div class="archive" id="archive"></div>
+  </section>
+</div>
+
+<div class="modal" id="m-done"><div class="sheet"><h2 id="done-h">Solved!</h2><p id="done-p"></p><div class="notes" id="done-notes"></div><div class="acts"><button class="btn" id="done-close">Close</button></div></div></div>
+<div class="modal" id="m-confirm"><div class="sheet"><h2 id="cf-h">Are you sure?</h2><p id="cf-p"></p><div class="acts"><button class="btn" id="cf-no">Cancel</button><button class="btn" id="cf-yes" aria-pressed="true">Yes</button></div></div></div>
+<div class="modal" id="m-settings"><div class="sheet"><h2>Settings</h2>
+  <label class="opt">Skip filled squares while typing<input type="checkbox" id="o-skip"></label>
+  <label class="opt">Jump to next clue at end of a word<input type="checkbox" id="o-jump"></label>
+  <label class="opt">Arrow across a word turns direction first<input type="checkbox" id="o-arrow"></label>
+  <label class="opt">Show timer<input type="checkbox" id="o-timer"></label>
+  <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
+  <div class="keys"><kbd>Space</kbd><span>switch direction</span><kbd>Tab</kbd> <span>next clue (<kbd>Shift</kbd> for previous)</span><kbd>Esc</kbd><span>rebus: type several letters, <kbd>Enter</kbd> to commit</span><kbd>`</kbd><span>pencil on/off</span><kbd>Ctrl P</kbd><span>pause</span><kbd>Backspace</kbd><span>delete, then step back</span></div>
+  <div class="acts"><button class="btn" id="set-close">Done</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>{const L=esc(s).split('\n');let h='',ul=false;for(const l of L){const t=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');if(/^- /.test(l)){if(!ul){h+='<ul>';ul=true}h+='<li>'+t.slice(2)+'</li>'}else{if(ul){h+='</ul>';ul=false}if(l.trim())h+='<p>'+t+'</p>'}}return h+(ul?'</ul>':'')};
+const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const S=Object.assign({skip:true,jump:true,arrow:true,timer:true,clues:false,auto:false},store.get('xw-settings',{}));
+const saveS=()=>store.set('xw-settings',S);
+let index=[],P=null,cells=[],ents=[],pr=null,sel=0,dir='A',pencil=false,rebus=null,running=false,lastTick=0,cellEls=[],hi=new Set(),xr=new Set(),warned='';
+let base='puzzles/';
+
+const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)};
+async function getJSON(p){for(const b of [base,'../puzzles/']){try{const r=await fetch(b+p);if(r.ok){base=b;return await r.json()}}catch(e){}}throw new Error('Could not load '+p)}
+
+// ---------- loading
+async function boot(){
+  try{index=await getJSON('index.json')}catch(e){$('ptitle').textContent='No puzzles found';return}
+  window.addEventListener('hashchange',route);route();
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h==='archive')return showArchive();
+  let id=h.startsWith('p-')?h.slice(2):null;
+  if(h==='mini'||!id&&h!=='daily'&&h){id=(index.find(x=>x.kind==='mini')||{}).id}
+  if(!id)id=(index.find(x=>x.kind==='daily')||index[0]||{}).id;
+  if(id)openPuzzle(id);
+}
+function setTab(t){for(const k of ['daily','mini','archive'])$('tab-'+k).setAttribute('aria-selected',k===t)}
+$('tab-daily').onclick=()=>{const d=index.find(x=>x.kind==='daily');location.hash=d?'p-'+d.id:'daily'};
+$('tab-mini').onclick=()=>{const d=index.find(x=>x.kind==='mini');location.hash=d?'p-'+d.id:'mini'};
+$('tab-archive').onclick=()=>{location.hash='archive'};
+
+async function openPuzzle(id){
+  stopTimer();
+  let p;try{p=await getJSON(id+'.json')}catch(e){toast('Could not load that puzzle');return}
+  P=p;$('view-archive').hidden=true;$('view-puzzle').hidden=false;setTab(p.kind==='mini'?'mini':'daily');
+  $('ptitle').textContent=p.title||'Crossword';
+  const d=new Date(p.date+'T12:00:00');
+  $('pmeta').textContent=[d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),p.difficulty,'by '+p.author].filter(Boolean).join(' · ');
+  cells=[];ents=[];
+  for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){const v=p.solution[r][c];cells.push({r,c,b:v==='#',sol:v,num:p.numbers[r][c],A:-1,D:-1})}
+  const circ=new Set((p.circles||[]).map(([r,c])=>r*p.cols+c));
+  for(const dname of ['across','down'])for(const e of p[dname]){const ix=ents.length;const cs=e.cells.map(([r,c])=>r*p.cols+c);ents.push({id:e.num+e.dir,num:e.num,dir:e.dir,clue:e.clue,cells:cs});for(const k of cs)cells[k][e.dir]=ix}
+  for(const e of ents){e.xref=[];for(const m of e.clue.matchAll(/(\d+)-(Across|Down)/g)){const t=ents.findIndex(x=>x.num==+m[1]&&x.dir===m[2][0]);if(t>=0)e.xref.push(t)}}
+  const saved=store.get('xw-'+p.id,null);
+  const n=cells.length;
+  pr=saved&&saved.v&&saved.v.length===n?saved:{v:Array(n).fill(''),pen:Array(n).fill(0),mk:Array(n).fill(0),t:0,done:false};
+  buildGrid(circ);buildClues();
+  sel=cells.findIndex((x,i)=>!x.b&&!pr.v[i]);if(sel<0)sel=cells.findIndex(x=>!x.b);dir='A';
+  if(cells[sel].A<0)dir='D';
+  rebus=null;warned='';
+  updateTimer();refresh();
+  $('pause').classList.remove('on');
+  if(pr.done){$('status').textContent='Solved in '+fmt(pr.t)+'. Tap the title to read the constructor notes.'}else{$('status').textContent='';startTimer()}
+}
+function save(){if(P)store.set('xw-'+P.id,pr)}
+
+// ---------- grid
+function buildGrid(circ){
+  const g=$('grid');g.style.gridTemplateColumns=`repeat(${P.cols},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${P.rows},minmax(0,1fr))`;
+  g.innerHTML=cells.map((x,i)=>x.b?'<div class="c b"></div>':`<div class="c" data-i="${i}">${x.num?`<span class="n">${x.num}</span>`:''}${circ.has(i)?'<span class="ring"></span>':''}<span class="v"></span></div>`).join('');
+  cellEls=[...g.children];hi=new Set();xr=new Set();
+  sizeGrid();
+}
+function sizeGrid(){if(!P)return;const w=$('gw').clientWidth;$('grid').style.setProperty('--cs',(w/P.cols)+'px')}
+const ro=new ResizeObserver(sizeGrid);ro.observe($('gw'));
+function paintCell(i){
+  const x=cells[i];if(x.b)return;const el=cellEls[i],v=pr.v[i];
+  const sp=el.lastChild;sp.textContent=(rebus&&i===sel)?rebus:v;sp.className='v'+((rebus&&i===sel?rebus:v).length>1?' r':'');
+  el.classList.toggle('p',!!pr.pen[i]&&!!v);
+  el.classList.toggle('bad',pr.mk[i]===1&&!!v);
+  el.classList.toggle('rev',pr.mk[i]===2);
+  el.classList.toggle('ok',pr.mk[i]===3||pr.mk[i]===2);
+}
+function word(i=sel,d=dir){const e=cells[i][d];return e<0?null:ents[e]}
+function refresh(){
+  const e=word();const nh=new Set(e?e.cells:[]);const nx=new Set();if(e)for(const t of e.xref)for(const k of ents[t].cells)nx.add(k);
+  for(const k of hi)if(!nh.has(k))cellEls[k].classList.remove('w');for(const k of nh)cellEls[k].classList.add('w');
+  for(const k of xr)if(!nx.has(k))cellEls[k].classList.remove('x');for(const k of nx)if(!nh.has(k))cellEls[k].classList.add('x');
+  hi=nh;xr=nx;
+  for(const el of document.querySelectorAll('.c.s,.c.reb'))el.classList.remove('s','reb');
+  cellEls[sel].classList.add('s');if(rebus!==null)cellEls[sel].classList.add('reb');
+  paintCell(sel);
+  if(e){$('cb-num').textContent=e.num+(e.dir==='A'?'A':'D');$('cb-clue').textContent=e.clue}
+  // clue list
+  const cross=word(sel,dir==='A'?'D':'A');
+  for(const el of document.querySelectorAll('.clue.on,.clue.cross,.clue.xr'))el.classList.remove('on','cross','xr');
+  if(e){const el=$('cl-'+e.id);el.classList.add('on');scrollList(el)}
+  if(cross){const el=$('cl-'+cross.id);el.classList.add('cross');scrollList(el)}
+  if(e)for(const t of e.xref)$('cl-'+ents[t].id).classList.add('xr');
+}
+function scrollList(el){const L=el.parentElement;const top=el.offsetTop-L.offsetTop;if(top<L.scrollTop||top+el.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTop=top-L.clientHeight/3}
+function markDone(){for(const e of ents){const el=$('cl-'+e.id);el.classList.toggle('done',e.cells.every(k=>pr.v[k]))}}
+function buildClues(){
+  for(const d of ['A','D'])$('l-'+d).innerHTML=ents.filter(e=>e.dir===d).map(e=>`<div class="clue" tabindex="-1" id="cl-${esc(e.id)}" data-e="${ents.indexOf(e)}"><b>${e.num}</b><span>${esc(e.clue)}</span></div>`).join('');
+  markDone();$('clues').classList.toggle('hidecoarse',!S.clues);
+}
+
+// ---------- selection & movement
+function select(i,d){if(i<0||cells[i].b)return;commitRebus();sel=i;if(d)dir=d;if(cells[sel][dir]<0)dir=dir==='A'?'D':'A';refresh()}
+function gotoEntry(ix,first=true){const e=ents[ix];let k=first?e.cells.find(c=>!pr.v[c]):undefined;if(k===undefined)k=e.cells[0];select(k,e.dir)}
+function nextEntry(step=1,unfilledOnly=true){
+  const cur=cells[sel][dir];const order=ents.map((_,i)=>i);let pos=order.indexOf(cur);
+  for(let n=1;n<=ents.length;n++){const ix=order[(pos+step*n+ents.length*n)%ents.length];const e=ents[ix];
+    if(!unfilledOnly||e.cells.some(c=>!pr.v[c])){gotoEntry(ix);return}}
+  gotoEntry(order[(pos+step+ents.length)%ents.length]);
+}
+function advance(){
+  const e=word();if(!e)return;const p=e.cells.indexOf(sel);
+  for(let k=p+1;k<e.cells.length;k++){if(!S.skip||!pr.v[e.cells[k]]){select(e.cells[k]);return}}
+  if(S.jump&&!pr.done){if(e.cells.some(c=>!pr.v[c])){select(e.cells.find(c=>!pr.v[c]));return}nextEntry(1,true);return}
+  if(p<e.cells.length-1)select(e.cells[p+1]);
+}
+function back(){const e=word();if(!e)return;const p=e.cells.indexOf(sel);if(p>0)select(e.cells[p-1]);else{nextEntry(-1,false);const f=word();select(f.cells[f.cells.length-1])}}
+function move(dr,dc){
+  const d=dc?'A':'D';if(S.arrow&&d!==dir&&cells[sel][d]>=0){dir=d;refresh();return}
+  let r=cells[sel].r,c=cells[sel].c;
+  for(;;){r+=dr;c+=dc;if(r<0||c<0||r>=P.rows||c>=P.cols)return;const i=r*P.cols+c;if(!cells[i].b){select(i,cells[i][d]>=0?d:undefined);return}}
+}
+function toggleDir(){const o=dir==='A'?'D':'A';if(cells[sel][o]>=0){dir=o;refresh()}}
+
+// ---------- entry
+function setVal(i,v){
+  if(pr.mk[i]===2||pr.mk[i]===3)return; // revealed / verified squares are locked
+  pr.v[i]=v;pr.pen[i]=v&&pencil?1:0;pr.mk[i]=0;
+  if(S.auto&&v&&!right(i))pr.mk[i]=1;
+  if(S.auto&&v&&right(i))pr.mk[i]=3;
+  paintCell(i);
+}
+const right=i=>{const v=pr.v[i],s=cells[i].sol;return v===s||(s.length>1&&v===s[0])};
+function type(ch){
+  if(pr.done)return;startTimer();
+  if(rebus!==null){rebus+=ch;paintCell(sel);return}
+  setVal(sel,ch);afterEdit();advance();
+}
+function erase(){
+  if(pr.done)return;
+  if(rebus!==null){rebus=rebus.slice(0,-1);paintCell(sel);return}
+  if(pr.v[sel]&&pr.mk[sel]<2){setVal(sel,'');afterEdit();return}
+  back();if(pr.mk[sel]<2){setVal(sel,'');afterEdit()}
+}
+function startRebus(){if(pr.done)return;if(rebus!==null){commitRebus();return}rebus=pr.v[sel]||'';refresh();toast('Rebus: type the letters, then Enter')}
+function commitRebus(){if(rebus===null)return;const v=rebus;rebus=null;setVal(sel,v);afterEdit();refresh()}
+function afterEdit(){save();markDone();checkFinish()}
+function checkFinish(){
+  if(cells.some((x,i)=>!x.b&&!pr.v[i]))return;
+  if(cells.every((x,i)=>x.b||right(i))){finish();return}
+  const key=pr.v.join('|');if(warned!==key){warned=key;toast('Not quite: at least one square is wrong. Keep going!',3200)}
+}
+function finish(){
+  pr.done=true;stopTimer();for(let i=0;i<cells.length;i++)if(!cells[i].b&&pr.mk[i]===0)pr.mk[i]=3;save();for(let i=0;i<cells.length;i++)paintCell(i);
+  const helped=pr.mk.some(m=>m===2);
+  $('done-h').textContent=helped?'Finished':'Solved!';
+  $('done-p').textContent=(helped?'With a few reveals, in ':'Clean solve in ')+fmt(pr.t)+'.';
+  $('done-notes').innerHTML=P.notes?'<h3>Constructor notes</h3>'+md(P.notes):'';
+  $('m-done').classList.add('on');$('status').textContent='Solved in '+fmt(pr.t)+'.';
+}
+
+// ---------- check / reveal
+function scope(kind){if(kind==='sq')return[sel];if(kind==='word')return word()?word().cells:[];return cells.map((x,i)=>i).filter(i=>!cells[i].b)}
+function check(kind){let bad=0;for(const i of scope(kind)){if(!pr.v[i])continue;if(right(i)){if(pr.mk[i]!==2)pr.mk[i]=3}else{pr.mk[i]=1;bad++}paintCell(i)}save();toast(bad?bad+' incorrect':'Looks right!')}
+function reveal(kind){commitRebus();for(const i of scope(kind)){if(!right(i)){pr.v[i]=cells[i].sol;pr.mk[i]=2;pr.pen[i]=0;paintCell(i)}}afterEdit();refresh()}
+function confirmBox(h,p){return new Promise(res=>{$('cf-h').textContent=h;$('cf-p').textContent=p;$('m-confirm').classList.add('on');$('cf-yes').onclick=()=>{$('m-confirm').classList.remove('on');res(true)};$('cf-no').onclick=()=>{$('m-confirm').classList.remove('on');res(false)}})}
+async function act(a){
+  closeDrops();
+  if(a==='check-sq')check('sq');else if(a==='check-word')check('word');else if(a==='check-all')check('all');
+  else if(a==='autocheck'){S.auto=!S.auto;saveS();$('m-auto').textContent='Autocheck: '+(S.auto?'on':'off');if(S.auto)check('all')}
+  else if(a==='rev-sq')reveal('sq');else if(a==='rev-word')reveal('word');
+  else if(a==='rev-all'){if(await confirmBox('Reveal the puzzle?','This fills every square and ends the solve.'))reveal('all')}
+  else if(a==='clear-bad'){for(let i=0;i<cells.length;i++)if(pr.mk[i]===1){pr.v[i]='';pr.mk[i]=0;paintCell(i)}afterEdit()}
+  else if(a==='clear-all'){if(await confirmBox('Clear the puzzle?','Every letter and the timer go back to zero.')){pr={v:Array(cells.length).fill(''),pen:Array(cells.length).fill(0),mk:Array(cells.length).fill(0),t:0,done:false};save();for(let i=0;i<cells.length;i++)paintCell(i);markDone();updateTimer();$('status').textContent='';startTimer()}}
+}
+
+// ---------- timer
+function tick(){if(!running)return;const now=performance.now();pr.t+=(now-lastTick)/1000;lastTick=now;updateTimer();if(Math.floor(pr.t)%5===0)save()}
+function updateTimer(){$('timer').textContent=fmt(pr?pr.t:0);$('timer').style.visibility=S.timer?'visible':'hidden'}
+let tH=null;
+function startTimer(){if(running||!pr||pr.done)return;running=true;lastTick=performance.now();clearInterval(tH);tH=setInterval(tick,250);$('pause').classList.remove('on')}
+function stopTimer(){if(running)tick();running=false;clearInterval(tH);if(pr)save()}
+function pauseGame(){if(!pr||pr.done)return;stopTimer();$('pause-sub').textContent='Timer stopped at '+fmt(pr.t)+'.';$('pause').classList.add('on')}
+$('b-pause').onclick=pauseGame;$('b-resume').onclick=()=>startTimer();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pauseGame()});
+
+// ---------- input wiring
+$('grid').addEventListener('pointerdown',ev=>{const el=ev.target.closest('.c');if(!el||el.classList.contains('b'))return;ev.preventDefault();const i=+el.dataset.i;if(i===sel)toggleDir();else select(i);startTimer()});
+for(const d of ['A','D'])$('l-'+d).addEventListener('click',ev=>{const el=ev.target.closest('.clue');if(el){gotoEntry(+el.dataset.e);startTimer()}});
+$('cb-prev').onclick=()=>nextEntry(-1,false);$('cb-next').onclick=()=>nextEntry(1,false);$('cb-text').onclick=toggleDir;
+$('b-pencil').onclick=()=>{pencil=!pencil;$('b-pencil').setAttribute('aria-pressed',pencil);const k=document.querySelector('[data-k=pencil]');if(k)k.classList.toggle('on',pencil)};
+document.addEventListener('keydown',ev=>{
+  if(!P||$('view-puzzle').hidden||document.querySelector('.modal.on'))return;
+  if(ev.target.tagName==='INPUT')return;
+  const k=ev.key;
+  if((ev.ctrlKey||ev.metaKey)&&k.toLowerCase()==='p'){ev.preventDefault();running?pauseGame():startTimer();return}
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if($('pause').classList.contains('on')){if(k===' '||k==='Enter'){ev.preventDefault();startTimer()}return}
+  if(/^[a-zA-Z]$/.test(k)){ev.preventDefault();type(k.toUpperCase());return}
+  if(/^[0-9]$/.test(k)&&rebus!==null){ev.preventDefault();type(k);return}
+  switch(k){
+    case 'Backspace':case 'Delete':ev.preventDefault();erase();break;
+    case 'ArrowLeft':ev.preventDefault();move(0,-1);break;case 'ArrowRight':ev.preventDefault();move(0,1);break;
+    case 'ArrowUp':ev.preventDefault();move(-1,0);break;case 'ArrowDown':ev.preventDefault();move(1,0);break;
+    case ' ':ev.preventDefault();rebus!==null?commitRebus():toggleDir();break;
+    case 'Tab':ev.preventDefault();nextEntry(ev.shiftKey?-1:1,!ev.shiftKey);break;
+    case 'Enter':ev.preventDefault();rebus!==null?(commitRebus(),advance()):nextEntry(1,true);break;
+    case 'Escape':case 'Insert':ev.preventDefault();startRebus();break;
+    case '`':ev.preventDefault();$('b-pencil').click();break;
+  }
+});
+// on-screen keyboard
+const rows=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+$('kb').innerHTML=rows.map((r,ri)=>'<div class="row">'+(ri===2?'<button class="wide" data-k="rebus">Rebus</button>':'')+[...r].map(ch=>`<button data-k="${ch}">${ch}</button>`).join('')+(ri===2?'<button class="wide" data-k="del" aria-label="Delete">⌫</button>':'')+'</div>').join('')+'<div class="row"><button class="wide" data-k="pencil">✎ Pencil</button><button class="wide" data-k="dir">⇄ Direction</button><button class="wide" data-k="next">Next ›</button></div>';
+$('kb').addEventListener('pointerdown',ev=>{const b=ev.target.closest('button');if(!b)return;ev.preventDefault();const k=b.dataset.k;
+  if(k==='del')erase();else if(k==='rebus'){rebus!==null?(commitRebus(),advance()):startRebus()}else if(k==='pencil')$('b-pencil').click();else if(k==='dir')toggleDir();else if(k==='next')nextEntry(1,true);else type(k)});
+
+// menus, modals, settings
+function closeDrops(){for(const d of document.querySelectorAll('.drop.open'))d.classList.remove('open')}
+for(const [b,d] of [['b-check','d-check'],['b-reveal','d-reveal']]){$(b).onclick=ev=>{ev.stopPropagation();const o=$(d).classList.contains('open');closeDrops();if(!o)$(d).classList.add('open')};$(d).onclick=ev=>{const x=ev.target.closest('[data-a]');if(x)act(x.dataset.a)}}
+document.addEventListener('click',closeDrops);
+$('m-auto').textContent='Autocheck: '+(S.auto?'on':'off');
+$('done-close').onclick=()=>$('m-done').classList.remove('on');
+$('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
+const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
+for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
+$('b-settings').onclick=()=>$('m-settings').classList.add('on');$('set-close').onclick=()=>$('m-settings').classList.remove('on');
+for(const m of document.querySelectorAll('.modal'))m.addEventListener('click',ev=>{if(ev.target===m&&m.id!=='m-confirm')m.classList.remove('on')});
+
+// ---------- archive
+function showArchive(){
+  stopTimer();setTab('archive');$('view-puzzle').hidden=true;$('view-archive').hidden=false;
+  $('archive').innerHTML=index.map(x=>{const s=store.get('xw-'+x.id,null);const st=s&&s.done?`<span class="st solved">Solved · ${fmt(s.t)}</span>`:s&&s.v&&s.v.some(Boolean)?`<span class="st prog">In progress · ${fmt(s.t)}</span>`:'<span class="st">Not started</span>';
+    const d=new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    return `<button class="card" data-id="${esc(x.id)}"><span class="k">${esc(d)} · ${esc(x.kind==='mini'?'Mini':x.difficulty||'Daily')} · ${esc(x.size)}</span><span class="t">${esc(x.title)}</span>${st}</button>`}).join('');
+}
+$('archive').addEventListener('click',ev=>{const c=ev.target.closest('.card');if(c)location.hash='p-'+c.dataset.id});
+
+boot();
+}
+</script>
+</body>
+</html>

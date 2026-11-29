@@ -1,0 +1,829 @@
+{
+ "version": "http://ipuz.org/v2",
+ "kind": [
+  "http://ipuz.org/crossword#1"
+ ],
+ "title": "Session Players",
+ "author": "Claude",
+ "date": "2026-11-29",
+ "dimensions": {
+  "width": 15,
+  "height": 15
+ },
+ "puzzle": [
+  [
+   1,
+   2,
+   3,
+   "#",
+   4,
+   5,
+   6,
+   7,
+   8,
+   "#",
+   9,
+   10,
+   11,
+   12,
+   "#"
+  ],
+  [
+   13,
+   0,
+   0,
+   "#",
+   14,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   15,
+   0,
+   0,
+   0,
+   16
+  ],
+  [
+   17,
+   0,
+   0,
+   18,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   20,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   21,
+   0,
+   "#",
+   22,
+   0,
+   0
+  ],
+  [
+   23,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   24,
+   0,
+   0,
+   "#",
+   25,
+   0,
+   0,
+   0
+  ],
+  [
+   26,
+   0,
+   0,
+   "#",
+   27,
+   0,
+   28,
+   "#",
+   "#",
+   29,
+   30,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   "#",
+   31,
+   0,
+   32,
+   "#",
+   "#",
+   33,
+   34,
+   35,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   36,
+   0,
+   0,
+   37,
+   38,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   39,
+   40,
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   41,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   42,
+   0,
+   0,
+   "#"
+  ],
+  [
+   "#",
+   43,
+   44,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   45,
+   46,
+   47,
+   "#",
+   48,
+   0,
+   49
+  ],
+  [
+   50,
+   0,
+   0,
+   0,
+   "#",
+   51,
+   52,
+   53,
+   "#",
+   54,
+   0,
+   55,
+   0,
+   0,
+   0
+  ],
+  [
+   56,
+   0,
+   0,
+   "#",
+   57,
+   0,
+   0,
+   0,
+   58,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   59,
+   0,
+   0,
+   60,
+   0,
+   "#",
+   61,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   62,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   63,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   64,
+   0,
+   0
+  ],
+  [
+   "#",
+   65,
+   0,
+   0,
+   0,
+   "#",
+   66,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   67,
+   0,
+   0
+  ]
+ ],
+ "solution": [
+  [
+   "S",
+   "S",
+   "N",
+   "#",
+   "S",
+   "P",
+   "A",
+   "M",
+   "S",
+   "#",
+   "A",
+   "B",
+   "B",
+   "A",
+   "#"
+  ],
+  [
+   "A",
+   "C",
+   "E",
+   "#",
+   "C",
+   "U",
+   "B",
+   "I",
+   "T",
+   "#",
+   "I",
+   "R",
+   "E",
+   "S",
+   "T"
+  ],
+  [
+   "P",
+   "R",
+   "E",
+   "M",
+   "A",
+   "T",
+   "U",
+   "R",
+   "E",
+   "#",
+   "R",
+   "A",
+   "N",
+   "C",
+   "H"
+  ],
+  [
+   "P",
+   "E",
+   "D",
+   "A",
+   "L",
+   "S",
+   "T",
+   "E",
+   "E",
+   "L",
+   "GUITAR",
+   "#",
+   "S",
+   "E",
+   "E"
+  ],
+  [
+   "H",
+   "E",
+   "C",
+   "T",
+   "I",
+   "C",
+   "#",
+   "S",
+   "R",
+   "Y",
+   "#",
+   "M",
+   "O",
+   "N",
+   "KEYS"
+  ],
+  [
+   "O",
+   "N",
+   "A",
+   "#",
+   "A",
+   "H",
+   "A",
+   "#",
+   "#",
+   "R",
+   "O",
+   "U",
+   "N",
+   "D",
+   "#"
+  ],
+  [
+   "#",
+   "E",
+   "S",
+   "P",
+   "#",
+   "#",
+   "R",
+   "E",
+   "L",
+   "I",
+   "C",
+   "S",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "R",
+   "H",
+   "Y",
+   "T",
+   "H",
+   "M",
+   "S",
+   "E",
+   "C",
+   "T",
+   "I",
+   "O",
+   "N",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "L",
+   "O",
+   "O",
+   "S",
+   "E",
+   "N",
+   "#",
+   "#",
+   "C",
+   "I",
+   "O",
+   "#"
+  ],
+  [
+   "#",
+   "B",
+   "R",
+   "O",
+   "O",
+   "M",
+   "#",
+   "#",
+   "S",
+   "I",
+   "P",
+   "#",
+   "L",
+   "S",
+   "D"
+  ],
+  [
+   "BASS",
+   "O",
+   "O",
+   "N",
+   "#",
+   "E",
+   "Y",
+   "E",
+   "#",
+   "M",
+   "U",
+   "G",
+   "G",
+   "E",
+   "R"
+  ],
+  [
+   "I",
+   "A",
+   "M",
+   "#",
+   "DRUM",
+   "R",
+   "O",
+   "L",
+   "L",
+   "P",
+   "L",
+   "E",
+   "A",
+   "S",
+   "E"
+  ],
+  [
+   "S",
+   "T",
+   "E",
+   "A",
+   "M",
+   "#",
+   "S",
+   "L",
+   "E",
+   "E",
+   "P",
+   "O",
+   "U",
+   "T",
+   "S"
+  ],
+  [
+   "T",
+   "E",
+   "R",
+   "S",
+   "E",
+   "#",
+   "H",
+   "E",
+   "I",
+   "D",
+   "I",
+   "#",
+   "G",
+   "U",
+   "S"
+  ],
+  [
+   "#",
+   "R",
+   "O",
+   "A",
+   "D",
+   "#",
+   "I",
+   "N",
+   "S",
+   "E",
+   "T",
+   "#",
+   "E",
+   "D",
+   "Y"
+  ]
+ ],
+ "clues": {
+  "Across": [
+   [
+    1,
+    "It has nine digits and three parts: Abbr."
+   ],
+   [
+    4,
+    "Floods, as an inbox"
+   ],
+   [
+    9,
+    "Group named for its members' first initials"
+   ],
+   [
+    13,
+    "Point that's never returned?"
+   ],
+   [
+    14,
+    "Unit in Noah's building specs"
+   ],
+   [
+    15,
+    "\"___ my case\""
+   ],
+   [
+    17,
+    "Jumping the gun"
+   ],
+   [
+    19,
+    "Buttermilk dressing"
+   ],
+   [
+    20,
+    "Nashville instrument with knee levers and a copedent"
+   ],
+   [
+    22,
+    "Bishop's jurisdiction"
+   ],
+   [
+    23,
+    "Frantic"
+   ],
+   [
+    24,
+    "\"my bad,\" in a hasty text"
+   ],
+   [
+    25,
+    "Proverbial barrelful of fun"
+   ],
+   [
+    26,
+    "\"___ roll\" (streaking)"
+   ],
+   [
+    27,
+    "Lightbulb-moment cry"
+   ],
+   [
+    29,
+    "\"Fr\u00e8re Jacques,\" for one"
+   ],
+   [
+    31,
+    "Card-guessing ability, supposedly"
+   ],
+   [
+    33,
+    "Saints' bones, e.g."
+   ],
+   [
+    36,
+    "Players who hold down the groove ... and what four squares in this puzzle hold"
+   ],
+   [
+    41,
+    "Let out a notch"
+   ],
+   [
+    42,
+    "Tech exec, briefly"
+   ],
+   [
+    43,
+    "Sweeping vehicle?"
+   ],
+   [
+    45,
+    "Small taste"
+   ],
+   [
+    48,
+    "It might send you on a trip"
+   ],
+   [
+    50,
+    "Grandfather's voice in \"Peter and the Wolf\""
+   ],
+   [
+    51,
+    "Hurricane's calm center"
+   ],
+   [
+    54,
+    "Street robber"
+   ],
+   [
+    56,
+    "\"___ the Walrus\""
+   ],
+   [
+    57,
+    "\"And the winner is ...\" lead-in"
+   ],
+   [
+    59,
+    "Head of ___ (momentum)"
+   ],
+   [
+    61,
+    "Nights under the stars, often for charity"
+   ],
+   [
+    62,
+    "Clipped"
+   ],
+   [
+    63,
+    "Johanna Spyri's Alpine orphan"
+   ],
+   [
+    64,
+    "Mercury astronaut Grissom"
+   ],
+   [
+    65,
+    "Kerouac's \"On the ___\""
+   ],
+   [
+    66,
+    "Map within a map"
+   ],
+   [
+    67,
+    "Ice cream maker ___'s"
+   ]
+  ],
+  "Down": [
+   [
+    1,
+    "Lyric poet of Lesbos"
+   ],
+   [
+    2,
+    "Advance copy for an awards voter"
+   ],
+   [
+    3,
+    "Are strapped"
+   ],
+   [
+    4,
+    "Late Justice Antonin"
+   ],
+   [
+    5,
+    "Beer Hall ___ of 1923"
+   ],
+   [
+    6,
+    "Touch at the edge"
+   ],
+   [
+    7,
+    "Bogs down"
+   ],
+   [
+    8,
+    "Point the wheel"
+   ],
+   [
+    9,
+    "Ax that's all in your head?"
+   ],
+   [
+    10,
+    "Support group?"
+   ],
+   [
+    11,
+    "George of jazz guitar"
+   ],
+   [
+    12,
+    "Climb"
+   ],
+   [
+    16,
+    "\"Give me ___\" (designated driver's request)"
+   ],
+   [
+    18,
+    "Wrestling surface"
+   ],
+   [
+    21,
+    "Word in a song"
+   ],
+   [
+    25,
+    "Art of the Muses, etymologically"
+   ],
+   [
+    28,
+    "Coat of ___"
+   ],
+   [
+    30,
+    "Pumpkin-spice mo."
+   ],
+   [
+    32,
+    "Orange traffic cone"
+   ],
+   [
+    34,
+    "Compass point between E and SE"
+   ],
+   [
+    35,
+    "Monocle, essentially"
+   ],
+   [
+    37,
+    "\"Me ___!\""
+   ],
+   [
+    38,
+    "Dinger"
+   ],
+   [
+    39,
+    "Dashboard dial"
+   ],
+   [
+    40,
+    "Facial piercing option"
+   ],
+   [
+    43,
+    "Barbershop quartet hat"
+   ],
+   [
+    44,
+    "George A. who made \"Night of the Living Dead\""
+   ],
+   [
+    46,
+    "Get in the way of"
+   ],
+   [
+    47,
+    "Where sermons are delivered"
+   ],
+   [
+    49,
+    "Black-tie, say"
+   ],
+   [
+    50,
+    "Mingus or Jaco, e.g."
+   ],
+   [
+    52,
+    "Mario's dinosaur sidekick"
+   ],
+   [
+    53,
+    "Pompeo of \"Grey's Anatomy\""
+   ],
+   [
+    55,
+    "Prefix with thermal or political"
+   ],
+   [
+    57,
+    "Tapped impatiently, as fingers"
+   ],
+   [
+    58,
+    "Luau neckwear"
+   ],
+   [
+    60,
+    "Sly ___ fox"
+   ]
+  ]
+ }
+}

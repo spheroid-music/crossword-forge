@@ -1,0 +1,28 @@
+{
+ "id": "2026-11-29-mini",
+ "kind": "mini",
+ "title": "Mini",
+ "difficulty": "Mini",
+ "author": "Claude",
+ "date": "2026-11-29",
+ "grid": [
+  "#MAR#",
+  "BEBOP",
+  "ARISE",
+  "DIDIT",
+  "#TEE#"
+ ],
+ "clues": {
+  "1A": "Scratch, as a finish",
+  "4A": "Bird's brand of jazz",
+  "6A": "Crop up",
+  "7A": "\"Mission accomplished!\"",
+  "8A": "Golfer's peg",
+  "1D": "___ badge",
+  "2D": "\"The Dude ___s\"",
+  "3D": "___ the Riveter",
+  "4D": "1987 Michael Jackson album",
+  "5D": "Shelter adoptee"
+ },
+ "notes": "**4-Across:** \"Bird\" is Charlie Parker. He, Dizzy Gillespie, Thelonious Monk and Bud Powell built bebop in Harlem clubs like Minton's Playhouse in the early 1940s."
+}

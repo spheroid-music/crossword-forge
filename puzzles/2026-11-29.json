@@ -1,0 +1,2908 @@
+{
+ "id": "2026-11-29",
+ "kind": "daily",
+ "title": "Session Players",
+ "author": "Claude",
+ "difficulty": "Thursday-ish",
+ "date": "2026-11-29",
+ "rows": 15,
+ "cols": 15,
+ "solution": [
+  [
+   "S",
+   "S",
+   "N",
+   "#",
+   "S",
+   "P",
+   "A",
+   "M",
+   "S",
+   "#",
+   "A",
+   "B",
+   "B",
+   "A",
+   "#"
+  ],
+  [
+   "A",
+   "C",
+   "E",
+   "#",
+   "C",
+   "U",
+   "B",
+   "I",
+   "T",
+   "#",
+   "I",
+   "R",
+   "E",
+   "S",
+   "T"
+  ],
+  [
+   "P",
+   "R",
+   "E",
+   "M",
+   "A",
+   "T",
+   "U",
+   "R",
+   "E",
+   "#",
+   "R",
+   "A",
+   "N",
+   "C",
+   "H"
+  ],
+  [
+   "P",
+   "E",
+   "D",
+   "A",
+   "L",
+   "S",
+   "T",
+   "E",
+   "E",
+   "L",
+   "GUITAR",
+   "#",
+   "S",
+   "E",
+   "E"
+  ],
+  [
+   "H",
+   "E",
+   "C",
+   "T",
+   "I",
+   "C",
+   "#",
+   "S",
+   "R",
+   "Y",
+   "#",
+   "M",
+   "O",
+   "N",
+   "KEYS"
+  ],
+  [
+   "O",
+   "N",
+   "A",
+   "#",
+   "A",
+   "H",
+   "A",
+   "#",
+   "#",
+   "R",
+   "O",
+   "U",
+   "N",
+   "D",
+   "#"
+  ],
+  [
+   "#",
+   "E",
+   "S",
+   "P",
+   "#",
+   "#",
+   "R",
+   "E",
+   "L",
+   "I",
+   "C",
+   "S",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "R",
+   "H",
+   "Y",
+   "T",
+   "H",
+   "M",
+   "S",
+   "E",
+   "C",
+   "T",
+   "I",
+   "O",
+   "N",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "L",
+   "O",
+   "O",
+   "S",
+   "E",
+   "N",
+   "#",
+   "#",
+   "C",
+   "I",
+   "O",
+   "#"
+  ],
+  [
+   "#",
+   "B",
+   "R",
+   "O",
+   "O",
+   "M",
+   "#",
+   "#",
+   "S",
+   "I",
+   "P",
+   "#",
+   "L",
+   "S",
+   "D"
+  ],
+  [
+   "BASS",
+   "O",
+   "O",
+   "N",
+   "#",
+   "E",
+   "Y",
+   "E",
+   "#",
+   "M",
+   "U",
+   "G",
+   "G",
+   "E",
+   "R"
+  ],
+  [
+   "I",
+   "A",
+   "M",
+   "#",
+   "DRUM",
+   "R",
+   "O",
+   "L",
+   "L",
+   "P",
+   "L",
+   "E",
+   "A",
+   "S",
+   "E"
+  ],
+  [
+   "S",
+   "T",
+   "E",
+   "A",
+   "M",
+   "#",
+   "S",
+   "L",
+   "E",
+   "E",
+   "P",
+   "O",
+   "U",
+   "T",
+   "S"
+  ],
+  [
+   "T",
+   "E",
+   "R",
+   "S",
+   "E",
+   "#",
+   "H",
+   "E",
+   "I",
+   "D",
+   "I",
+   "#",
+   "G",
+   "U",
+   "S"
+  ],
+  [
+   "#",
+   "R",
+   "O",
+   "A",
+   "D",
+   "#",
+   "I",
+   "N",
+   "S",
+   "E",
+   "T",
+   "#",
+   "E",
+   "D",
+   "Y"
+  ]
+ ],
+ "numbers": [
+  [
+   1,
+   2,
+   3,
+   0,
+   4,
+   5,
+   6,
+   7,
+   8,
+   0,
+   9,
+   10,
+   11,
+   12,
+   0
+  ],
+  [
+   13,
+   0,
+   0,
+   0,
+   14,
+   0,
+   0,
+   0,
+   0,
+   0,
+   15,
+   0,
+   0,
+   0,
+   16
+  ],
+  [
+   17,
+   0,
+   0,
+   18,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   20,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   21,
+   0,
+   0,
+   22,
+   0,
+   0
+  ],
+  [
+   23,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   24,
+   0,
+   0,
+   0,
+   25,
+   0,
+   0,
+   0
+  ],
+  [
+   26,
+   0,
+   0,
+   0,
+   27,
+   0,
+   28,
+   0,
+   0,
+   29,
+   30,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   31,
+   0,
+   32,
+   0,
+   0,
+   33,
+   34,
+   35,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   36,
+   0,
+   0,
+   37,
+   38,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   39,
+   40,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   41,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   42,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   43,
+   44,
+   0,
+   0,
+   0,
+   0,
+   0,
+   45,
+   46,
+   47,
+   0,
+   48,
+   0,
+   49
+  ],
+  [
+   50,
+   0,
+   0,
+   0,
+   0,
+   51,
+   52,
+   53,
+   0,
+   54,
+   0,
+   55,
+   0,
+   0,
+   0
+  ],
+  [
+   56,
+   0,
+   0,
+   0,
+   57,
+   0,
+   0,
+   0,
+   58,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   59,
+   0,
+   0,
+   60,
+   0,
+   0,
+   61,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   62,
+   0,
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   0,
+   0,
+   64,
+   0,
+   0
+  ],
+  [
+   0,
+   65,
+   0,
+   0,
+   0,
+   0,
+   66,
+   0,
+   0,
+   0,
+   0,
+   0,
+   67,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "It has nine digits and three parts: Abbr.",
+   "answer": "SSN",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "A",
+   "clue": "Floods, as an inbox",
+   "answer": "SPAMS",
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "A",
+   "clue": "Group named for its members' first initials",
+   "answer": "ABBA",
+   "cells": [
+    [
+     0,
+     10
+    ],
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     12
+    ],
+    [
+     0,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 13,
+   "dir": "A",
+   "clue": "Point that's never returned?",
+   "answer": "ACE",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 14,
+   "dir": "A",
+   "clue": "Unit in Noah's building specs",
+   "answer": "CUBIT",
+   "cells": [
+    [
+     1,
+     4
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     1,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 15,
+   "dir": "A",
+   "clue": "\"___ my case\"",
+   "answer": "IREST",
+   "cells": [
+    [
+     1,
+     10
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     1,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 17,
+   "dir": "A",
+   "clue": "Jumping the gun",
+   "answer": "PREMATURE",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     2,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 19,
+   "dir": "A",
+   "clue": "Buttermilk dressing",
+   "answer": "RANCH",
+   "cells": [
+    [
+     2,
+     10
+    ],
+    [
+     2,
+     11
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     2,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 20,
+   "dir": "A",
+   "clue": "Nashville instrument with knee levers and a copedent",
+   "answer": "PEDALSTEELGUITAR",
+   "cells": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     3,
+     9
+    ],
+    [
+     3,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 22,
+   "dir": "A",
+   "clue": "Bishop's jurisdiction",
+   "answer": "SEE",
+   "cells": [
+    [
+     3,
+     12
+    ],
+    [
+     3,
+     13
+    ],
+    [
+     3,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 23,
+   "dir": "A",
+   "clue": "Frantic",
+   "answer": "HECTIC",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 24,
+   "dir": "A",
+   "clue": "\"my bad,\" in a hasty text",
+   "answer": "SRY",
+   "cells": [
+    [
+     4,
+     7
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 25,
+   "dir": "A",
+   "clue": "Proverbial barrelful of fun",
+   "answer": "MONKEYS",
+   "cells": [
+    [
+     4,
+     11
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     4,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 26,
+   "dir": "A",
+   "clue": "\"___ roll\" (streaking)",
+   "answer": "ONA",
+   "cells": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 27,
+   "dir": "A",
+   "clue": "Lightbulb-moment cry",
+   "answer": "AHA",
+   "cells": [
+    [
+     5,
+     4
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 29,
+   "dir": "A",
+   "clue": "\"Fr\u00e8re Jacques,\" for one",
+   "answer": "ROUND",
+   "cells": [
+    [
+     5,
+     9
+    ],
+    [
+     5,
+     10
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     5,
+     12
+    ],
+    [
+     5,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 31,
+   "dir": "A",
+   "clue": "Card-guessing ability, supposedly",
+   "answer": "ESP",
+   "cells": [
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     6,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 33,
+   "dir": "A",
+   "clue": "Saints' bones, e.g.",
+   "answer": "RELICS",
+   "cells": [
+    [
+     6,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     8
+    ],
+    [
+     6,
+     9
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     6,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 36,
+   "dir": "A",
+   "clue": "Players who hold down the groove ... and what four squares in this puzzle hold",
+   "answer": "RHYTHMSECTION",
+   "cells": [
+    [
+     7,
+     1
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     7,
+     3
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     7,
+     10
+    ],
+    [
+     7,
+     11
+    ],
+    [
+     7,
+     12
+    ],
+    [
+     7,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 41,
+   "dir": "A",
+   "clue": "Let out a notch",
+   "answer": "LOOSEN",
+   "cells": [
+    [
+     8,
+     3
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     8,
+     6
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 42,
+   "dir": "A",
+   "clue": "Tech exec, briefly",
+   "answer": "CIO",
+   "cells": [
+    [
+     8,
+     11
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     8,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 43,
+   "dir": "A",
+   "clue": "Sweeping vehicle?",
+   "answer": "BROOM",
+   "cells": [
+    [
+     9,
+     1
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     9,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 45,
+   "dir": "A",
+   "clue": "Small taste",
+   "answer": "SIP",
+   "cells": [
+    [
+     9,
+     8
+    ],
+    [
+     9,
+     9
+    ],
+    [
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 48,
+   "dir": "A",
+   "clue": "It might send you on a trip",
+   "answer": "LSD",
+   "cells": [
+    [
+     9,
+     12
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     9,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 50,
+   "dir": "A",
+   "clue": "Grandfather's voice in \"Peter and the Wolf\"",
+   "answer": "BASSOON",
+   "cells": [
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     10,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 51,
+   "dir": "A",
+   "clue": "Hurricane's calm center",
+   "answer": "EYE",
+   "cells": [
+    [
+     10,
+     5
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     10,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 54,
+   "dir": "A",
+   "clue": "Street robber",
+   "answer": "MUGGER",
+   "cells": [
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     10,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 56,
+   "dir": "A",
+   "clue": "\"___ the Walrus\"",
+   "answer": "IAM",
+   "cells": [
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     11,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 57,
+   "dir": "A",
+   "clue": "\"And the winner is ...\" lead-in",
+   "answer": "DRUMROLLPLEASE",
+   "cells": [
+    [
+     11,
+     4
+    ],
+    [
+     11,
+     5
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     11,
+     7
+    ],
+    [
+     11,
+     8
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     11,
+     10
+    ],
+    [
+     11,
+     11
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     11,
+     13
+    ],
+    [
+     11,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 59,
+   "dir": "A",
+   "clue": "Head of ___ (momentum)",
+   "answer": "STEAM",
+   "cells": [
+    [
+     12,
+     0
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     12,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 61,
+   "dir": "A",
+   "clue": "Nights under the stars, often for charity",
+   "answer": "SLEEPOUTS",
+   "cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     12,
+     11
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     12,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 62,
+   "dir": "A",
+   "clue": "Clipped",
+   "answer": "TERSE",
+   "cells": [
+    [
+     13,
+     0
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     13,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 63,
+   "dir": "A",
+   "clue": "Johanna Spyri's Alpine orphan",
+   "answer": "HEIDI",
+   "cells": [
+    [
+     13,
+     6
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     13,
+     9
+    ],
+    [
+     13,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 64,
+   "dir": "A",
+   "clue": "Mercury astronaut Grissom",
+   "answer": "GUS",
+   "cells": [
+    [
+     13,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 65,
+   "dir": "A",
+   "clue": "Kerouac's \"On the ___\"",
+   "answer": "ROAD",
+   "cells": [
+    [
+     14,
+     1
+    ],
+    [
+     14,
+     2
+    ],
+    [
+     14,
+     3
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 66,
+   "dir": "A",
+   "clue": "Map within a map",
+   "answer": "INSET",
+   "cells": [
+    [
+     14,
+     6
+    ],
+    [
+     14,
+     7
+    ],
+    [
+     14,
+     8
+    ],
+    [
+     14,
+     9
+    ],
+    [
+     14,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 67,
+   "dir": "A",
+   "clue": "Ice cream maker ___'s",
+   "answer": "EDY",
+   "cells": [
+    [
+     14,
+     12
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "Lyric poet of Lesbos",
+   "answer": "SAPPHO",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "Advance copy for an awards voter",
+   "answer": "SCREENER",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     7,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "Are strapped",
+   "answer": "NEEDCASH",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     7,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "Late Justice Antonin",
+   "answer": "SCALIA",
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Beer Hall ___ of 1923",
+   "answer": "PUTSCH",
+   "cells": [
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "D",
+   "clue": "Touch at the edge",
+   "answer": "ABUT",
+   "cells": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     3,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "D",
+   "clue": "Bogs down",
+   "answer": "MIRES",
+   "cells": [
+    [
+     0,
+     7
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "D",
+   "clue": "Point the wheel",
+   "answer": "STEER",
+   "cells": [
+    [
+     0,
+     8
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     4,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "D",
+   "clue": "Ax that's all in your head?",
+   "answer": "AIRGUITAR",
+   "cells": [
+    [
+     0,
+     10
+    ],
+    [
+     1,
+     10
+    ],
+    [
+     2,
+     10
+    ],
+    [
+     3,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 10,
+   "dir": "D",
+   "clue": "Support group?",
+   "answer": "BRA",
+   "cells": [
+    [
+     0,
+     11
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     2,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 11,
+   "dir": "D",
+   "clue": "George of jazz guitar",
+   "answer": "BENSON",
+   "cells": [
+    [
+     0,
+     12
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     3,
+     12
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     5,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 12,
+   "dir": "D",
+   "clue": "Climb",
+   "answer": "ASCEND",
+   "cells": [
+    [
+     0,
+     13
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     3,
+     13
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     5,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 16,
+   "dir": "D",
+   "clue": "\"Give me ___\" (designated driver's request)",
+   "answer": "THEKEYS",
+   "cells": [
+    [
+     1,
+     14
+    ],
+    [
+     2,
+     14
+    ],
+    [
+     3,
+     14
+    ],
+    [
+     4,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 18,
+   "dir": "D",
+   "clue": "Wrestling surface",
+   "answer": "MAT",
+   "cells": [
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 21,
+   "dir": "D",
+   "clue": "Word in a song",
+   "answer": "LYRIC",
+   "cells": [
+    [
+     3,
+     9
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     5,
+     9
+    ],
+    [
+     6,
+     9
+    ],
+    [
+     7,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 25,
+   "dir": "D",
+   "clue": "Art of the Muses, etymologically",
+   "answer": "MUSIC",
+   "cells": [
+    [
+     4,
+     11
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     7,
+     11
+    ],
+    [
+     8,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 28,
+   "dir": "D",
+   "clue": "Coat of ___",
+   "answer": "ARMS",
+   "cells": [
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     8,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 30,
+   "dir": "D",
+   "clue": "Pumpkin-spice mo.",
+   "answer": "OCT",
+   "cells": [
+    [
+     5,
+     10
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     7,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 32,
+   "dir": "D",
+   "clue": "Orange traffic cone",
+   "answer": "PYLON",
+   "cells": [
+    [
+     6,
+     3
+    ],
+    [
+     7,
+     3
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     10,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 34,
+   "dir": "D",
+   "clue": "Compass point between E and SE",
+   "answer": "ESE",
+   "cells": [
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     8,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 35,
+   "dir": "D",
+   "clue": "Monocle, essentially",
+   "answer": "LENS",
+   "cells": [
+    [
+     6,
+     8
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 37,
+   "dir": "D",
+   "clue": "\"Me ___!\"",
+   "answer": "TOO",
+   "cells": [
+    [
+     7,
+     4
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     9,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 38,
+   "dir": "D",
+   "clue": "Dinger",
+   "answer": "HOMER",
+   "cells": [
+    [
+     7,
+     5
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     11,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 39,
+   "dir": "D",
+   "clue": "Dashboard dial",
+   "answer": "OILGAUGE",
+   "cells": [
+    [
+     7,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 40,
+   "dir": "D",
+   "clue": "Facial piercing option",
+   "answer": "NOSESTUD",
+   "cells": [
+    [
+     7,
+     13
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     11,
+     13
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 43,
+   "dir": "D",
+   "clue": "Barbershop quartet hat",
+   "answer": "BOATER",
+   "cells": [
+    [
+     9,
+     1
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     14,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 44,
+   "dir": "D",
+   "clue": "George A. who made \"Night of the Living Dead\"",
+   "answer": "ROMERO",
+   "cells": [
+    [
+     9,
+     2
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     11,
+     2
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     14,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 46,
+   "dir": "D",
+   "clue": "Get in the way of",
+   "answer": "IMPEDE",
+   "cells": [
+    [
+     9,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     13,
+     9
+    ],
+    [
+     14,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 47,
+   "dir": "D",
+   "clue": "Where sermons are delivered",
+   "answer": "PULPIT",
+   "cells": [
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     11,
+     10
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     13,
+     10
+    ],
+    [
+     14,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 49,
+   "dir": "D",
+   "clue": "Black-tie, say",
+   "answer": "DRESSY",
+   "cells": [
+    [
+     9,
+     14
+    ],
+    [
+     10,
+     14
+    ],
+    [
+     11,
+     14
+    ],
+    [
+     12,
+     14
+    ],
+    [
+     13,
+     14
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 50,
+   "dir": "D",
+   "clue": "Mingus or Jaco, e.g.",
+   "answer": "BASSIST",
+   "cells": [
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 52,
+   "dir": "D",
+   "clue": "Mario's dinosaur sidekick",
+   "answer": "YOSHI",
+   "cells": [
+    [
+     10,
+     6
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     14,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 53,
+   "dir": "D",
+   "clue": "Pompeo of \"Grey's Anatomy\"",
+   "answer": "ELLEN",
+   "cells": [
+    [
+     10,
+     7
+    ],
+    [
+     11,
+     7
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     14,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 55,
+   "dir": "D",
+   "clue": "Prefix with thermal or political",
+   "answer": "GEO",
+   "cells": [
+    [
+     10,
+     11
+    ],
+    [
+     11,
+     11
+    ],
+    [
+     12,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 57,
+   "dir": "D",
+   "clue": "Tapped impatiently, as fingers",
+   "answer": "DRUMMED",
+   "cells": [
+    [
+     11,
+     4
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     13,
+     4
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 58,
+   "dir": "D",
+   "clue": "Luau neckwear",
+   "answer": "LEIS",
+   "cells": [
+    [
+     11,
+     8
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     14,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 60,
+   "dir": "D",
+   "clue": "Sly ___ fox",
+   "answer": "ASA",
+   "cells": [
+    [
+     12,
+     3
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     14,
+     3
+    ]
+   ]
+  }
+ ],
+ "notes": "**The theme.** Four squares are *rebus* squares, each holding a whole instrument from a jazz **RHYTHM SECTION**:\n\n- **GUITAR** in PEDAL STEEL GUITAR / AIR GUITAR\n- **KEYS** in MONKEYS / THE KEYS\n- **BASS** in BASSOON / BASSIST\n- **DRUM** in DRUMROLL, PLEASE / DRUMMED\n\nEvery rebus square is crossed by two instrument entries, so each one does double duty. (I'll admit I also just liked the idea of you, a guitarist who plays bass and steel, finding your own instruments hidden in the grid.)\n\n**Things worth knowing**\n- *Peter and the Wolf* (Prokofiev, 1936) gives each character an instrument: Peter is the strings, the bird is the flute, the duck is the oboe, the cat is the clarinet, the grandfather is the **bassoon**, and the wolf is three French horns.\n- **ABBA** comes from the first initials of Agnetha, Bj\u00f6rn, Benny and Anni-Frid.\n- A **cubit** was the length of a forearm, elbow to fingertip, about 18 inches. Genesis gives the ark as 300 \u00d7 50 \u00d7 30 cubits.\n- **Music** comes from the Greek *mousik\u0113*, \"the art of the Muses.\"\n- **George Benson** came up in the Wes Montgomery lineage, then crossed over with *Breezin'* (1976), one of the first jazz albums to go platinum.\n\n*Built with crossword-forge #1: the Rust autofill engine plus a hand-polished fill. Feedback on the clues is very welcome.*",
+ "stats": {
+  "size": "15x15",
+  "words": 74,
+  "blacks": 40,
+  "avg_len": 5.0,
+  "threes": 21,
+  "longest": 13
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "SSN"
+  },
+  {
+   "id": "4A",
+   "answer": "SPAMS"
+  },
+  {
+   "id": "9A",
+   "answer": "ABBA"
+  },
+  {
+   "id": "13A",
+   "answer": "ACE"
+  },
+  {
+   "id": "14A",
+   "answer": "CUBIT"
+  },
+  {
+   "id": "15A",
+   "answer": "IREST"
+  },
+  {
+   "id": "17A",
+   "answer": "PREMATURE"
+  },
+  {
+   "id": "19A",
+   "answer": "RANCH"
+  },
+  {
+   "id": "20A",
+   "answer": "PEDALSTEELGUITAR"
+  },
+  {
+   "id": "22A",
+   "answer": "SEE"
+  },
+  {
+   "id": "23A",
+   "answer": "HECTIC"
+  },
+  {
+   "id": "24A",
+   "answer": "SRY"
+  },
+  {
+   "id": "25A",
+   "answer": "MONKEYS"
+  },
+  {
+   "id": "26A",
+   "answer": "ONA"
+  },
+  {
+   "id": "27A",
+   "answer": "AHA"
+  },
+  {
+   "id": "29A",
+   "answer": "ROUND"
+  },
+  {
+   "id": "31A",
+   "answer": "ESP"
+  },
+  {
+   "id": "33A",
+   "answer": "RELICS"
+  },
+  {
+   "id": "36A",
+   "answer": "RHYTHMSECTION"
+  },
+  {
+   "id": "41A",
+   "answer": "LOOSEN"
+  },
+  {
+   "id": "42A",
+   "answer": "CIO"
+  },
+  {
+   "id": "43A",
+   "answer": "BROOM"
+  },
+  {
+   "id": "45A",
+   "answer": "SIP"
+  },
+  {
+   "id": "48A",
+   "answer": "LSD"
+  },
+  {
+   "id": "50A",
+   "answer": "BASSOON"
+  },
+  {
+   "id": "51A",
+   "answer": "EYE"
+  },
+  {
+   "id": "54A",
+   "answer": "MUGGER"
+  },
+  {
+   "id": "56A",
+   "answer": "IAM"
+  },
+  {
+   "id": "57A",
+   "answer": "DRUMROLLPLEASE"
+  },
+  {
+   "id": "59A",
+   "answer": "STEAM"
+  },
+  {
+   "id": "61A",
+   "answer": "SLEEPOUTS"
+  },
+  {
+   "id": "62A",
+   "answer": "TERSE"
+  },
+  {
+   "id": "63A",
+   "answer": "HEIDI"
+  },
+  {
+   "id": "64A",
+   "answer": "GUS"
+  },
+  {
+   "id": "65A",
+   "answer": "ROAD"
+  },
+  {
+   "id": "66A",
+   "answer": "INSET"
+  },
+  {
+   "id": "67A",
+   "answer": "EDY"
+  },
+  {
+   "id": "1D",
+   "answer": "SAPPHO"
+  },
+  {
+   "id": "2D",
+   "answer": "SCREENER"
+  },
+  {
+   "id": "3D",
+   "answer": "NEEDCASH"
+  },
+  {
+   "id": "4D",
+   "answer": "SCALIA"
+  },
+  {
+   "id": "5D",
+   "answer": "PUTSCH"
+  },
+  {
+   "id": "6D",
+   "answer": "ABUT"
+  },
+  {
+   "id": "7D",
+   "answer": "MIRES"
+  },
+  {
+   "id": "8D",
+   "answer": "STEER"
+  },
+  {
+   "id": "9D",
+   "answer": "AIRGUITAR"
+  },
+  {
+   "id": "10D",
+   "answer": "BRA"
+  },
+  {
+   "id": "11D",
+   "answer": "BENSON"
+  },
+  {
+   "id": "12D",
+   "answer": "ASCEND"
+  },
+  {
+   "id": "16D",
+   "answer": "THEKEYS"
+  },
+  {
+   "id": "18D",
+   "answer": "MAT"
+  },
+  {
+   "id": "21D",
+   "answer": "LYRIC"
+  },
+  {
+   "id": "25D",
+   "answer": "MUSIC"
+  },
+  {
+   "id": "28D",
+   "answer": "ARMS"
+  },
+  {
+   "id": "30D",
+   "answer": "OCT"
+  },
+  {
+   "id": "32D",
+   "answer": "PYLON"
+  },
+  {
+   "id": "34D",
+   "answer": "ESE"
+  },
+  {
+   "id": "35D",
+   "answer": "LENS"
+  },
+  {
+   "id": "37D",
+   "answer": "TOO"
+  },
+  {
+   "id": "38D",
+   "answer": "HOMER"
+  },
+  {
+   "id": "39D",
+   "answer": "OILGAUGE"
+  },
+  {
+   "id": "40D",
+   "answer": "NOSESTUD"
+  },
+  {
+   "id": "43D",
+   "answer": "BOATER"
+  },
+  {
+   "id": "44D",
+   "answer": "ROMERO"
+  },
+  {
+   "id": "46D",
+   "answer": "IMPEDE"
+  },
+  {
+   "id": "47D",
+   "answer": "PULPIT"
+  },
+  {
+   "id": "49D",
+   "answer": "DRESSY"
+  },
+  {
+   "id": "50D",
+   "answer": "BASSIST"
+  },
+  {
+   "id": "52D",
+   "answer": "YOSHI"
+  },
+  {
+   "id": "53D",
+   "answer": "ELLEN"
+  },
+  {
+   "id": "55D",
+   "answer": "GEO"
+  },
+  {
+   "id": "57D",
+   "answer": "DRUMMED"
+  },
+  {
+   "id": "58D",
+   "answer": "LEIS"
+  },
+  {
+   "id": "60D",
+   "answer": "ASA"
+  }
+ ]
+}

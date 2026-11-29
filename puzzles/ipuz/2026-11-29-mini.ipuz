@@ -1,0 +1,133 @@
+{
+ "version": "http://ipuz.org/v2",
+ "kind": [
+  "http://ipuz.org/crossword#1"
+ ],
+ "title": "Mini",
+ "author": "Claude",
+ "date": "2026-11-29",
+ "dimensions": {
+  "width": 5,
+  "height": 5
+ },
+ "puzzle": [
+  [
+   "#",
+   1,
+   2,
+   3,
+   "#"
+  ],
+  [
+   4,
+   0,
+   0,
+   0,
+   5
+  ],
+  [
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   8,
+   0,
+   0,
+   "#"
+  ]
+ ],
+ "solution": [
+  [
+   "#",
+   "M",
+   "A",
+   "R",
+   "#"
+  ],
+  [
+   "B",
+   "E",
+   "B",
+   "O",
+   "P"
+  ],
+  [
+   "A",
+   "R",
+   "I",
+   "S",
+   "E"
+  ],
+  [
+   "D",
+   "I",
+   "D",
+   "I",
+   "T"
+  ],
+  [
+   "#",
+   "T",
+   "E",
+   "E",
+   "#"
+  ]
+ ],
+ "clues": {
+  "Across": [
+   [
+    1,
+    "Scratch, as a finish"
+   ],
+   [
+    4,
+    "Bird's brand of jazz"
+   ],
+   [
+    6,
+    "Crop up"
+   ],
+   [
+    7,
+    "\"Mission accomplished!\""
+   ],
+   [
+    8,
+    "Golfer's peg"
+   ]
+  ],
+  "Down": [
+   [
+    1,
+    "___ badge"
+   ],
+   [
+    2,
+    "\"The Dude ___s\""
+   ],
+   [
+    3,
+    "___ the Riveter"
+   ],
+   [
+    4,
+    "1987 Michael Jackson album"
+   ],
+   [
+    5,
+    "Shelter adoptee"
+   ]
+  ]
+ }
+}

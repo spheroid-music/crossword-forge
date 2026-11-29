@@ -1,0 +1,388 @@
+{
+ "id": "2026-11-29-mini",
+ "kind": "mini",
+ "title": "Mini",
+ "author": "Claude",
+ "difficulty": "Mini",
+ "date": "2026-11-29",
+ "rows": 5,
+ "cols": 5,
+ "solution": [
+  [
+   "#",
+   "M",
+   "A",
+   "R",
+   "#"
+  ],
+  [
+   "B",
+   "E",
+   "B",
+   "O",
+   "P"
+  ],
+  [
+   "A",
+   "R",
+   "I",
+   "S",
+   "E"
+  ],
+  [
+   "D",
+   "I",
+   "D",
+   "I",
+   "T"
+  ],
+  [
+   "#",
+   "T",
+   "E",
+   "E",
+   "#"
+  ]
+ ],
+ "numbers": [
+  [
+   0,
+   1,
+   2,
+   3,
+   0
+  ],
+  [
+   4,
+   0,
+   0,
+   0,
+   5
+  ],
+  [
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   8,
+   0,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "Scratch, as a finish",
+   "answer": "MAR",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "A",
+   "clue": "Bird's brand of jazz",
+   "answer": "BEBOP",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "A",
+   "clue": "Crop up",
+   "answer": "ARISE",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "A",
+   "clue": "\"Mission accomplished!\"",
+   "answer": "DIDIT",
+   "cells": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "A",
+   "clue": "Golfer's peg",
+   "answer": "TEE",
+   "cells": [
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "___ badge",
+   "answer": "MERIT",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "\"The Dude ___s\"",
+   "answer": "ABIDE",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "___ the Riveter",
+   "answer": "ROSIE",
+   "cells": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "1987 Michael Jackson album",
+   "answer": "BAD",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Shelter adoptee",
+   "answer": "PET",
+   "cells": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  }
+ ],
+ "notes": "**4-Across:** \"Bird\" is Charlie Parker. He, Dizzy Gillespie, Thelonious Monk and Bud Powell built bebop in Harlem clubs like Minton's Playhouse in the early 1940s.",
+ "stats": {
+  "size": "5x5",
+  "words": 10,
+  "blacks": 4,
+  "avg_len": 4.2,
+  "threes": 4,
+  "longest": 5
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "MAR"
+  },
+  {
+   "id": "4A",
+   "answer": "BEBOP"
+  },
+  {
+   "id": "6A",
+   "answer": "ARISE"
+  },
+  {
+   "id": "7A",
+   "answer": "DIDIT"
+  },
+  {
+   "id": "8A",
+   "answer": "TEE"
+  },
+  {
+   "id": "1D",
+   "answer": "MERIT"
+  },
+  {
+   "id": "2D",
+   "answer": "ABIDE"
+  },
+  {
+   "id": "3D",
+   "answer": "ROSIE"
+  },
+  {
+   "id": "4D",
+   "answer": "BAD"
+  },
+  {
+   "id": "5D",
+   "answer": "PET"
+  }
+ ]
+}
