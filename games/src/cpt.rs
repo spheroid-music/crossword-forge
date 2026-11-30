@@ -435,24 +435,29 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             push(&mut out, "start", true, att[0], if ch.above { "begin on a unison, fifth or octave" } else { "below the cantus, begin on a unison or octave" }.into());
         }
     }
-    // --- ending and cadence (complete lines only)
-    let complete = att.iter().all(|&i| ev[i].p.is_some());
-    if full && complete {
-        let f = ev[final_ev].p.unwrap();
+    // --- ending and cadence: judged as soon as their own notes are written
+    if let Some(f) = ev[final_ev].p {
         if !harm(ch.cf[bars - 1], f).octave_or_unison() {
             push(&mut out, "end", true, final_ev, "end on a unison or octave".into());
         }
-        if let Some(q) = pen_att {
-            let pq = ev[q].p.unwrap();
-            let hq = harm(cf(&ev[q]), pq);
-            let shape = if ch.above { hq.k == 5 && hq.s == 9 } else { hq.k == 2 && hq.s == 3 };
-            if !shape || !mel(pq, f).is_step() {
-                push(&mut out, "cadence", true, q, if ch.above { "cadence: a major sixth opening by step to the octave" } else { "cadence: a minor third closing by step to the unison/octave" }.into());
+    }
+    if let Some(q) = pen_att {
+        if let Some(pq) = ev[q].p {
+            if let Some(f) = ev[final_ev].p {
+                let hq = harm(cf(&ev[q]), pq);
+                let shape = if ch.above { hq.k == 5 && hq.s == 9 } else { hq.k == 2 && hq.s == 3 };
+                if !shape || !mel(pq, f).is_step() {
+                    push(&mut out, "cadence", true, q, if ch.above { "cadence: a major sixth opening by step to the octave" } else { "cadence: a minor third closing by step to the unison/octave" }.into());
+                }
             }
             if Some(pq.letter()) == fl && pq.a == 0 {
                 push(&mut out, "leading", true, q, "raise the leading tone at the cadence".into());
             }
         }
+    }
+    // whole-line style notes wait for the complete line
+    let complete = att.iter().all(|&i| ev[i].p.is_some());
+    if full && complete {
         // single climax
         let mx = known.iter().map(|n| n.midi()).max().unwrap();
         if known.iter().filter(|n| n.midi() == mx).count() > 1 {

@@ -343,7 +343,7 @@ const POLY = (() => {
         }
       }
       if (cfg.start && chords.length && chords[0][1] && chords[0][1].degree !== 0) push('start', true, bv, sound(bv, chords[0][0])[0], 'begin on the tonic chord');
-      if (full && cfg.end && chords.length >= 2) {
+      if (cfg.end && chords.length >= 2) {
         const n = chords.length, [tl, lastC] = chords[n - 1], penC = chords[n - 2][1];
         if (lastC && penC) {
           const [bi, bn] = sound(bv, tl);
@@ -375,10 +375,13 @@ const POLY = (() => {
       const ev = evs[nv - 1], i = ev.findIndex(e => e.kind === 'a');
       if (i >= 0 && ev[i].p && pc(ev[i].p) !== tonicPc(hk)) push('start', true, nv - 1, i, 'the lowest voice begins on the final');
     }
-    let complete = true; for (const ev of evs) for (const e of ev) if (e.kind !== 'r' && !e.p) complete = false;
-    if (!cfg.block && cfg.end && full && complete) {
-      let tl = 0;
-      for (const t of times) { let c = 0; for (let v = 0; v < nv; v++) if (sound(v, t)) c++; if (c >= 2) tl = t }
+    // ending and cadence: judged as soon as the final sonority (and the notes into it) are written
+    const sched = (v, t) => { const i = covering(evs[v], t); return i !== null && evs[v][i].kind !== 'r' };
+    let tl = 0;
+    for (const t of times) { let c = 0; for (let v = 0; v < nv; v++) if (sched(v, t)) c++; if (c >= 2) tl = t }
+    let finalKnown = true, nsound = 0;
+    for (let v = 0; v < nv; v++) { if (!settled(v, tl)) finalKnown = false; if (sound(v, tl)) nsound++ }
+    if (!cfg.block && cfg.end && finalKnown && nsound >= 2) {
       const fin = tonicPc(hk), bass = bassAt(tl), [bi, bn] = sound(bass, tl);
       if (pc(bn) !== fin) push('end', true, bass, bi, 'the lowest voice must end on the final');
       for (let v = 0; v < nv; v++) {
@@ -386,13 +389,13 @@ const POLY = (() => {
         const rel = mod(pc(x[1]) - fin, 12);
         if (!(rel === 0 || rel === 7 || (rel === 4 && nv >= 3))) push('end', true, v, x[0], nv >= 3 ? 'close on the final, its fifth, or a major third' : 'close on the final or its fifth');
       }
-      let up = false, down = false;
+      let up = false, down = false, known = true;
       for (let v = 0; v < nv; v++) {
         const ev = evs[v], li = covering(ev, tl);
         if (li === null || ev[li].kind === 'r') continue;
         let pi = null; for (let k = li - 1; k >= 0; k--) if (ev[k].kind === 'a') { pi = k; break }
         if (pi === null) continue;
-        const a = ev[pi].p, b = ev[li].p; if (!a || !b) continue;
+        const a = ev[pi].p, b = ev[li].p; if (!a || !b) { known = false; continue }
         const m = mel(a, b);
         if (pc(b) === fin && m.step) {
           if (m.dm > 0) {
@@ -402,7 +405,7 @@ const POLY = (() => {
           } else down = true;
         }
       }
-      if (!(up && down)) push('cadence', true, bass, bi, 'cadence: one voice steps up to the final while another steps down to it');
+      if (known && !(up && down)) push('cadence', true, bass, bi, 'cadence: one voice steps up to the final while another steps down to it');
     }
 
     // --- tonal answer

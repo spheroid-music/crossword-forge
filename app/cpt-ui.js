@@ -512,6 +512,15 @@ const CPV = (() => {
   function octave(k) { const n = curNote(); if (n) setNote({ d: n.d + 7 * k, a: n.a }) }
   function step(dd) { const n = curNote() || defaultNote(); setNote({ d: n.d + (curNote() ? dd : 0), a: 0 }) }
   function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
+  function clearAll() {
+    if (readonly()) return;
+    confirmBox('Clear your line?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
+      if (!y) return;
+      if (c.species === 5) s.rhythm = JSON.parse(JSON.stringify(c.rhythm || defaultR5(c)));
+      s.bars = emptyBars(s.rhythm);
+      sel = Math.max(0, slots().findIndex(z => !z.rest)); save(); refresh();
+    });
+  }
   // Check is a toggle: on = mistakes marked live
   function check() {
     CHK.set(!CHK.on);
@@ -547,6 +556,7 @@ const CPV = (() => {
     else if (k === 'oct-') octave(-1); else if (k === 'oct+') octave(1);
     else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
+    else if (k === 'clear') clearAll();
     else if (k === 'play') play();
     else if (k === 'check') check();
     else if (k === 'model') {
@@ -709,6 +719,14 @@ const PLV = (() => {
     setNote({ d, a: natural(d, sl.start) });
   }
   function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
+  function clearAll() {
+    if (readonly()) return;
+    confirmBox('Clear your notes?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
+      if (!y) return;
+      s.user = p.voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
+      sel = 0; save(); refresh();
+    });
+  }
   // Check is a toggle: on = mistakes marked live
   function check() {
     if (ro) return;
@@ -745,6 +763,7 @@ const PLV = (() => {
     else if (k === 'oct-') octave(-1); else if (k === 'oct+') octave(1);
     else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
+    else if (k === 'clear') clearAll();
     else if (k === 'play') play();
     else if (k === 'check') check();
     else if (k === 'model') {
@@ -988,6 +1007,7 @@ const LAD = (() => {
   function buttons(o) {
     const hunt = !!o.hunt;
     document.querySelectorAll('#view-cpt .cp-edit').forEach(e => e.hidden = hunt);
+    $('cp-clear').hidden = hunt;
     $('cp-check').textContent = hunt ? 'It works!' : 'Check';
     $('cp-check').setAttribute('aria-pressed', hunt ? 'true' : String(!!o.live));
     $('cp-model').textContent = hunt ? 'Reveal' : 'Model';

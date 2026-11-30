@@ -246,15 +246,20 @@ const CPT = (() => {
       if (!h.perfect || (!ch.above && h.fifth)) push('start', true, att[0], ch.above ? 'begin on a unison, fifth or octave' : 'below the cantus, begin on a unison or octave');
     }
     const complete = att.every(i => ev[i].p);
-    if (full && complete) {
-      const f = ev[finalEv].p;
-      if (!harm(ch.cf[bars - 1], f).octOrUni) push('end', true, finalEv, 'end on a unison or octave');
-      if (penAtt !== null) {
-        const pq = ev[penAtt].p, hq = harm(cfAt(ev[penAtt]), pq);
+    // ending and cadence: judged as soon as their own notes are written
+    const f = ev[finalEv].p;
+    if (f && !harm(ch.cf[bars - 1], f).octOrUni) push('end', true, finalEv, 'end on a unison or octave');
+    if (penAtt !== null && ev[penAtt].p) {
+      const pq = ev[penAtt].p;
+      if (f) {
+        const hq = harm(cfAt(ev[penAtt]), pq);
         const shape = ch.above ? (hq.k === 5 && hq.s === 9) : (hq.k === 2 && hq.s === 3);
         if (!shape || !mel(pq, f).step) push('cadence', true, penAtt, ch.above ? 'cadence: a major sixth opening by step to the octave' : 'cadence: a minor third closing by step to the unison/octave');
-        if (letter(pq) === fl && pq.a === 0) push('leading', true, penAtt, 'raise the leading tone at the cadence');
       }
+      if (letter(pq) === fl && pq.a === 0) push('leading', true, penAtt, 'raise the leading tone at the cadence');
+    }
+    // whole-line style notes wait for the complete line
+    if (full && complete) {
       const mx = Math.max(...known.map(midi));
       if (known.filter(n => midi(n) === mx).length > 1) push('climax', false, att[0], 'the high point appears more than once');
       if (sp === 5) {

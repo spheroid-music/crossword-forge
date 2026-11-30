@@ -626,7 +626,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 }
             }
         }
-        if full && cfg.end && chords.len() >= 2 {
+        if cfg.end && chords.len() >= 2 {
             let n = chords.len();
             if let ((tl, Some(last)), (_, Some(pen))) = (&chords[n - 1], &chords[n - 2]) {
                 let (bi, bn) = sound(bv, *tl).unwrap();
@@ -671,9 +671,13 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
             }
         }
     }
-    let complete = (0..nv).all(|v| evs[v].iter().all(|e| e.kind == Kind::Rest || e.p.is_some()));
-    if !cfg.block && cfg.end && full && complete {
-        let tl = times.iter().copied().filter(|&t| (0..nv).filter(|&v| sound(v, t).is_some()).count() >= 2).last().unwrap_or(0);
+    // ending and cadence: judged as soon as the final sonority (and, for the cadence, the notes
+    // leading into it) are written
+    let sched = |v: usize, t: i32| covering(&evs[v], t).map(|i| evs[v][i].kind != Kind::Rest).unwrap_or(false);
+    let tl = times.iter().copied().filter(|&t| (0..nv).filter(|&v| sched(v, t)).count() >= 2).last().unwrap_or(0);
+    let final_known = (0..nv).all(|v| settled(v, tl)) && (0..nv).filter(|&v| sound(v, tl).is_some()).count() >= 2;
+    let _ = full;
+    if !cfg.block && cfg.end && final_known {
         let fin = tonic_pc(&hk);
         let bass = bass_at(tl).unwrap();
         let (bi, bn) = sound(bass, tl).unwrap();
@@ -687,7 +691,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 push(&mut out, "end", true, v, i, if nv >= 3 { "close on the final, its fifth, or a major third" } else { "close on the final or its fifth" }.into());
             }
         }
-        let (mut up, mut down) = (false, false);
+        let (mut up, mut down, mut known) = (false, false, true);
         for v in 0..nv {
             let ev = &evs[v];
             let Some(li) = covering(ev, tl) else { continue };
@@ -695,7 +699,10 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 continue;
             }
             let Some(pi) = (0..li).rev().find(|&k| ev[k].kind == Kind::Attack) else { continue };
-            let (Some(a), Some(b)) = (ev[pi].p, ev[li].p) else { continue };
+            let (Some(a), Some(b)) = (ev[pi].p, ev[li].p) else {
+                known = false;
+                continue;
+            };
             let m = mel(a, b);
             if pc(b) == fin && m.is_step() {
                 if m.dm > 0 {
@@ -709,7 +716,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 }
             }
         }
-        if !(up && down) {
+        if known && !(up && down) {
             push(&mut out, "cadence", true, bass, bi, "cadence: one voice steps up to the final while another steps down to it".into());
         }
     }
