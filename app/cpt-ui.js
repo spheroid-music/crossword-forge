@@ -11,22 +11,34 @@ const AU = {
   ctx: null,
   // everything goes through a pre-gain, a hard compressor and a make-up gain: loud, but four
   // voices at once still don't clip
+  build() {
+    try {
+      // 'playback' lets iPhones play through the ring/silent switch (WebKit 16.4+)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
+      const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
+      this.out = c.createGain(); this.out.gain.value = 3.6;
+      const post = c.createGain(); post.gain.value = 2.0;
+      this.out.connect(comp); comp.connect(post); post.connect(c.destination);
+      // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
+      const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
+      this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9) };
+    } catch (e) { this.ctx = null }
+  },
+  // Phones suspend a page's audio when you switch apps, lock the screen or another app plays
+  // ('suspended', or 'interrupted' on iOS). Wake it on every use; if it stays stuck, start a
+  // fresh one so the next tap plays without a reload.
   get() {
-    if (!this.ctx) {
-      try {
-        const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const comp = c.createDynamicsCompressor();
-        comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
-        this.out = c.createGain(); this.out.gain.value = 3.6;
-        const post = c.createGain(); post.gain.value = 2.0;
-        this.out.connect(comp); comp.connect(post); post.connect(c.destination);
-        // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
-        const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
-        this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9) };
-      } catch (e) { }
+    if (this.ctx && this.ctx.state === 'closed') this.ctx = null;
+    if (!this.ctx) this.build();
+    const c = this.ctx; if (!c) return null;
+    if (c.state !== 'running') {
+      try { c.resume().catch(() => { }) } catch (e) { }
+      clearTimeout(this.stuck);
+      this.stuck = setTimeout(() => { if (this.ctx === c && c.state !== 'running') { try { c.close() } catch (e) { } this.ctx = null } }, 500);
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    return this.ctx;
+    return c;
   },
   // Pythagorean tuning: a spelled note sits k pure fifths (3/2) from the final/tonic on the
   // line of fifths (F C G D A E B, sharps +7, flats -7), folded into the octave nearest its
@@ -57,6 +69,8 @@ const AU = {
     return o;
   },
 };
+for (const ev of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(ev, () => { if (AU.ctx && AU.ctx.state !== 'running') AU.get() }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AU.ctx && AU.ctx.state !== 'running') { try { AU.ctx.resume().catch(() => { }) } catch (e) { } } });
 // hand-drawn keypad icons (24x24, currentColor)
 const ICON = (() => {
   const svg = b => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${b}</svg>`;
@@ -65,6 +79,7 @@ const ICON = (() => {
   return {
     half: svg(head(false) + stem),
     quarter: svg(head(true) + stem),
+    dot: svg('<ellipse cx="9" cy="17.5" rx="4.6" ry="3.3" transform="rotate(-22 9 17.5)" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="18.2" cy="17" r="2.4" fill="currentColor"/>'),
     eighth: svg(head(true) + stem + '<path d="M13.2 3.2c.4 3 4.8 4.4 4.6 8.6-.1 1.4-.6 2.4-1.2 3.2.4-3.4-1.6-5.4-3.4-6" fill="currentColor"/>'),
     halfRest: svg('<path d="M4 13.5h16" stroke="currentColor" stroke-width="1.2" opacity=".55"/><rect x="7.2" y="9.4" width="9.6" height="4.1" rx=".6" fill="currentColor"/>'),
     quarterRest: svg('<path d="M10.2 2.6l5.3 5.6-3.4 3.9 4.4 5.1c-2.9-1.2-5.3-.3-3.3 3.9-3.9-2.3-4.6-6.4-.3-5.9L8.3 10l3.4-3.6z" fill="currentColor"/>'),
@@ -95,6 +110,7 @@ const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(
   .cf.fill,.gv.fill{fill:var(--ink2)}.cf.open,.gv.open{stroke:var(--ink2)}.stem.cf,.stem.gv{stroke:var(--ink2)}.acc.cf,.acc.gv{fill:var(--ink2)}
   .cp.fill,.us.fill{fill:var(--blue)}.cp.open,.us.open{stroke:var(--blue)}.stem.cp,.stem.us{stroke:var(--blue)}.acc.cp,.acc.us{fill:var(--blue)}
   .cy.fill{fill:var(--purple)}.cy.open{stroke:var(--purple)}.stem.cy{stroke:var(--purple)}.acc.cy{fill:var(--purple)}
+  .dotn{fill:var(--ink)}.dotn.cf,.dotn.gv{fill:var(--ink2)}.dotn.cp,.dotn.us{fill:var(--blue)}.dotn.cy{fill:var(--purple)}
   .selband{fill:var(--cur);opacity:.3}.halo{fill:var(--cur);opacity:.9}.ghost{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:3 2}
   .tie{fill:none;stroke-width:1.4}.tie.us,.tie.cp{stroke:var(--blue)}.tie.gv,.tie.cf{stroke:var(--ink2)}.tie.cy{stroke:var(--purple)}
   .mk-e{fill:none;stroke:var(--red);stroke-width:2}.mk-w{fill:none;stroke:var(--orange);stroke-width:2;stroke-dasharray:4 2}
@@ -126,21 +142,30 @@ const SCORE = (() => {
     const minDur = spec.minDur || (durs.length ? Math.min(...durs) : 8);
     const f = minDur >= 8 ? 0.5 : minDur >= 4 ? 0.8 : minDur >= 2 ? 1.1 : 1.4;
     const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.0 + sig * 0.95 + (sig ? 0.5 : 0);
-    let best = null;
-    for (let n = 1; n <= Math.min(6, spec.bars); n++) {
-      const per = Math.ceil(spec.bars / n);
-      const ls = Math.min((W - 6) / (leftU + per * barU + 1), H / (n * U), 11);
-      if (!best || ls > best.ls + 0.3) best = { n, per, ls };
-    }
-    const ls = Math.max(4.5, best.ls), left = leftU * ls;
-    const barW = (W - 6 - left - ls) / best.per;
-    return { ls, U, n: best.n, per: best.per, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: best.n * U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars };
+    // fixed system breaks, so nothing ever moves while you edit: four bars a system, five when
+    // that just takes in the final bar, 10 bars as 5 + 5, and never a system of 1 or 2 bars
+    const sys = systemsFor(spec.bars), per = Math.max(...sys), n = sys.length;
+    const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), H / (n * U), 11)), left = leftU * ls;
+    const bw = sys.map(k => (W - 6 - left - ls) / k), start = sys.map((_, i) => sys.slice(0, i).reduce((a, b) => a + b, 0));
+    const barW = Math.min(...bw);
+    return { ls, U, n, per, sys, start, bw, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: n * U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars };
   }
+  function systemsFor(N) {
+    if (N <= 5) return [N];
+    if (N === 10) return [5, 5];
+    const out = []; let left = N;
+    while (left > 0) { const k = Math.min(4, left); out.push(k); left -= k }
+    const last = out[out.length - 1];
+    if (last === 1) { out.pop(); out[out.length - 1] += 1 }
+    else if (last === 2) { out.pop(); out[out.length - 1] = 3; out.push(3) }
+    return out;
+  }
+  const sysOf = (g, b) => { let s = 0; while (s + 1 < g.n && g.start[s + 1] <= b) s++; return s };
   const sysTop = (g, s) => s * g.U * g.ls;
   const staffTop = (g, s, si) => sysTop(g, s) + (g.top + si * (4 + g.gap)) * g.ls;
   function pos(g, t) {
-    const b = Math.min(g.bars - 1, Math.floor(t / 8)), s = Math.floor(b / g.per), col = b - s * g.per;
-    return { s, x: g.left + col * g.barW + 1.1 * g.ls + (t - b * 8) * g.ppe };
+    const b = Math.min(g.bars - 1, Math.floor(t / 8)), s = sysOf(g, b), col = b - g.start[s];
+    return { s, x: g.left + col * g.bw[s] + 1.1 * g.ls + (t - b * 8) * g.ppe };
   }
   const yOf = (g, s, si, clef, d) => staffTop(g, s, si) + 4 * g.ls - (d - BOT[clef]) * g.ls / 2;
 
@@ -149,7 +174,12 @@ const SCORE = (() => {
     let h = '';
     for (let ly = bot + ls; ly <= y + 0.1; ly += ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
     for (let ly = top - ls; ly >= y - 0.1; ly -= ls) h += `<line x1="${x - ls}" x2="${x + ls}" y1="${ly}" y2="${ly}" class="led"/>`;
-    h += `<ellipse cx="${x}" cy="${y}" rx="${ls * 0.62}" ry="${ls * 0.44}" transform="rotate(-20 ${x} ${y})" class="${cls} ${dur <= 2 ? 'fill' : 'open'}"/>`;
+    h += `<ellipse cx="${x}" cy="${y}" rx="${ls * 0.62}" ry="${ls * 0.44}" transform="rotate(-20 ${x} ${y})" class="${cls} ${dur < 4 ? 'fill' : 'open'}"/>`;
+    // augmentation dot (dotted quarter, half, whole), nudged into a space when the note sits on a line
+    if (dur === 3 || dur === 6 || dur === 12) {
+      const onLine = Math.abs(((bot - y) / ls) % 1) < 0.25 || Math.abs(((bot - y) / ls) % 1) > 0.75;
+      h += `<circle cx="${x + ls * 1.05}" cy="${y - (onLine ? ls * 0.5 : 0)}" r="${ls * 0.17}" class="dotn ${cls}"/>`;
+    }
     if (up === null) up = y > top + 2 * ls;
     if (dur < 8) {
       const sx = up ? x + ls * 0.58 : x - ls * 0.58, sy2 = up ? y - 3.3 * ls : y + 3.3 * ls;
@@ -202,7 +232,7 @@ const SCORE = (() => {
     h += `<g id="cp-ph"></g>`;
     // systems: staves, clefs, signatures, barlines, rhythm cells
     for (let s = 0; s < g.n; s++) {
-      const b0 = s * g.per, b1 = Math.min(g.bars, b0 + g.per), end = g.left + (b1 - b0) * g.barW;
+      const b0 = g.start[s], b1 = b0 + g.sys[s], end = g.left + (b1 - b0) * g.bw[s];
       spec.staves.forEach((st, si) => {
         const top = staffTop(g, s, si);
         for (let i = 0; i < 5; i++) h += `<line x1="2" x2="${end}" y1="${top + i * ls}" y2="${top + i * ls}" class="sl"/>`;
@@ -217,12 +247,12 @@ const SCORE = (() => {
       const yA = staffTop(g, s, 0), yB = staffTop(g, s, g.ns - 1) + 4 * ls;
       h += `<line x1="2" x2="2" y1="${yA}" y2="${yB}" class="bl"/>`;
       for (let b = b0 + 1; b <= b1; b++) {
-        const x = g.left + (b - b0) * g.barW;
+        const x = g.left + (b - b0) * g.bw[s];
         h += `<line x1="${x}" x2="${x}" y1="${yA}" y2="${yB}" class="bl" ${b === g.bars ? 'stroke-width="3"' : ''}/>`;
       }
       if (spec.rcells) for (let b = b0; b < b1; b++) {
-        const rc = spec.rcells[b], x = g.left + (b - b0) * g.barW, y = sysTop(g, s) + ls * 0.5;
-        h += `<rect x="${x + ls * 0.3}" y="${y}" width="${g.barW - ls * 0.6}" height="${ls * 2}" rx="${ls * 0.5}" class="rcell${rc.dis ? ' dis' : ''}"/><text x="${x + g.barW / 2}" y="${y + ls * 1.45}" class="rc" font-size="${ls * 1.3}">${esc(rc.label)}</text>`;
+        const rc = spec.rcells[b], x = g.left + (b - b0) * g.bw[s], y = sysTop(g, s) + ls * 0.5;
+        h += `<rect x="${x + ls * 0.3}" y="${y}" width="${g.bw[s] - ls * 0.6}" height="${ls * 2}" rx="${ls * 0.5}" class="rcell${rc.dis ? ' dis' : ''}"/><text x="${x + g.bw[s] / 2}" y="${y + ls * 1.45}" class="rc" font-size="${ls * 1.3}">${esc(rc.label)}</text>`;
       }
     }
     // notes
@@ -239,7 +269,7 @@ const SCORE = (() => {
           const pv = xy[v][i - 1], dn = up === null ? y < top + 2 * ls : !up, oy = dn ? -ls * 0.8 : ls * 0.8, cy = dn ? -ls : ls;
           if (pv.s === p.s) h += `<path d="M${pv.x + ls * 0.5} ${y + oy} Q ${(pv.x + p.x) / 2} ${y + oy + cy} ${p.x - ls * 0.5} ${y + oy}" class="tie ${e.cls}"/>`;
           else {
-            const yp = pv.y + oy, ex = g.left + g.per * g.barW;
+            const yp = pv.y + oy, ex = g.left + g.sys[pv.s] * g.bw[pv.s];
             h += `<path d="M${pv.x + ls * 0.5} ${yp} Q ${(pv.x + ex) / 2} ${yp + cy} ${ex} ${yp}" class="tie ${e.cls}"/>`;
             h += `<path d="M${g.left - ls} ${y + oy} Q ${(g.left + p.x) / 2} ${y + oy + cy} ${p.x - ls * 0.5} ${y + oy}" class="tie ${e.cls}"/>`;
           }
@@ -289,9 +319,9 @@ const SCORE = (() => {
   // what did a tap hit? -> {s, si, t, rcell}
   function hit(g, x, y) {
     const s = Math.max(0, Math.min(g.n - 1, Math.floor(y / (g.U * g.ls)))), ls = g.ls;
-    const col = Math.max(0, Math.min(g.per - 1, Math.floor((x - g.left) / g.barW)));
-    const b = Math.min(g.bars - 1, s * g.per + col);
-    const t = b * 8 + Math.max(0, Math.min(7.99, (x - (g.left + col * g.barW + 1.1 * ls)) / g.ppe + 0.5));
+    const col = Math.max(0, Math.min(g.sys[s] - 1, Math.floor((x - g.left) / g.bw[s])));
+    const b = Math.min(g.bars - 1, g.start[s] + col);
+    const t = b * 8 + Math.max(0, Math.min(7.99, (x - (g.left + col * g.bw[s] + 1.1 * ls)) / g.ppe + 0.5));
     let si = 0, bd = 1e9;
     for (let i = 0; i < g.ns; i++) { const d = Math.abs(y - (staffTop(g, s, i) + 2 * ls)); if (d < bd) { bd = d; si = i } }
     const rcell = y - sysTop(g, s) < (g.top - 2.4) * ls && y - sysTop(g, s) > 0 ? b : null;
@@ -347,18 +377,21 @@ const RHY = (() => {
   const fresh = bars => Array.from({ length: bars }, (_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === bars - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   const toBars = (R, flat) => { let k = 0; return R.map(bar => bar.filter(x => x[1] === 'a').map(() => flat[k++] || null)) };
   // cu = { sl, b, x, last } for the selected slot
-  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d !== 1 || [2, 3, 6, 7].includes(cu.x));
+  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
   const canTie = (R, cu) => cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < R.length - 2;
   const canRest = (cu, dur) => cu && cu.sl.start === 0 && dur >= 2;
-  function keys(el, R, cu, dur, on) {
+  // opts.dots: offer dotted halves and quarters (canons; Fux's florid line has none)
+  function keys(el, R, cu, dur, on, opts = {}) {
     const tieOn = cu && cu.b + 1 < R.length && R[cu.b + 1][0][1] === 't';
-    const ct = canTie(R, cu);
+    const ct = canTie(R, cu), dotted = dur === 6 || dur === 3, base = dotted ? dur / 1.5 : dur;
     el.hidden = false;
     el.innerHTML = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
-      `<button class="nk rk" data-d="${d}" aria-pressed="${dur === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
+      `<button class="nk rk" data-d="${d}" aria-pressed="${base === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
+      + (opts.dots ? `<button class="nk rk" data-k="dot" aria-pressed="${dotted}" aria-label="dotted" ${dotted || (base >= 2 && durOk(base * 1.5, cu)) ? '' : 'disabled'}>${ICON.dot}</button>` : '')
       + `<button class="nk rk" data-k="rest" aria-label="${dur >= 4 ? 'half' : 'quarter'} rest" ${canRest(cu, dur) ? '' : 'disabled'}>${dur >= 4 ? ICON.halfRest : ICON.quarterRest}</button>`
       + `<button class="nk rk" data-k="tie" aria-pressed="${!!(ct && tieOn)}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`;
-    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(+k.dataset.d));
+    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(dotted && +k.dataset.d >= 2 && durOk(+k.dataset.d * 1.5, cu) ? +k.dataset.d * 1.5 : +k.dataset.d));
+    const dk = el.querySelector('[data-k=dot]'); if (dk) dk.onclick = () => on.dur(dotted ? base : base * 1.5);
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
@@ -620,24 +653,81 @@ const PLV = (() => {
   function load(pz, state, saveFn, onSolved, opts = {}) {
     stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
-    free = p.voices.map((pv, v) => !ro && pv.species === 5 && ed[v].some(Boolean));
+    free = p.voices.map((pv, v) => !ro && (pv.free || pv.species === 5) && !(pv.copies || []).length && ed[v].some(Boolean));
     if (free.some(Boolean)) {
       s.fr = s.fr || {};
-      free.forEach((f, v) => { if (f && !s.fr[v]) { s.fr[v] = RHY.fresh(p.voices[v].rhythm.length); if (s.user) s.user[v] = null } });
+      free.forEach((f, v) => { if (f && !s.fr[v]) { s.fr[v] = freshFor(v); if (s.user) s.user[v] = null } });
     }
     AU.setKey(p.cfg.fin, p.cfg.tonal ? p.cfg.tacc : 0);
     if (!s.user) s.user = p.voices.map(() => null);
-    cur().voices.forEach((pv, v) => { const n = P.attacks(pv.rhythm); if (!s.user[v] || s.user[v].length !== n) s.user[v] = Array(n).fill(null) });
+    syncUser();
     ed = P.editable(cur());
     av = ed.findIndex(r => r.some(Boolean)); if (av < 0) av = 0;
     sel = 0; showModel = false; verdict = null; issues = opts.issues || []; dur = 4;
     if (free[av]) sel = Math.max(0, slots().findIndex(z => !z.rest));
     tools(); refresh();
   }
-  // the puzzle as written: florid voices take your rhythm (the model keeps its own)
+  // a free voice's starting rhythm: its locked bars as given, then half notes, a whole at the end
+  function freshFor(v) {
+    const pv = p.voices[v], L = pv.lock || 0, n = pv.rhythm.length;
+    if (!L) return RHY.fresh(n);
+    return pv.rhythm.map((bar, b) => b < L ? bar.map(e => [...e]) : b === n - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
+  }
+  // a free voice keeps the given notes of its locked bars
+  function lockGiven(v) {
+    const pv = p.voices[v], k = P.attacks(pv.rhythm.slice(0, pv.lock || 0)), g = Array(P.attacks(s.fr[v])).fill(null);
+    for (let i = 0; i < k && i < g.length; i++) g[i] = pv.given[i];
+    return g;
+  }
+  // the same line in note values f times as long, re-barred and tied (mirrors levels.rs)
+  function scaleR(bars, f) {
+    const out = Array.from({ length: bars.length * f }, () => []); let t = 0;
+    for (const bar of bars) for (const [d, k] of bar) {
+      let tt = t * f, dd = d * f, kk = k;
+      while (dd > 0) { const b = Math.floor(tt / 8), x = Math.min(dd, 8 - tt % 8); out[b].push([x, kk]); tt += x; dd -= x; if (kk === 'a') kk = 't' }
+      t += d;
+    }
+    return out;
+  }
+  // a canon's follower follows the leader you are writing: rest, your opening bars (doubled in
+  // augmentation), then its own coda
+  function follower() {
+    const c = D.canon, lead = s.fr[c.lead], pf = p.voices[c.foll];
+    const body = c.aug > 1 ? scaleR(lead.slice(0, c.m), c.aug) : lead.slice(0, c.m).map(b => b.map(e => [...e]));
+    const rhythm = [...Array.from({ length: c.delay }, () => [[8, 'r']]), ...body, ...pf.rhythm.slice(-c.coda)];
+    const count = P.attacks(lead.slice(0, c.m));
+    return { ...pf, rhythm, given: Array(P.attacks(rhythm)).fill(null), copies: pf.copies.map(cp => ({ ...cp, count })) };
+  }
+  // the puzzle as written: free voices take your rhythm (the model keeps its own)
   function cur() {
     if (showModel || !free.some(Boolean)) return p;
-    return { cfg: p.cfg, voices: p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: Array(P.attacks(s.fr[v])).fill(null) } : pv) };
+    const voices = p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: lockGiven(v) } : pv);
+    if (D.canon && free[D.canon.lead]) voices[D.canon.foll] = follower();
+    return { cfg: p.cfg, voices };
+  }
+  // keep each voice's notes in step with its (possibly changed) rhythm; a canon follower keeps its coda
+  function syncUser() {
+    if (showModel) return;
+    cur().voices.forEach((pv, v) => {
+      const n = P.attacks(pv.rhythm), u = s.user[v];
+      if (u && u.length === n) return;
+      if (D.canon && v === D.canon.foll) {
+        const codaN = P.attacks(p.voices[v].rhythm.slice(-D.canon.coda)), keep = (u || []).slice(-codaN);
+        s.user[v] = [...Array(Math.max(0, n - codaN)).fill(null), ...(keep.length === codaN ? keep : Array(codaN).fill(null))];
+      } else s.user[v] = Array.from({ length: n }, (_, i) => (u && u[i]) || null);
+    });
+  }
+  // melodic style notes on notes you can't change (a given subject's leaps) are just noise
+  const MEL = new Set(['recover', 'leap6', 'repeat', 'leaps', 'outline', 'minor7']);
+  function prune(is) {
+    const q = cur();
+    return is.filter(i => {
+      if (i.err || !MEL.has(i.rule)) return true;
+      const flat = q.voices[i.v].rhythm.flat();
+      if (!flat[i.at] || flat[i.at][1] !== 'a') return true;
+      const k = flat.slice(0, i.at).filter(e => e[1] === 'a').length;
+      return !q.voices[i.v].given[k];
+    });
   }
   const editVoices = () => ed.map((r, v) => r.some(Boolean) ? v : -1).filter(v => v >= 0);
   function tools() {
@@ -661,8 +751,9 @@ const PLV = (() => {
     q.voices[v].rhythm.forEach((bar, b) => { for (const [d, kind] of bar) { if (kind === 'a') { if (e[k]) out.push({ v, k, b, start: t, dur: d }); k++ } else if (kind === 'r' && fl) out.push({ v, b, start: t, dur: d, rest: true }); t += d } });
     return out;
   }
-  function evaluate(full) { if (!ro) issues = P.check(cur(), notes(), full) }
+  function evaluate(full) { if (!ro) issues = prune(P.check(cur(), notes(), full)) }
   function refresh() {
+    syncUser();
     ed = P.editable(cur());
     if (sel >= slots().length) sel = Math.max(0, slots().length - 1);
     if (!ro) {
@@ -670,7 +761,7 @@ const PLV = (() => {
       else if (CHK.on) {
         const n = notes(); let missing = 0;
         ed.forEach((r, v) => r.forEach((e, k) => { if (e && !n[v][k]) missing++ }));
-        issues = P.check(cur(), n, missing === 0);
+        issues = prune(P.check(cur(), n, missing === 0));
         const was = s.solved;
         verdict = judgeLine(issues, missing, s, solvedCb, () => play(true));
         if (s.solved !== was) save();
@@ -683,7 +774,7 @@ const PLV = (() => {
   function accSym(n) { const k = P.keyAcc(hk, C.mod(n.d, 7)); return n.a === k ? '' : n.a === 1 ? '♯' : n.a === -1 ? '♭' : '♮' }
   function role(v, k) {
     if (ed[v][k]) return 'us';
-    if ((p.voices[v].copies || []).some(c => k >= c.to && k < c.to + c.count)) return 'cy';
+    if ((cur().voices[v].copies || []).some(c => k >= c.to && k < c.to + c.count)) return 'cy';
     return 'gv';
   }
   function spec() {
@@ -700,10 +791,16 @@ const PLV = (() => {
     const sl = slots()[sel];
     const pairs = []; for (let v = 0; v + 1 < nv; v++) pairs.push([v, v + 1]);
     return {
-      bars: p.voices[0].rhythm.length, sig: signature(), staves, voices, acc: n => accSym(n), pairs, figs,
+      bars: p.voices[0].rhythm.length, sig: signature(), staves, voices, acc: n => accSym(n), pairs, figs, minDur: fixedMin(),
       sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: av } : null,
       marks: issues.map(i => ({ v: i.v, i: i.at, err: i.err })), rcells: null,
     };
+  }
+  // note spacing from the exercise itself (any free voice may use eighths), never from what's written so far
+  function fixedMin() {
+    if (free.some(Boolean)) return 1;
+    const ds = p.voices.flatMap(v => v.rhythm.flat().filter(e => e[1] !== 'r').map(e => e[0]));
+    return ds.length ? Math.min(...ds) : 8;
   }
   function draw() {
     const sp = spec(), [W, H] = boxSize();
@@ -716,7 +813,9 @@ const PLV = (() => {
     let head = '';
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!CHK.on) head = free[av]
+    else if (!CHK.on) head = free[av] && D.canon
+      ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
+      : free[av]
       ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar.</div>`
       : `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}" data-v="${i.v}"><i></i><b>${esc(p.voices[i.v].name.split(' ')[0])} · bar ${Math.floor(evs[i.v][i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
@@ -746,7 +845,7 @@ const PLV = (() => {
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
-    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie });
+    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon });
   }
   function setDur(d) {
     dur = d;
@@ -774,7 +873,8 @@ const PLV = (() => {
     if (cu.last) return setNote(n);
     const pv = p.voices[av];
     if (n && (n.d < pv.lo - 4 || n.d > pv.hi + 4)) { toast('That’s out of range for this voice'); return false }
-    const d = RHY.durOk(dur, cu) ? dur : [4, 2, 1].find(z => RHY.durOk(z, cu)) || 2;
+    // the chosen value if it fits here, else the length of the spot you're on
+    const d = RHY.durOk(dur, cu) ? dur : cu.sl.dur;
     writeFree(cu.b, cu.x, d, 'a', n); verdict = null; save();
     if (n) AU.note(n, 0, 0.5);
     selectAt(cu.b * 8 + cu.x + d); refresh(); return 'moved';
@@ -806,7 +906,7 @@ const PLV = (() => {
     if (readonly()) return;
     confirmBox('Clear your notes?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
       if (!y) return;
-      free.forEach((f, v) => { if (f) s.fr[v] = RHY.fresh(p.voices[v].rhythm.length) });
+      free.forEach((f, v) => { if (f) s.fr[v] = freshFor(v) });
       s.user = cur().voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
       sel = 0; if (free[av]) sel = Math.max(0, slots().findIndex(z => !z.rest)); save(); refresh();
     });
@@ -916,13 +1016,13 @@ const HUNT = (() => {
   }
   function staves(p) { return p.voices.map((v, i) => ({ clef: v.given.filter(Boolean).reduce((a, n) => a + n.d, 0) / v.given.filter(Boolean).length >= 28 ? 'treble' : 'bass', voices: [i] })) }
   function showSubject() {
-    const p = POLY.strettoPuzzle(D.cfg, D.durs, D.notes, 0, 0);
+    const p = POLY.strettoPuzzle(D.cfg, D.durs, D.notes, 0, 0, D.offset || 0);
     const q = { cfg: p.cfg, voices: [p.voices[0]] };
     PLV.load({ puzzle: q, staves: staves(q), model: [[]] }, {}, () => { }, () => { }, { readonly: true });
   }
   function show(k) {
     const [a, b] = k.split('-').map(Number);
-    const p = POLY.strettoPuzzle(D.cfg, D.durs, D.notes, D.delays[b], D.dds[a]);
+    const p = POLY.strettoPuzzle(D.cfg, D.durs, D.notes, D.delays[b], D.dds[a], D.offset || 0);
     const judged = s.found.includes(k) || s.wrong.includes(k) || revealed;
     const iss = judged ? POLY.check(p, POLY.assemble(p, [[], []]), true) : [];
     PLV.load({ puzzle: p, staves: staves(p), model: [[], []] }, {}, () => { }, () => { }, { readonly: true, issues: iss });
@@ -977,6 +1077,92 @@ const HUNT = (() => {
 })();
 
 // ---------------------------------------------------------------- the ladder
+// ---------------------------------------------------------------- the weekly fugue
+// One short three-voice fugue a week: Monday's exposition through Sunday's final entry, one
+// section a day. Each section starts from your own last bar of the section before.
+const PROJ = (() => {
+  const P = POLY, WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  let all = null, week = 0, today = 0, view = 0, D = null, key = '', k = 0, onSolved = null, playing = [], timer = null;
+  const short = t => t.replace('Middle entry', 'Entry').replace('Stretto over the pedal', 'Stretto').replace('Final entry and coda', 'Finale');
+  const secKey = i => `${key}-${i}`;
+  const stOf = i => store.get(secKey(i), {});
+  const unlocked = () => view < week ? 7 : today + 1;
+  // section i, its context bar replaced by your own last bar of section i-1 once that bar is written
+  function section(i) {
+    const sec = D.sections[i];
+    if (!sec.ctx || i === 0) return sec;
+    const prev = section(i - 1), pn = P.assemble(prev.puzzle, stOf(i - 1).user || []);
+    const q = JSON.parse(JSON.stringify(sec));
+    q.puzzle.voices.forEach((pv, v) => {
+      const pr = prev.puzzle.voices[v].rhythm, nb = P.attacks(pr.slice(0, -1)), nl = P.attacks(pr.slice(-1));
+      const last = pn[v].slice(nb, nb + nl);
+      if (last.length === nl && last.every(Boolean)) for (let a = 0; a < nl; a++) pv.given[a] = last[a];
+    });
+    return q;
+  }
+  function load(pz, cb) {
+    all = pz.all; week = pz.week; today = pz.wday; onSolved = cb;
+    view = Math.min(week, store.get('xw-proj-view', week)); if (view < 0) view = week;
+    openWeek();
+  }
+  function openWeek() {
+    stop();
+    const n = ((view % all.length) + all.length) % all.length;
+    D = all[n]; key = `xw-proj-${view}`;
+    const done = D.sections.map((_, i) => !!stOf(i).solved);
+    const first = done.findIndex((x, i) => !x && i < unlocked());
+    k = first < 0 ? Math.min(unlocked(), 7) - 1 : first;
+    open(k);
+  }
+  function strip() {
+    const el = $('cp-proj'), un = unlocked(), done = D.sections.map((_, i) => !!stOf(i).solved), nd = done.filter(Boolean).length;
+    const mon = new Date(Date.parse('2026-11-30T12:00:00') + view * 7 * 864e5);
+    el.hidden = false;
+    el.innerHTML = `<div class="proj-top"><b>Week of ${mon.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span class="sp">${esc(D.key)} · ${nd}/7</span>`
+      + `<button class="btn mini" data-w="-1" ${view <= 0 ? 'disabled' : ''} aria-label="earlier week">‹</button><button class="btn mini" data-w="1" ${view >= week ? 'disabled' : ''} aria-label="later week">›</button>`
+      + `<button class="btn mini" id="proj-play" aria-label="play the whole fugue so far">${playing.length ? '■' : '▶ All'}</button></div>`
+      + `<div class="proj-days">` + D.sections.map((sec, i) => `<button class="pday ${done[i] ? 'done' : ''}" data-s="${i}" aria-selected="${i === k}" ${i < un ? '' : 'disabled'} title="${esc(sec.title)}"><b>${WD[i]}</b><small>${esc(short(sec.title))}</small></button>`).join('') + `</div>`;
+    el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => open(+b.dataset.s));
+    el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { view = Math.max(0, Math.min(week, view + +b.dataset.w)); store.set('xw-proj-view', view); openWeek() });
+    $('proj-play').onclick = playAll;
+  }
+  function open(i) {
+    k = i; stop();
+    const sec = section(i), st = stOf(i);
+    $('cp-info').textContent = `${sec.title}. ${sec.sub}${i > 0 ? ' (Bar 1 is where you left off.)' : ''}`;
+    PLV.load({ ...sec, level: 'proj' }, st, () => store.set(secKey(i), st), (stars, first) => { strip(); if (onSolved) onSolved(stars, first) });
+    strip();
+  }
+  function nextSection() { if (k + 1 < unlocked()) open(k + 1); else toast(k + 1 < 7 ? `${WD[k + 1]}'s section unlocks ${WD[k + 1]}` : 'That was the last section: play the whole fugue!') }
+  function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(timer); const b = $('proj-play'); if (b) b.textContent = '▶ All' }
+  // every section you've written so far, one after another (context bars play once)
+  function playAll() {
+    if (playing.length) { stop(); return }
+    PLV.stop();
+    AU.setKey(D.cfg.fin, D.cfg.tacc);
+    const e8 = 0.2; let off = 0, end = 0;
+    for (let i = 0; i < unlocked(); i++) {
+      const sec = section(i), pz = sec.puzzle, nn = P.assemble(pz, stOf(i).user || []), skip = sec.ctx ? 8 : 0;
+      pz.voices.forEach((pv, v) => {
+        const ev = CPT.build(pv.rhythm, nn[v]);
+        ev.forEach((e, j) => {
+          if (e.kind !== 'a' || !e.p || e.start < skip) return;
+          let d = e.dur; for (let q = j + 1; q < ev.length && ev[q].kind === 't'; q++) d += ev[q].dur;
+          playing.push(AU.note(e.p, (off + e.start - skip) * e8, d * e8 * 0.95, 'triangle', 0.1));
+        });
+      });
+      off += pz.voices[0].rhythm.length * 8 - skip;
+    }
+    end = off * e8;
+    playing = playing.filter(Boolean);
+    const b = $('proj-play'); if (b) b.textContent = '■';
+    const t0 = performance.now();
+    timer = setInterval(() => { if ((performance.now() - t0) / 1000 > end + 1) stop() }, 250);
+  }
+  function hide() { stop(); $('cp-proj').hidden = true; $('cp-proj').innerHTML = '' }
+  return { load, hide, nextSection, stop };
+})();
+
 const LAD = (() => {
   const L = (id, chip, title, blurb) => ({ id, chip, title, blurb });
   const GROUPS = [
@@ -984,9 +1170,9 @@ const LAD = (() => {
     ['Invertible counterpoint', [L('inv8', '8ve', 'Invertible at the octave', 'Your line must also work an octave down, on the other side of the cantus. Fifths become fourths!'), L('inv10', '10th', 'Invertible at the tenth', 'Moved a tenth: parallel thirds and sixths turn into octaves and fifths.'), L('inv12', '12th', 'Invertible at the twelfth', 'Second species, moved a twelfth: sixths become sevenths.')]],
     ['Three voices · Fux', [L('3v1', '3·Ⅰ', 'Three voices, first species', 'Two lines against the cantus, whole notes. Aim for full triads.'), L('3v2', '3·Ⅱ', 'Three voices, one in second species', 'One voice moves in halves.'), L('3v3', '3·Ⅲ', 'Three voices, one in third species', 'One voice in quarters: passing tones and the cambiata against two whole-note lines.'), L('3v4', '3·Ⅳ', 'Three voices, one in fourth species', 'One voice syncopates: suspensions against two others.'), L('3v5', '3·Ⅴ', 'Three voices, one in fifth species', 'One florid line: you choose its rhythm as you go.')]],
     ['Four voices · Fux', [L('4v1', '4·Ⅰ', 'Four voices, first species', 'Three lines against the cantus.'), L('4v2', '4·Ⅱ', 'Four voices, one in second species', 'One voice in halves, three in whole notes.'), L('4v3', '4·Ⅲ', 'Four voices, one in third species', 'One voice in quarters, three in whole notes.'), L('4v4', '4·Ⅳ', 'Four voices, one in fourth species', 'One voice syncopates against three.'), L('4v5', '4·Ⅴ', 'Four voices, one in fifth species', 'One florid line, rhythm chosen as you go, against three.')]],
-    ['Canon', [L('can8', 'C8', 'Canon at the octave', 'You write the leader; the follower copies it a bar later, an octave down.'), L('can5', 'C5', 'Canon at the fifth', 'The follower answers a fifth lower.'), L('canr', 'C♫', 'Canon in florid rhythm', 'Mixed rhythms, still strict imitation.'), L('cani', 'C⇅', 'Canon by inversion', 'The follower mirrors your line upside down.')]],
+    ['Canon', [L('can8', 'C8', 'Canon at the octave', 'You write the leader; the follower copies it a bar later, an octave down.'), L('can5', 'C5', 'Canon at the fifth', 'The follower answers a fifth lower.'), L('canr', 'C♫', 'Canon in florid rhythm', 'Mixed rhythms, still strict imitation.'), L('cani', 'C⇅', 'Canon by inversion', 'The follower mirrors your line upside down.'), L('cana', 'C×2', 'Canon by augmentation', 'The follower plays your opening in doubled note values while you carry on.')]],
     ['Chorale · SATB', [L('fb', 'FB', 'Figured bass: triads', 'Realize the figures in soprano, alto and tenor.'), L('fb7', 'FB7', 'Figured bass: sevenths and 6/4', 'Seventh chords resolve; the cadential six-four.'), L('harm', 'Har', 'Harmonize a chorale melody', 'Soprano given: write alto, tenor and bass.')]],
-    ['Fugue', [L('ans', 'Ans', 'The answer', 'Write the answer to a subject: real, or tonal?'), L('cs', 'CS', 'Invertible countersubject', 'Write a countersubject that works above and below the subject.'), L('str', 'Str', 'Stretto hunt', 'Find every delay and interval where the subject overlaps itself.'), L('expo', 'Expo', 'Three-voice exposition', 'Answer, countersubject, and a free voice against the third entry.')]],
+    ['Fugue', [L('ans', 'Ans', 'The answer', 'Write the answer to a subject: real, or tonal?'), L('cs', 'CS', 'Invertible countersubject', 'Write a countersubject that works above and below the subject.'), L('expo', 'Expo', 'Three-voice exposition', 'Answer, countersubject, and a free voice against the third entry.'), L('link', 'Link', 'The link', 'A bar or two from the dominant back to the tonic for the third entry.'), L('seq', 'Seq', 'Sequential episode', 'A model bar on a fragment of the subject, sequenced for you: make every step work.'), L('modep', 'Mod', 'Modulating episode', 'Sequence a fragment, then steer into a new key and cadence there.'), L('invep', 'Inv', 'Invertible episode', 'A two-voice sequence that also works with the voices swapped.'), L('mid', 'Mid', 'Middle entry', 'The subject in a related key, with two free voices that settle there.'), L('str', 'Str', 'Stretto hunt', 'Find every delay and interval where the subject overlaps itself.'), L('pedal', 'Ped', 'Pedal point and stretto', 'The climax: subject and stretto over a dominant pedal, then the final cadence.'), L('proj', 'Wk', 'The weekly fugue', 'One section a day, Monday to Sunday: a short complete fugue every week.')]],
   ];
   const LV = GROUPS.flatMap(([g, ls]) => ls.map(l => ({ ...l, group: g })));
   const EPOCH = Date.parse('2026-11-29T12:00:00');
@@ -1022,6 +1208,10 @@ const LAD = (() => {
   }
   // the j-th puzzle of the day for a level: species levels start with the day's own file
   async function puzzleFor(lv, j) {
+    if (lv.id === 'proj') {
+      const ps = await bank('proj'), di = dayIdx();
+      return { kind: 'project', all: ps, week: Math.max(0, Math.floor((di - 1) / 7)), wday: di < 1 ? 0 : (di - 1) % 7 };
+    }
     const sp = lv.id[0] === 's' && lv.id.length === 2;
     if (sp && j === 0 && dayFile.challenges) {
       const i = +lv.id[1] - 1;
@@ -1053,11 +1243,18 @@ const LAD = (() => {
     let pz;
     try { pz = await puzzleFor(lv, j) } catch (e) { $('cp-info').textContent = 'Could not load this level.'; return }
     if (tok !== loadTok) return;
-    const [s, save] = stateFor(pz);
-    st = { lv, j, pz, s };
+    PROJ.hide();
     $('cp-rhy').hidden = true;
     $('cp-hunt').hidden = true; $('cp-hunt').innerHTML = '';
     const onSolved = (stars, first) => solved(lv, j, stars, first);
+    if (pz.kind === 'project') {
+      st = { lv, j, pz, s: {} };
+      eng = PLV; PROJ.load(pz, onSolved);
+      document.body.classList.remove('hunting');
+      return;
+    }
+    const [s, save] = stateFor(pz);
+    st = { lv, j, pz, s };
     if (pz.kind === 'species') {
       const c = pz.ch;
       $('cp-info').textContent = `${c.modeName} · counterpoint ${c.above ? 'above' : 'below'} the cantus${c.inv ? ` · must invert at the ${({ 7: 'octave', 9: 'tenth', 11: 'twelfth' })[c.inv]}` : ''}`;
@@ -1081,6 +1278,7 @@ const LAD = (() => {
   }
   async function next() {
     if (!st) return;
+    if (st.pz.kind === 'project') { PROJ.nextSection(); return }
     const lv = st.lv; let j = st.j + 1;
     // skip puzzles already solved on another day
     try {
@@ -1108,7 +1306,7 @@ const LAD = (() => {
       const i = LV.findIndex(x => x.id === l.id), r = lad.res && lad.res[l.id] || {};
       return `<button class="lv-row" data-i="${i}"><b>${i + 1}. ${esc(l.title)}</b><span>${esc(l.blurb)}</span><em>${r.stars ? '★'.repeat(r.stars) + ' today · ' : ''}${s[l.id] || 0} solved</em></button>`;
     }).join('')).join('');
-    info('The counterpoint ladder', `<p>Every level has a fresh puzzle each day, in order from first species to fugue. <b>Next ›</b> keeps serving new ones (60 per level).</p>` + html);
+    info('The counterpoint ladder', `<p>Every level has a fresh puzzle each day, in order from first species to fugue. <b>Next ›</b> keeps serving new ones (60 per level). The weekly fugue adds one section a day.</p>` + html);
     document.querySelectorAll('#info-b .lv-row').forEach(b => b.onclick = () => { $('m-info').classList.remove('on'); select(+b.dataset.i) });
   }
   const RULES = {
@@ -1127,9 +1325,19 @@ const LAD = (() => {
 - Every chord matches its figure (or is a chord of the key), has its third, no doubled leading tone or seventh. Sevenths resolve down by step; the leading tone rises to the tonic in outer voices.
 - Soprano–alto and alto–tenor within an octave; no crossing. End V(7)–I in root position.
 
+**Canon**
+- The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.
+
 **Fugue**
 - The answer is the subject a fifth higher, in the dominant key, except in the head: a 5̂ near the start is answered by 1̂ (tonal answer).
 - An invertible countersubject must also work an octave lower, under the subject.
+- Links and episodes **arrive**: on the new key's tonic chord, reached from its dominant (the leading tone rising, or the bass falling 5 to 1).
+- Sequences: purple notes copy your model bar a step (or a third) further each time. The joins between steps are checked like any other notes, so the model bar has to lead smoothly into its own copy.
+- A pedal point may clash with anything; above it, the lowest moving voice counts as the bass.
+- Middle entries in another key use that key's notes (a minor key's raised 6th and 7th included).
+
+**The weekly fugue**
+- Monday's exposition through Sunday's final entry: one section a day. Each section starts with your own last bar from the day before (once you've written it). ▶ All plays everything so far; ‹ › visit earlier weeks.
 
 *Style notes (orange) cost stars, not the solve. Tell me if a rule doesn't match your training and I'll change it.*`,
   };

@@ -25,6 +25,7 @@ const POLY = (() => {
     return mod(want - LS[l] + 6, 12) - 6;
   }
   const tonicPc = k => mod(LS[k.fin] + (k.tonal ? k.tacc : 0), 12);
+  const keyLabel = k => 'CDEFGAB'[k.fin] + (k.tacc === 1 ? '♯' : k.tacc === -1 ? '♭' : '') + (k.minor ? ' minor' : ' major');
   const degree = (k, n) => (letter(n) + 7 - k.fin) % 7;
   function transpose(k, n, dd) {
     const raised = Math.max(0, Math.min(1, n.a - keyAcc(k, letter(n))));
@@ -126,7 +127,9 @@ const POLY = (() => {
       return [i, evs[v][i].p];
     };
     const settled = (v, t) => { const i = covering(evs[v], t); return i === null ? true : (evs[v][i].kind === 'r' || !!evs[v][i].p) };
-    const bassAt = t => { for (let v = nv - 1; v >= 0; v--) if (sound(v, t)) return v; return null };
+    const isPed = (v, t) => { const w = p.voices[v].pedal; return !!w && w[0] <= t && t < w[1] };
+    // the lowest voice that counts as the bass (a pedal point doesn't)
+    const bassAt = t => { for (let v = nv - 1; v >= 0; v--) if (sound(v, t) && !isPed(v, t)) return v; return null };
     const crossingErr = !!cfg.satb || (cfg.inv !== null && cfg.inv !== undefined);
 
     // --- per voice: vocabulary and melody
@@ -216,10 +219,10 @@ const POLY = (() => {
     // is event i of voice v dissonant against what sounds with it?
     const dissOf = (v, i) => {
       const ev = evs[v], pn = ev[i].p, t = ev[i].start;
-      if (!pn) return false;
+      if (!pn || isPed(v, t)) return false;
       const bass = bassAt(t); if (bass === null) return false;
       for (let w = 0; w < nv; w++) {
-        if (w === v) continue;
+        if (w === v || isPed(w, t)) continue;
         const j = covering(evs[w], t); if (j === null) continue;
         const ew = evs[w][j];
         if (ew.kind === 'r' || !ew.p) continue;
@@ -275,6 +278,7 @@ const POLY = (() => {
       for (const t of times) {
         const x = sound(a, t), y = sound(b, t);
         if (!x || !y) { prev = null; continue }
+        if (isPed(a, t) || isPed(b, t)) { prev = null; continue }
         const [ia, na] = x, [ib, nb] = y;
         if (prev) {
           const [pa, pb] = prev, movedA = !same(pa, na), movedB = !same(pb, nb);
@@ -434,6 +438,31 @@ const POLY = (() => {
       if (known && !(up && down)) push('cadence', true, bass, bi, 'cadence: one voice steps up to the final while another steps down to it');
     }
 
+    // --- arrivals (fugue episodes and links): the tonic chord of the new key, from its dominant
+    for (const ar of (cfg.arrive || [])) {
+      const t = ar.t, k = { tonal: cfg.tonal, fin: ar.fin, tacc: ar.tacc, minor: ar.minor };
+      const ton = tonicPc(k), triad = [ton, (ton + (k.minor ? 3 : 4)) % 12, (ton + 7) % 12];
+      const here = []; for (let v = 0; v < nv; v++) if (sound(v, t)) here.push(v);
+      let allSet = true; for (let v = 0; v < nv; v++) if (!settled(v, t)) allSet = false;
+      if (!here.length || !allSet) continue;
+      const nm = keyLabel(k);
+      const b0 = bassAt(t), [bv, bi] = b0 !== null ? [b0, sound(b0, t)[0]] : [here[0], sound(here[0], t)[0]];
+      const pcs = here.map(v => pc(sound(v, t)[1]));
+      if (pcs.some(q => !triad.includes(q)) || !pcs.includes(ton)) { push('arrive', true, bv, bi, `arrive on the tonic chord of ${nm} here`); continue }
+      let known = true, ok = false;
+      for (const v of here) {
+        const ev = evs[v], i = covering(ev, t);
+        if (i === null || ev[i].start !== t || ev[i].kind !== 'a') continue;
+        const j = covering(ev, t - 1);
+        if (j === null || ev[j].kind === 'r') continue;
+        const a = ev[j].p, bn = ev[i].p;
+        if (!a || !bn) { known = false; continue }
+        if (pc(bn) === ton && pc(a) === (ton + 11) % 12 && bn.d === a.d + 1) ok = true;
+        if (v === bassAt(t) && pc(bn) === ton && pc(a) === (ton + 7) % 12) ok = true;
+      }
+      if (known && !ok) push('arrive', true, bv, bi, `reach ${nm} from its dominant: the leading tone rising to the tonic, or the bass falling 5 to 1`);
+    }
+
     // --- tonal answer
     if (cfg.answer) {
       const ans = cfg.answer, ev = evs[ans.v];
@@ -450,7 +479,7 @@ const POLY = (() => {
 
     // --- invertible
     if (cfg.inv !== null && cfg.inv !== undefined) {
-      const q = { cfg: { ...cfg, inv: null, answer: null, start: false, end: false }, voices: [p.voices[1], p.voices[0]] };
+      const q = { cfg: { ...cfg, inv: null, answer: null, start: false, end: false, arrive: [] }, voices: [p.voices[1], p.voices[0]] };
       const moved = notes[0].map(n => n ? transpose(hk, n, cfg.inv) : null);
       for (const is of check(q, [notes[1], moved], full)) {
         if (!INV_RULES.includes(is.rule)) continue;
@@ -478,17 +507,17 @@ const POLY = (() => {
     if (t < total) put(t, total - t, 'r');
     return [r, given];
   }
-  function strettoPuzzle(cfg, durs, notes, delay, dd) {
+  function strettoPuzzle(cfg, durs, notes, delay, dd, offset = 0) {
     const len = durs.reduce((a, b) => a + b, 0);
-    const bars = Math.floor((delay + len + BAR - 1) / BAR);
+    const bars = Math.floor((offset + delay + len + BAR - 1) / BAR);
     const hk = home(cfg);
     const moved = notes.map(n => transpose(hk, n, dd));
-    const [lr, lg] = place(durs, notes, 0, bars), [fr, fg] = place(durs, moved, delay, bars);
+    const [lr, lg] = place(durs, notes, offset, bars), [fr, fg] = place(durs, moved, offset + delay, bars);
     const mk = (nm, r, g) => ({ name: nm, rhythm: r, given: g, copies: [], lo: 0, hi: 70 });
     const lead = mk('Subject', lr, lg), foll = mk('Stretto entry', fr, fg);
     return { cfg: { ...cfg, start: false, end: false }, voices: dd > 0 ? [foll, lead] : [lead, foll] };
   }
   const errors = v => v.filter(i => i.err).length;
-  return { home, keyAt, keyAcc, tonicPc, degree, transpose, shift, attacks, assemble, editable, check, errors, place, strettoPuzzle, pc };
+  return { home, keyAt, keyAcc, keyLabel, tonicPc, degree, transpose, shift, attacks, assemble, editable, check, errors, place, strettoPuzzle, pc };
 })();
 if (typeof module !== 'undefined') module.exports = POLY;

@@ -179,6 +179,14 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .vchip[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
 .btn.mini{min-height:30px;padding:0 10px;margin-left:6px}
 #view-cpt [hidden]{display:none!important}
+.proj{padding:0 0 6px}.proj-top{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:13.5px;color:var(--ink2);white-space:nowrap}
+.proj-top b{color:var(--ink)}.proj-top .sp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.proj-top .btn{min-height:34px;padding:0 10px}
+.proj-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pday{border:1px solid var(--bg3);background:var(--bg1);border-radius:9px;padding:4px 1px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:38px;color:var(--ink);font:600 12px/1.15 inherit}
+.pday b{white-space:nowrap}.pday small{font-weight:500;font-size:10px;color:var(--ink2);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pday[aria-selected=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pday.done{background:var(--bg2)}.pday.done b::after{content:"✓";color:var(--green);font-size:10px;margin-left:2px}
+.pday:disabled{opacity:.45}
 .hunt-wrap{padding:4px 0 6px;overflow-x:auto}
 .hunt{border-collapse:separate;border-spacing:3px;font-size:12.5px}
 .hunt th{font-weight:600;color:var(--ink2);white-space:nowrap;text-align:right;padding-right:4px}.hunt tr:first-child th{text-align:center;padding:0}
@@ -290,6 +298,7 @@ body.touch .ptitle h1{font-size:16px}}
       <button class="btn" id="cp-levels">Levels</button><button class="btn" id="cp-rules">Rules</button></div>
     <div class="chips ladder" id="cp-chips"></div>
     <div class="cp-head"><div class="cp-info" id="cp-info"></div><div class="cp-tools" id="cp-tools"></div></div>
+    <div class="proj" id="cp-proj" hidden></div>
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>

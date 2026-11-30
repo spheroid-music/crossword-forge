@@ -22,8 +22,8 @@ for (const file of files) {
     if (c.puzzle) {
       let p = c.puzzle;
       if (c.stretto) {
-        const [cfg, durs, notes, delay, dd] = c.stretto;
-        p = POLY.strettoPuzzle(cfg, durs, notes, delay, dd);
+        const [cfg, durs, notes, delay, dd, off] = c.stretto;
+        p = POLY.strettoPuzzle(cfg, durs, notes, delay, dd, off || 0);
         const sig = q => JSON.stringify(q.voices.map(v => [v.rhythm, v.given.map(n => n ? [n.d, n.a] : null)]));
         if (sig(p) !== sig(c.puzzle)) {
           if (bad < 5) console.log(`case ${n}: stretto builder differs`);

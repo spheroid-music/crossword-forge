@@ -35,6 +35,8 @@ pub struct Cfg {
     pub answer: Option<Answer>, // tonal answer the user must write
     #[serde(default)]
     pub keys: Vec<Region>, // key changes (fugue: the answer sits in the dominant)
+    #[serde(default)]
+    pub arrive: Vec<Region>, // cadential arrivals: at time t, the tonic chord of this key, reached from its dominant
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
@@ -61,6 +63,10 @@ pub fn key_at(cfg: &Cfg, t: i32) -> Key {
         Some(r) => Key { tonal: cfg.tonal, fin: r.fin, tacc: r.tacc, minor: r.minor },
         None => home(cfg),
     }
+}
+pub fn key_label(k: &Key) -> String {
+    let acc = match k.tacc { 1 => "♯", -1 => "♭", _ => "" };
+    format!("{}{} {}", crate::music::LETTERS[k.fin], acc, if k.minor { "minor" } else { "major" })
 }
 /// The dominant key (same mode).
 pub fn dominant(k: Key) -> Key {
@@ -111,6 +117,15 @@ pub struct PVoice {
     /// perfects on successive downbeats. 5 = florid (the solver picks the rhythm).
     #[serde(default)]
     pub species: u8,
+    /// A pedal point over [from, to) eighths: the other voices may clash with it.
+    #[serde(default)]
+    pub pedal: Option<[i32; 2]>,
+    /// App only: the user chooses this voice's rhythm (fifth species, canon leaders).
+    #[serde(default)]
+    pub free: bool,
+    /// App only: leading bars of a free voice whose rhythm and notes are given.
+    #[serde(default)]
+    pub lock: usize,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -299,7 +314,9 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     };
     // voice is silent or known at t
     let settled = |v: usize, t: i32| covering(&evs[v], t).map(|i| evs[v][i].kind == Kind::Rest || evs[v][i].p.is_some()).unwrap_or(true);
-    let bass_at = |t: i32| -> Option<usize> { (0..nv).rev().find(|&v| sound(v, t).is_some()) };
+    let is_ped = |v: usize, t: i32| p.voices[v].pedal.map(|w| w[0] <= t && t < w[1]).unwrap_or(false);
+    // the lowest voice that counts as the bass (a pedal point doesn't)
+    let bass_at = |t: i32| -> Option<usize> { (0..nv).rev().find(|&v| sound(v, t).is_some() && !is_ped(v, t)) };
     let crossing_err = cfg.satb || cfg.inv.is_some();
 
     // --- per voice: vocabulary and melody
@@ -441,9 +458,12 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     let diss_of = |v: usize, i: usize| -> bool {
         let ev = &evs[v];
         let (Some(pn), t) = (ev[i].p, ev[i].start) else { return false };
+        if is_ped(v, t) {
+            return false;
+        }
         let Some(bass) = bass_at(t) else { return false };
         for w in 0..nv {
-            if w == v {
+            if w == v || is_ped(w, t) {
                 continue;
             }
             let Some(j) = covering(&evs[w], t) else { continue };
@@ -550,6 +570,10 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                     prev = None;
                     continue;
                 };
+                if is_ped(a, t) || is_ped(b, t) {
+                    prev = None;
+                    continue;
+                }
                 if let Some((pa, pb)) = prev {
                     let (moved_a, moved_b) = (pa != na, pb != nb);
                     if moved_a && moved_b {
@@ -766,6 +790,55 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
         }
     }
 
+    // --- arrivals (fugue episodes and links): the tonic chord of the new key, from its dominant
+    for ar in &cfg.arrive {
+        let t = ar.t;
+        let k = Key { tonal: cfg.tonal, fin: ar.fin, tacc: ar.tacc, minor: ar.minor };
+        let ton = tonic_pc(&k);
+        let triad = [ton, (ton + if k.minor { 3 } else { 4 }) % 12, (ton + 7) % 12];
+        let here: Vec<usize> = (0..nv).filter(|&v| sound(v, t).is_some()).collect();
+        if here.is_empty() || !(0..nv).all(|v| settled(v, t)) {
+            continue;
+        }
+        let name = key_label(&k);
+        let (bv, bi) = match bass_at(t) {
+            Some(b) => (b, sound(b, t).unwrap().0),
+            None => (here[0], sound(here[0], t).unwrap().0),
+        };
+        let pcs: Vec<i32> = here.iter().map(|&v| pc(sound(v, t).unwrap().1)).collect();
+        if pcs.iter().any(|q| !triad.contains(q)) || !pcs.contains(&ton) {
+            push(&mut out, "arrive", true, bv, bi, format!("arrive on the tonic chord of {name} here"));
+            continue;
+        }
+        // reached from the dominant: a voice steps up from the leading tone, or the bass falls 5 to 1
+        let mut known = true;
+        let mut ok = false;
+        for &v in &here {
+            let ev = &evs[v];
+            let Some(i) = covering(ev, t) else { continue };
+            if ev[i].start != t || ev[i].kind != Kind::Attack {
+                continue;
+            }
+            let Some(j) = covering(ev, t - 1) else { continue };
+            if ev[j].kind == Kind::Rest {
+                continue;
+            }
+            let (Some(a), Some(b)) = (ev[j].p, ev[i].p) else {
+                known = false;
+                continue;
+            };
+            if pc(b) == ton && pc(a) == (ton + 11) % 12 && b.d == a.d + 1 {
+                ok = true;
+            }
+            if Some(v) == bass_at(t) && pc(b) == ton && pc(a) == (ton + 7) % 12 {
+                ok = true;
+            }
+        }
+        if known && !ok {
+            push(&mut out, "arrive", true, bv, bi, format!("reach {name} from its dominant: the leading tone rising to the tonic, or the bass falling 5 to 1"));
+        }
+    }
+
     // --- tonal answer
     if let Some(ans) = &cfg.answer {
         let ev = &evs[ans.v];
@@ -789,6 +862,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
         q.cfg.answer = None;
         q.cfg.start = false;
         q.cfg.end = false;
+        q.cfg.arrive = vec![];
         q.voices.swap(0, 1);
         let moved: Vec<Option<Note>> = notes[0].iter().map(|n| n.map(|n| transpose(&hk, n, dd))).collect();
         let qn: Notes = vec![notes[1].clone(), moved];

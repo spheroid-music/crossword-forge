@@ -4,9 +4,10 @@
 //!   1-5   two voices, species 1-5 (cpt.rs)
 //!   6-8   invertible at the octave, tenth, twelfth (cpt.rs with `inv`)
 //!   9-18  Fux in three and four voices (each species in one voice)
-//!   14-17 canons
-//!   18-20 chorale: figured bass, sevenths + cadential 6/4, harmonization
-//!   21-24 fugue: tonal answer, invertible countersubject, stretto hunt, exposition
+//!   19-23 canons (octave, fifth, florid, inversion, augmentation)
+//!   24-26 chorale: figured bass, sevenths + cadential 6/4, harmonization
+//!   27-37 fugue: answer, countersubject, exposition, link, episodes (sequential, modulating,
+//!         invertible), middle entry, stretto hunt, pedal finale, the weekly fugue project
 
 use crate::cpt::{self, Kind, Rhythm, BAR};
 use crate::music::{mel, Note, LETTERS, LETTER_SEMIS};
@@ -14,15 +15,17 @@ use crate::poly::{self, Answer, Cfg, Chord, Copy, Notes, PVoice, Puzzle};
 use crate::rng::Rng;
 use serde_json::{json, Value};
 
-pub const IDS: [&str; 29] = [
-    "s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5", "can8", "can5", "canr", "cani", "fb",
-    "fb7", "harm", "ans", "cs", "str", "expo",
+pub const IDS: [&str; 37] = [
+    "s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5", "can8", "can5", "canr", "cani", "cana",
+    "fb", "fb7", "harm", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str", "pedal", "proj",
 ];
 
 use Kind::{Attack as A, Rest as R};
 
 pub fn make(id: &str, rng: &mut Rng) -> Value {
-    for _ in 0..400 {
+    // most weekly-fugue attempts die at once (no subject with a usable stretto): give it room
+    let tries = if id == "proj" { 6000 } else { 400 };
+    for _ in 0..tries {
         let v = match id {
             "s1" | "s2" | "s3" | "s4" | "s5" => Some(species(id[1..].parse().unwrap(), None, rng)),
             "inv8" => Some(species(1, Some(7), rng)),
@@ -42,6 +45,7 @@ pub fn make(id: &str, rng: &mut Rng) -> Value {
             "can5" => canon(1, rng),
             "canr" => canon(2, rng),
             "cani" => canon(3, rng),
+            "cana" => canon(4, rng),
             "fb" => chorale(0, rng),
             "fb7" => chorale(1, rng),
             "harm" => chorale(2, rng),
@@ -49,6 +53,13 @@ pub fn make(id: &str, rng: &mut Rng) -> Value {
             "cs" => countersubject(rng),
             "str" => stretto_level(rng),
             "expo" => exposition(rng),
+            "link" => link_level(rng),
+            "seq" => episode_level(0, rng),
+            "modep" => episode_level(1, rng),
+            "invep" => episode_level(2, rng),
+            "mid" => middle_level(rng),
+            "pedal" => pedal_level(rng),
+            "proj" => project(rng),
             _ => panic!("unknown level {id}"),
         };
         if let Some(mut v) = v {
@@ -56,7 +67,7 @@ pub fn make(id: &str, rng: &mut Rng) -> Value {
             return v;
         }
     }
-    panic!("level {id}: no puzzle after 400 attempts");
+    panic!("level {id}: no puzzle after {tries} attempts (set DEBUG_PROJ=1 for the weekly fugue's reasons)");
 }
 
 // ---------------------------------------------------------------- helpers
@@ -71,7 +82,7 @@ fn whole(n: usize) -> Rhythm {
 }
 fn voice(name: &str, rhythm: Rhythm, lo: i32, hi: i32) -> PVoice {
     let n = poly::attacks(&rhythm);
-    PVoice { name: name.into(), rhythm, given: vec![None; n], copies: vec![], lo, hi, species: 0 }
+    PVoice { name: name.into(), rhythm, given: vec![None; n], copies: vec![], lo, hi, species: 0, pedal: None, free: false, lock: 0 }
 }
 fn clef_for(lo: i32, hi: i32) -> &'static str {
     if lo + hi >= 2 * 28 { "treble" } else { "bass" }
@@ -199,45 +210,119 @@ fn florid_rhythm(len: usize, rng: &mut Rng) -> Rhythm {
 }
 
 // ---------------------------------------------------------------- canons
-fn florid_bar(rng: &mut Rng) -> Vec<(i32, Kind)> {
-    [vec![(4, A), (4, A)], vec![(4, A), (2, A), (2, A)], vec![(2, A), (2, A), (4, A)], vec![(2, A), (2, A), (2, A), (2, A)], vec![(4, A), (2, A), (2, A)]][rng.below(5)].clone()
+const T: Kind = Kind::Tie;
+const PLAIN: [&[(i32, Kind)]; 6] = [&[(4, A), (4, A)], &[(4, A), (2, A), (2, A)], &[(2, A), (2, A), (4, A)], &[(6, A), (2, A)], &[(2, A), (4, A), (2, A)], &[(8, A)]];
+const FLORID: [&[(i32, Kind)]; 8] = [
+    &[(4, A), (2, A), (2, A)],
+    &[(2, A), (2, A), (4, A)],
+    &[(3, A), (1, A), (4, A)],
+    &[(2, A), (1, A), (1, A), (4, A)],
+    &[(4, A), (2, A), (1, A), (1, A)],
+    &[(2, A), (2, A), (2, A), (2, A)],
+    &[(6, A), (2, A)],
+    &[(4, A), (3, A), (1, A)],
+];
+const TIES: [&[(i32, Kind)]; 2] = [&[(4, T), (4, A)], &[(4, T), (2, A), (2, A)]];
+/// A leader bar: no tie unless the previous bar ends on a half note; bar 0 moves.
+fn canon_bar(set: &[&[(i32, Kind)]], prev: Option<&Vec<(i32, Kind)>>, tie_p: usize, rng: &mut Rng) -> Vec<(i32, Kind)> {
+    let after_half = prev.map(|b| *b.last().unwrap() == (4, A)).unwrap_or(false);
+    if after_half && rng.below(100) < tie_p {
+        return TIES[rng.below(TIES.len())].to_vec();
+    }
+    loop {
+        let b = set[rng.below(set.len())].to_vec();
+        if prev.is_none() && b.len() == 1 {
+            continue;
+        }
+        return b;
+    }
 }
+/// The same line in note values `f` times as long (re-barred, tied across barlines).
+pub fn scale_rhythm(bars: &[Vec<(i32, Kind)>], f: i32) -> Rhythm {
+    let mut out: Rhythm = vec![vec![]; bars.len() * f as usize];
+    let mut t = 0;
+    for bar in bars {
+        for &(d, k) in bar {
+            let (mut tt, mut dd, mut kk) = (t * f, d * f, k);
+            while dd > 0 {
+                let b = (tt / BAR) as usize;
+                let x = dd.min(BAR - tt % BAR);
+                out[b].push((x, kk));
+                tt += x;
+                dd -= x;
+                if kk == A {
+                    kk = T;
+                }
+            }
+            t += d;
+        }
+    }
+    out
+}
+/// kind 0: at the octave; 1: at the fifth; 2: florid; 3: by inversion; 4: by augmentation
 fn canon(kind: u8, rng: &mut Rng) -> Option<Value> {
     let mut cfg = random_key(rng, 35);
     cfg.end = true;
     let fin = cfg.fin as i32;
     let td = if fin >= 4 { 28 + fin } else { 35 + fin }; // leader's tonic, G4..F5
-    let n = 8 + rng.below(3);
-    let mut lr: Rhythm = (0..n - 1).map(|_| if kind == 2 { florid_bar(rng) } else { vec![(4, A), (4, A)] }).collect();
-    lr.push(vec![(8, A)]);
-    if kind == 2 && lr[n - 2].len() > 3 {
-        lr[n - 2] = vec![(4, A), (4, A)];
+    let aug = kind == 4;
+    let (n, m) = if aug { (8, 3) } else { let n = 8 + rng.below(3); (n, n - 3) };
+    let mut lr: Rhythm = vec![];
+    for b in 0..n - 2 {
+        let set: &[&[(i32, Kind)]] = if kind == 2 || (aug && b >= m) { &FLORID } else { &PLAIN };
+        let tie_p = if kind == 2 || aug { 35 } else { 20 };
+        let bar = canon_bar(set, lr.last(), if aug && b < m { 0 } else { tie_p }, rng);
+        lr.push(bar);
     }
+    // a tie must not run into the cadence bars
+    lr.push(vec![(4, A), (4, A)]);
+    lr.push(vec![(8, A)]);
     let mut fr: Rhythm = vec![vec![(8, R)]];
-    fr.extend(lr[..n - 3].iter().cloned());
-    fr.push(vec![(4, A), (4, A)]);
-    fr.push(vec![(8, A)]);
-    let count: usize = lr[..n - 3].iter().flatten().filter(|x| x.1 == A).count();
+    let coda: Rhythm = if aug { vec![vec![(8, A)]] } else { vec![vec![(4, A), (4, A)], vec![(8, A)]] };
+    if aug {
+        fr.extend(scale_rhythm(&lr[..m], 2));
+    } else {
+        fr.extend(lr[..m].iter().cloned());
+    }
+    fr.extend(coda.iter().cloned());
+    let count: usize = lr[..m].iter().flatten().filter(|x| x.1 == A).count();
     let (dd, mirror, flo, fhi, what) = match kind {
         0 | 2 => (-7, None, td - 10, td, "at the octave below"),
         1 => (-4, None, td - 7, td + 3, "at the fifth below"),
-        _ => (0, Some(2 * td - 7), td - 14, td - 4, "by inversion (mirrored), an octave below"),
+        3 => (0, Some(2 * td - 7), td - 14, td - 4, "by inversion (mirrored), an octave below"),
+        _ => (-7, None, td - 11, td - 1, "an octave below in doubled note values"),
     };
-    let mut leader = voice("Leader", lr, td - 3, td + 7);
+    let mut leader = voice("Leader", lr.clone(), td - 3, td + 7);
     leader.given[0] = Some(tnote(&cfg, td));
+    leader.free = true;
+    leader.lock = 1;
     let mut follower = voice("Follower", fr, flo, fhi);
     follower.copies.push(Copy { src: 0, from: 0, count, to: 0, dd, mirror, semis: None });
-    let p = Puzzle { cfg, voices: vec![leader, follower] };
+    let mut p = Puzzle { cfg, voices: vec![leader, follower] };
     let sol = poly::solve_best(&p, rng, 4, 80_000)?;
+    // the leader's first bar comes with the puzzle
+    let k0 = lr[0].iter().filter(|e| e.1 == A).count();
+    for i in 0..k0 {
+        if p.voices[0].given[i].is_none() {
+            p.voices[0].given[i] = sol[0][i];
+        }
+    }
     let title = match kind {
         0 => "Canon at the octave",
         1 => "Canon at the fifth",
         2 => "Canon in florid rhythm",
-        _ => "Canon by inversion",
+        3 => "Canon by inversion",
+        _ => "Canon by augmentation",
     };
-    let sub = format!("{} · the follower enters a bar later, {what}; the last two bars are a free coda", key_name(&p.cfg));
+    let sub = if aug {
+        format!("{} · the follower plays the leader's first {m} bars {what}; the leader carries on freely. Choose the leader's rhythm as you go", key_name(&p.cfg))
+    } else {
+        format!("{} · the follower enters a bar later, {what}; the last two bars are a free coda. Choose the leader's rhythm as you go", key_name(&p.cfg))
+    };
     let staves = staves_each(&p);
-    finish(p, sol, staves, title, sub)
+    let mut v = finish(p, sol, staves, title, sub)?;
+    v["canon"] = json!({"lead": 0, "foll": 1, "delay": 1, "m": m, "aug": if aug { 2 } else { 1 }, "coda": coda.len()});
+    Some(v)
 }
 
 // ---------------------------------------------------------------- 18-20: chorale
@@ -419,85 +504,225 @@ fn chorale(kind: u8, rng: &mut Rng) -> Option<Value> {
     finish(q, model, grand(), "Harmonize a chorale melody", sub)
 }
 
-// ---------------------------------------------------------------- 21-24: fugue
-struct Subject {
-    cfg: Cfg,
-    td: i32,           // tonic (diatonic number) of the alto register
-    durs: Vec<i32>,    // eighths
-    notes: Vec<Note>,
+// ---------------------------------------------------------------- fugue subjects
+pub struct Subject {
+    pub cfg: Cfg,
+    pub td: i32,         // tonic (diatonic number) of the alto register
+    pub offset: i32,     // rest before the first note (eighths): upbeat subjects
+    pub durs: Vec<i32>,  // eighths
+    pub notes: Vec<Note>,
+    pub src: Option<String>, // "Bach, WTC I, Fugue no. 2 in C minor, BWV 847 (in doubled values)"
 }
-fn subject(rng: &mut Rng) -> Option<Subject> {
-    let cfg = Cfg { start: false, end: false, ..random_key(rng, 40) };
-    let fin = cfg.fin as i32;
-    let td = 28 + fin - if fin >= 4 { 7 } else { 0 }; // alto tonic: G3..F4
-    let b1: Vec<i32> = [vec![4, 2, 2], vec![2, 2, 2, 2], vec![2, 1, 1, 2, 2], vec![2, 2, 4], vec![4, 1, 1, 2]][rng.below(5)].clone();
-    let b2: Vec<i32> = [vec![2, 2, 4], vec![1, 1, 2, 4], vec![2, 1, 1, 4], vec![2, 2, 2, 2]][rng.below(4)].clone();
-    let durs: Vec<i32> = b1.iter().chain(b2.iter()).copied().collect();
-    let n = durs.len();
-    let start_deg: i32 = if rng.below(100) < 60 { 4 } else { 0 };
-    let low5 = td >= 29 && rng.below(2) == 0;
-    let mut ds: Vec<i32> = vec![if start_deg == 4 { if low5 { td - 3 } else { td + 4 } } else { td }];
-    for i in 1..n {
-        let prev = ds[i - 1];
-        let remaining = n - i;
-        let step = if i == 1 && rng.below(100) < 55 {
-            // head: leap between 5 and 1
-            let to = if start_deg == 4 { if low5 { td } else { [td, td + 7][rng.below(2)] } } else if td >= 29 { [td + 4, td - 3][rng.below(2)] } else { td + 4 };
-            to - prev
-        } else if remaining == 1 {
-            // end on 1 or 3 by step
-            let targets = [td, td + 2, td + 7];
-            match targets.iter().find(|&&t| (t - prev).abs() == 1) {
-                Some(&t) => t - prev,
-                None => return None,
+impl Subject {
+    pub fn len(&self) -> i32 {
+        self.durs.iter().sum()
+    }
+    /// Bars the subject spans from the start of its first bar.
+    pub fn bars(&self) -> usize {
+        ((self.offset + self.len() + BAR - 1) / BAR) as usize
+    }
+    /// Placed `at` bars into a part of `bars` bars: (rhythm, given).
+    pub fn placed(&self, at: usize, bars: usize) -> (Rhythm, Vec<Option<Note>>) {
+        place(&self.durs, &self.notes, at as i32 * BAR + self.offset, bars)
+    }
+    fn label(&self) -> String {
+        match &self.src {
+            Some(s) => format!(" · subject: {s}"),
+            None => String::new(),
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct RealSubject {
+    src: String,
+    fin: usize,
+    tacc: i32,
+    minor: bool,
+    offset: i32,
+    durs: Vec<i32>,
+    notes: Vec<Note>,
+    doubled: bool,
+}
+fn real_subjects() -> &'static Vec<RealSubject> {
+    static R: std::sync::OnceLock<Vec<RealSubject>> = std::sync::OnceLock::new();
+    R.get_or_init(|| serde_json::from_str(include_str!("../data/subjects.json")).expect("subjects.json"))
+}
+/// Sharps (+) or flats (-) in a key signature.
+fn key_sig(fin: usize, tacc: i32, minor: bool) -> i32 {
+    // C major = 0; each fifth up adds a sharp; letters by fifths from F
+    let fifths = [0, 2, 4, -1, 1, 3, 5][fin] + 7 * tacc;
+    fifths - if minor { 3 } else { 0 }
+}
+fn alto_tonic(fin: usize) -> i32 {
+    28 + fin as i32 - if fin >= 4 { 7 } else { 0 }
+}
+/// Melodic check of one line (no style notes allowed when `strict`).
+fn line_ok(cfg: &Cfg, durs: &[i32], notes: &[Note], offset: i32, td: i32, strict: bool) -> bool {
+    let bars = ((offset + durs.iter().sum::<i32>() + BAR - 1) / BAR) as usize;
+    let (r, g) = place(durs, notes, offset, bars);
+    let mut pv = voice("Subject", r, td - 9, td + 12);
+    pv.given = g;
+    let p = Puzzle { cfg: Cfg { start: false, end: false, ..cfg.clone() }, voices: vec![pv] };
+    let is = poly::check(&p, &poly::assemble(&p, &vec![vec![]]), true);
+    if strict { is.is_empty() } else { poly::errors(&is) == 0 }
+}
+/// One of Bach's Well-Tempered Clavier subjects (duple meter), at most `max_bars` long,
+/// moved to a key with at most four accidentals and to the alto register.
+pub fn real_subject(rng: &mut Rng, max_bars: usize) -> Option<Subject> {
+    let all = real_subjects();
+    let fit: Vec<&RealSubject> = all.iter().filter(|r| r.notes.len() >= 5 && ((r.offset + r.durs.iter().sum::<i32>() + BAR - 1) / BAR) as usize <= max_bars).collect();
+    if fit.is_empty() {
+        return None;
+    }
+    let r = fit[rng.below(fit.len())];
+    // transpose by a semitone if the original key is too dense to read comfortably
+    let (mut dd, mut semis) = (0, 0);
+    let (mut fin, mut tacc) = (r.fin, r.tacc);
+    if key_sig(fin, tacc, r.minor).abs() > 4 {
+        let mut best: Option<(i32, i32, i32, usize, i32)> = None;
+        for (ddc, sc) in [(0, -1), (0, 1), (1, 1), (-1, -1), (1, 0), (-1, 0)] {
+            let t = poly::shift(Note::new(r.fin as i32, r.tacc), ddc, sc);
+            if t.a.abs() > 1 {
+                continue;
             }
-        } else {
-            [1, -1, 1, -1, -1, 2, -2, 3, -2, 1][rng.below(10)]
-        };
-        ds.push(prev + step);
+            let ks = key_sig(t.letter(), t.a, r.minor).abs();
+            if best.map(|b| ks < b.0).unwrap_or(true) {
+                best = Some((ks, ddc, sc, t.letter(), t.a));
+            }
+        }
+        let b = best?;
+        if b.0 > 4 {
+            return None;
+        }
+        (dd, semis, fin, tacc) = (b.1, b.2, b.3, b.4);
     }
-    let notes: Vec<Note> = ds.iter().map(|&d| tnote(&cfg, d)).collect();
-    let span = ds.iter().max().unwrap() - ds.iter().min().unwrap();
-    if !(4..=8).contains(&span) || *ds.iter().min().unwrap() < td - 4 {
+    let cfg = Cfg { tonal: true, fin, tacc, minor: r.minor, ..Default::default() };
+    let td = alto_tonic(fin);
+    let mut notes: Vec<Note> = r.notes.iter().map(|&n| poly::shift(n, dd, semis)).collect();
+    // into the alto register: average pitch a third above the tonic
+    let mean = notes.iter().map(|n| n.d).sum::<i32>() as f64 / notes.len() as f64;
+    let k = ((td as f64 + 2.0 - mean) / 7.0).round() as i32;
+    notes = notes.iter().map(|&n| poly::shift(n, 7 * k, 12 * k)).collect();
+    if !line_ok(&cfg, &r.durs, &notes, r.offset, td, false) {
         return None;
     }
-    let mx = notes.iter().map(|n| n.midi()).max().unwrap();
-    if notes.iter().filter(|n| n.midi() == mx).count() > 1 {
+    let moved = if semis != 0 || dd != 0 { format!(", here in {}", key_name(&cfg)) } else { String::new() };
+    let src = format!("{}{}{}", r.src, if r.doubled { ", in doubled note values" } else { "" }, moved);
+    Some(Subject { cfg, td, offset: r.offset, durs: r.durs.clone(), notes, src: Some(src) })
+}
+
+/// A textbook subject: a head motive that outlines the tonic, a sequenced continuation
+/// (Fortspinnung) in shorter values, and a cadence on 1 (or 3) reached by step.
+pub fn subject(rng: &mut Rng) -> Option<Subject> {
+    let cfg = Cfg { start: false, end: false, ..random_key(rng, 40) };
+    let td = alto_tonic(cfg.fin);
+    let offset = [0, 0, 0, 2, 2, 1][rng.below(6)];
+    // heads: (scale step from the tonic, eighths)
+    const HEADS: [&[(i32, i32)]; 10] = [
+        &[(0, 4), (4, 4)],
+        &[(0, 2), (4, 2), (3, 2), (2, 2)],
+        &[(4, 2), (0, 2)],
+        &[(0, 2), (2, 2), (4, 4)],
+        &[(0, 3), (1, 1), (2, 2), (0, 2)],
+        &[(4, 4), (5, 2), (4, 2)],
+        &[(0, 2), (-1, 1), (0, 1), (4, 2)],
+        &[(0, 4), (1, 2), (2, 2)],
+        &[(4, 2), (3, 1), (2, 1), (1, 2)],
+        &[(-3, 2), (0, 2), (1, 2), (2, 2)],
+    ];
+    // continuation cells: (step from the cell's first note, eighths); sequenced by a step
+    const CELLS: [&[(i32, i32)]; 8] = [
+        &[(0, 1), (-1, 1), (-2, 2)],
+        &[(0, 1), (1, 1), (0, 1), (-1, 1)],
+        &[(0, 2), (-2, 1), (-1, 1)],
+        &[(0, 1), (2, 1), (1, 1), (0, 1)],
+        &[(0, 1), (-1, 1), (1, 1), (0, 1)],
+        &[(0, 2), (-1, 2)],
+        &[(0, 2), (3, 1), (2, 1)],
+        &[(0, 1), (1, 1), (2, 2)],
+    ];
+    let head = HEADS[rng.below(HEADS.len())];
+    let cell = CELLS[rng.below(CELLS.len())];
+    let seq = if rng.below(100) < 75 { -1 } else { 1 };
+    let reps = 2 + rng.below(2);
+    let mut steps: Vec<(i32, i32)> = head.to_vec();
+    let last = head.last().unwrap().0;
+    let start = last + [1, -1, 2, -2][rng.below(4)];
+    for r in 0..reps as i32 {
+        for &(o, d) in cell {
+            steps.push((start + o + r * seq, d));
+        }
+    }
+    // cadence: from wherever the sequence left off, step to 1 (or 3) and hold
+    let now = steps.last().unwrap().0;
+    let goal = if rng.below(100) < 80 { 0 } else { 2 };
+    let goal = [goal - 7, goal, goal + 7].into_iter().min_by_key(|g| (g - now).abs()).unwrap();
+    let mut x = now;
+    let mut tail = vec![];
+    while (goal - x).abs() > 1 {
+        x += (goal - x).signum();
+        tail.push(x);
+        if tail.len() > 3 {
+            return None;
+        }
+    }
+    let approach = if x == goal { goal + if rng.below(2) == 0 { 1 } else { -1 } } else { x };
+    if Some(&approach) != tail.last() {
+        tail.push(approach);
+    }
+    for &dgr in &tail {
+        steps.push((dgr, 2));
+    }
+    steps.push((goal, 4));
+    // durations: notes of a quarter or longer start on a beat; the last note lands on a beat
+    let mut t = offset;
+    for &(_, d) in &steps {
+        if d >= 2 && t % 2 != 0 {
+            return None;
+        }
+        t += d;
+    }
+    let total = t;
+    if !(12..=3 * BAR).contains(&total) || (total - 4) % 4 != 0 {
         return None;
     }
-    if notes.windows(2).filter(|w| mel(w[0], w[1]).is_leap()).count() < 2 {
+    let ds: Vec<i32> = steps.iter().map(|&(g, _)| td + g).collect();
+    let durs: Vec<i32> = steps.iter().map(|&(_, d)| d).collect();
+    // shape: a fifth to a ninth, one high point, not at the very end
+    let (lo, hi) = (*ds.iter().min().unwrap(), *ds.iter().max().unwrap());
+    if !(4..=8).contains(&(hi - lo)) || lo < td - 4 || ds.iter().filter(|&&d| d == hi).count() > 1 || *ds.last().unwrap() == hi {
         return None;
     }
-    // minor: the subject uses the raised leading tone when it steps up to the tonic
-    let mut notes = notes;
+    let mut notes: Vec<Note> = ds.iter().map(|&d| tnote(&cfg, d)).collect();
+    // minor: raise 7 when it steps up to the tonic, and 6 when it rises to a raised 7
     if cfg.minor {
-        for i in 0..n - 1 {
-            if poly::degree(&poly::home(&cfg), notes[i]) == 6 && notes[i + 1].d == notes[i].d + 1 {
+        let hk = poly::home(&cfg);
+        for i in (0..notes.len() - 1).rev() {
+            let (a, b) = (notes[i], notes[i + 1]);
+            if poly::degree(&hk, a) == 6 && b.d == a.d + 1 {
+                notes[i].a += 1;
+            } else if poly::degree(&hk, a) == 5 && b.d == a.d + 1 && poly::degree(&hk, b) == 6 && b.a == poly::key_acc(&hk, b.letter()) + 1 {
                 notes[i].a += 1;
             }
         }
     }
-    // melodic rules via the checker (one voice), no style notes allowed
-    let mut pv = voice("Subject", to_bars(&durs), td - 7, td + 10);
-    pv.given = notes.iter().map(|&n| Some(n)).collect();
-    let p = Puzzle { cfg: cfg.clone(), voices: vec![pv] };
-    if !poly::check(&p, &poly::assemble(&p, &vec![vec![]]), true).is_empty() {
+    if notes.windows(2).filter(|w| mel(w[0], w[1]).is_leap()).count() < 1 {
         return None;
     }
-    Some(Subject { cfg, td, durs, notes })
-}
-/// Bar-aligned rhythm of attacks (durations never cross a barline here).
-fn to_bars(durs: &[i32]) -> Rhythm {
-    let mut r: Rhythm = vec![];
-    let mut t = 0;
-    for &d in durs {
-        if t % BAR == 0 {
-            r.push(vec![]);
-        }
-        r.last_mut().unwrap().push((d, A));
-        t += d;
+    if !line_ok(&cfg, &durs, &notes, offset, td, true) {
+        return None;
     }
-    r
+    Some(Subject { cfg, td, offset, durs, notes, src: None })
+}
+/// Real (Bach) about half the time when one fits, otherwise generated.
+pub fn any_subject(rng: &mut Rng, max_bars: usize) -> Option<Subject> {
+    if rng.below(100) < 55 {
+        if let Some(s) = real_subject(rng, max_bars) {
+            return Some(s);
+        }
+    }
+    subject(rng)
 }
 /// The tonal answer: in the head (opening notes on 1 and 5) 5 -> 1 and 1 -> 5, then real (up a fifth).
 /// The answer is an exact transposition into the dominant key.
@@ -553,49 +778,6 @@ fn complement(sub: &Rhythm, rest_first: bool, rng: &mut Rng) -> Rhythm {
     }
     out
 }
-fn answer_level(rng: &mut Rng) -> Option<Value> {
-    let s = subject(rng)?;
-    let (ans, tonal) = tonal_answer(&s);
-    let l = 2;
-    let sr = to_bars(&s.durs);
-    let mut srr = bars_of(vec![(8, R)], l);
-    srr.extend(sr.iter().cloned());
-    let mut ar = sr.clone();
-    ar.extend(bars_of(vec![(8, R)], l));
-    let mut cfg = s.cfg.clone();
-    cfg.answer = Some(Answer { v: 0, from: 0, notes: ans.clone(), tonal: tonal.clone() });
-    cfg.keys = vec![dom_region(&cfg, l as i32 * BAR)];
-    let mut sop = voice("Soprano (answer)", srr, s.td + 1, s.td + 14);
-    let mut alto = voice("Alto (subject)", ar, s.td - 4, s.td + 9);
-    alto.given = s.notes.iter().map(|&n| Some(n)).collect();
-    sop.lo = sop.lo.min(ans.iter().map(|n| n.d).min().unwrap());
-    sop.hi = sop.hi.max(ans.iter().map(|n| n.d).max().unwrap());
-    let p = Puzzle { cfg, voices: vec![sop, alto] };
-    let model: Notes = vec![ans.iter().map(|&n| Some(n)).collect(), vec![None; s.notes.len()]];
-    let kind = if tonal.iter().any(|&x| x) { "tonal" } else { "real" };
-    let _ = kind;
-    let sub = format!("{} · write the answer in the dominant (real or tonal? that's the puzzle)", key_name(&p.cfg));
-    let staves = staves_each(&p);
-    let mut v = finish(p, model, staves, "Fugue · the answer", sub)?;
-    v["answerKind"] = json!(kind);
-    Some(v)
-}
-fn countersubject(rng: &mut Rng) -> Option<Value> {
-    let s = subject(rng)?;
-    let sr = to_bars(&s.durs);
-    let cr = complement(&sr, rng.below(2) == 0, rng);
-    let mut cfg = s.cfg.clone();
-    cfg.inv = Some(-7);
-    let cs = voice("Soprano (countersubject)", cr, s.td + 2, s.td + 12);
-    let mut alto = voice("Alto (subject)", sr, s.td - 4, s.td + 9);
-    alto.given = s.notes.iter().map(|&n| Some(n)).collect();
-    let p = Puzzle { cfg, voices: vec![cs, alto] };
-    let sol = poly::solve_best(&p, rng, 4, 60_000)?;
-    let sub = format!("{} · it must also work an octave lower, under the subject", key_name(&p.cfg));
-    let staves = staves_each(&p);
-    finish(p, sol, staves, "Fugue · invertible countersubject", sub)
-}
-
 /// Place a line starting at `offset` (eighths) in `bars` bars, splitting notes at barlines with ties.
 pub fn place(durs: &[i32], notes: &[Note], offset: i32, bars: usize) -> (Rhythm, Vec<Option<Note>>) {
     let total = bars as i32 * BAR;
@@ -630,13 +812,13 @@ pub fn place(durs: &[i32], notes: &[Note], offset: i32, bars: usize) -> (Rhythm,
     }
     (r, given)
 }
-pub fn stretto_puzzle(cfg: &Cfg, durs: &[i32], notes: &[Note], delay: i32, dd: i32) -> Puzzle {
+pub fn stretto_puzzle(cfg: &Cfg, durs: &[i32], notes: &[Note], delay: i32, dd: i32, offset: i32) -> Puzzle {
     let len: i32 = durs.iter().sum();
-    let bars = ((delay + len + BAR - 1) / BAR) as usize;
+    let bars = ((offset + delay + len + BAR - 1) / BAR) as usize;
     let moved: Vec<Note> = notes.iter().map(|&n| poly::transpose(&poly::home(cfg), n, dd)).collect();
-    let (lr, lg) = place(durs, notes, 0, bars);
-    let (fr, fg) = place(durs, &moved, delay, bars);
-    let mk = |name: &str, r: Rhythm, g: Vec<Option<Note>>| PVoice { name: name.into(), rhythm: r, given: g, copies: vec![], lo: 0, hi: 70, species: 0 };
+    let (lr, lg) = place(durs, notes, offset, bars);
+    let (fr, fg) = place(durs, &moved, offset + delay, bars);
+    let mk = |name: &str, r: Rhythm, g: Vec<Option<Note>>| PVoice { name: name.into(), rhythm: r, given: g, copies: vec![], lo: 0, hi: 70, species: 0, pedal: None, free: false, lock: 0 };
     let lead = mk("Subject", lr, lg);
     let foll = mk("Stretto entry", fr, fg);
     let mut c = cfg.clone();
@@ -645,57 +827,239 @@ pub fn stretto_puzzle(cfg: &Cfg, durs: &[i32], notes: &[Note], delay: i32, dd: i
     Puzzle { cfg: c, voices: if dd > 0 { vec![foll, lead] } else { vec![lead, foll] } }
 }
 pub const STRETTO_DD: [i32; 6] = [7, 4, 3, -3, -4, -7];
-fn stretto_level(rng: &mut Rng) -> Option<Value> {
-    let s = subject(rng)?;
-    let len: i32 = s.durs.iter().sum();
-    let delays: Vec<i32> = (1..len / 2).map(|k| 2 * k).collect();
-    let mut ok: Vec<Vec<bool>> = vec![];
-    for &dd in &STRETTO_DD {
-        ok.push(delays.iter().map(|&dl| {
-            let p = stretto_puzzle(&s.cfg, &s.durs, &s.notes, dl, dd);
-            poly::errors(&poly::check(&p, &poly::assemble(&p, &vec![vec![], vec![]]), true)) == 0
-        }).collect());
+
+// ---------------------------------------------------------------- fugue helpers
+fn cat(parts: Vec<Rhythm>) -> Rhythm {
+    parts.into_iter().flatten().collect()
+}
+fn rests(n: usize) -> Rhythm {
+    bars_of(vec![(8, R)], n)
+}
+fn region(k: poly::Key, t: i32) -> poly::Region {
+    poly::Region { t, fin: k.fin, tacc: k.tacc, minor: k.minor }
+}
+fn key_of(letter: usize, pc: i32, minor: bool) -> poly::Key {
+    poly::Key { tonal: true, fin: letter, tacc: (pc - LETTER_SEMIS[letter] + 6).rem_euclid(12) - 6, minor }
+}
+/// Relative key (major: vi; minor: III).
+fn relative(k: poly::Key) -> poly::Key {
+    let pc = poly::tonic_pc(&k);
+    if k.minor { key_of((k.fin + 2) % 7, pc + 3, false) } else { key_of((k.fin + 5) % 7, pc + 9, true) }
+}
+fn subdominant(k: poly::Key) -> poly::Key {
+    key_of((k.fin + 3) % 7, poly::tonic_pc(&k) + 5, k.minor)
+}
+fn knote(k: &poly::Key, d: i32) -> Note {
+    Note::new(d, poly::key_acc(k, d.rem_euclid(7) as usize))
+}
+/// Minor: raise 7 when it steps up to the tonic, and 6 when it rises to a raised 7.
+fn minor_fix(k: &poly::Key, notes: &mut [Note]) {
+    if !k.minor {
+        return;
     }
+    for i in (0..notes.len().saturating_sub(1)).rev() {
+        let (a, b) = (notes[i], notes[i + 1]);
+        if poly::degree(k, a) == 6 && b.d == a.d + 1 && a.a == poly::key_acc(k, a.letter()) {
+            notes[i].a += 1;
+        } else if poly::degree(k, a) == 5 && b.d == a.d + 1 && poly::degree(k, b) == 6 && b.a == poly::key_acc(k, b.letter()) + 1 && a.a == poly::key_acc(k, a.letter()) {
+            notes[i].a += 1;
+        }
+    }
+}
+/// The subject in key `k` with its tonic at `td`: an exact transposition in the same mode,
+/// otherwise moved by scale degree (generated subjects only: they are diatonic).
+fn subject_in(s: &Subject, k: poly::Key, td: i32) -> Option<Vec<Note>> {
+    let hk = poly::home(&s.cfg);
+    if k.minor == hk.minor {
+        let dd = td - s.td;
+        let semis0 = poly::tonic_pc(&k) - poly::tonic_pc(&hk);
+        // semitones that match the diatonic distance (each step about 12/7 semitones)
+        let want = (dd as f64 * 12.0 / 7.0).round() as i32;
+        let semis = (0..5).map(|o| semis0 + 12 * (o - 2)).min_by_key(|x| (x - want).abs()).unwrap();
+        return Some(s.notes.iter().map(|&n| poly::shift(n, dd, semis)).collect());
+    }
+    if s.src.is_some() {
+        return None;
+    }
+    let mut out: Vec<Note> = s.notes.iter().map(|n| knote(&k, td + (n.d - s.td))).collect();
+    minor_fix(&k, &mut out);
+    Some(out)
+}
+/// Turn the rests that follow a placed entry into one free note per remaining bar part.
+fn free_tail(mut r: Rhythm, after: i32) -> Rhythm {
+    let mut t = 0;
+    for bar in r.iter_mut() {
+        for e in bar.iter_mut() {
+            if e.1 == R && t >= after {
+                e.1 = A;
+            }
+            t += e.0;
+        }
+    }
+    r
+}
+/// A fragment of the subject that fits in one bar: the head (from its first note) or the tail.
+fn fragment(s: &Subject, head: bool) -> (Vec<i32>, Vec<Note>) {
+    let (mut durs, mut notes) = (vec![], vec![]);
+    if head {
+        let mut t = 0;
+        for (i, &d) in s.durs.iter().enumerate() {
+            if t + d > BAR || (i >= 2 && t + d > 6) {
+                break;
+            }
+            durs.push(d);
+            notes.push(s.notes[i]);
+            t += d;
+        }
+    } else {
+        let mut t = 0;
+        for (i, &d) in s.durs.iter().enumerate().rev() {
+            if t + d > 6 {
+                break;
+            }
+            durs.insert(0, d);
+            notes.insert(0, s.notes[i]);
+            t += d;
+        }
+    }
+    (durs, notes)
+}
+/// One bar: the fragment, then free notes to fill the bar.
+fn frag_bar(durs: &[i32]) -> Vec<(i32, Kind)> {
+    let mut bar: Vec<(i32, Kind)> = durs.iter().map(|&d| (d, A)).collect();
+    let mut t: i32 = durs.iter().sum();
+    while t < BAR {
+        let sz = [4, 2, 1].into_iter().find(|&z| t % z == 0 && t + z <= BAR).unwrap();
+        bar.push((sz, A));
+        t += sz;
+    }
+    bar
+}
+/// A countermelody bar: moves where `other` holds, holds where it moves.
+fn against(other: &[(i32, Kind)], rng: &mut Rng) -> Vec<(i32, Kind)> {
+    let busy = other.len() >= 4;
+    if busy {
+        [vec![(4, A), (4, A)], vec![(8, A)]][rng.below(2)].clone()
+    } else {
+        [vec![(2, A), (2, A), (4, A)], vec![(4, A), (2, A), (2, A)], vec![(2, A), (2, A), (2, A), (2, A)]][rng.below(3)].clone()
+    }
+}
+/// Copies of bar 0 (by attack index) into bars 1..=steps, each `step` scale degrees further.
+fn sequence_copies(model: &[(i32, Kind)], steps: usize, step: i32, src: usize) -> Vec<Copy> {
+    let n = model.iter().filter(|e| e.1 == A).count();
+    (1..=steps).map(|b| Copy { src, from: 0, count: n, to: n * b, dd: step * b as i32, mirror: None, semis: None }).collect()
+}
+/// Soprano, alto, bass ranges around the alto's tonic (diatonic numbers).
+fn ranges3(td: i32) -> [(i32, i32); 3] {
+    [(td + 2, td + 14), (td - 3, td + 9), (td - 11, td + 1)]
+}
+fn three_staves() -> Value {
+    json!([{"clef": "treble", "voices": [0]}, {"clef": "treble", "voices": [1]}, {"clef": "bass", "voices": [2]}])
+}
+
+// ---------------------------------------------------------------- fugue: answer, countersubject, stretto
+fn answer_level(rng: &mut Rng) -> Option<Value> {
+    let s = subject(rng)?;
+    let (ans, tonal) = tonal_answer(&s);
+    let l = s.bars();
+    let (sr, sg) = s.placed(0, 2 * l);
+    let (ar, _) = place(&s.durs, &ans, l as i32 * BAR + s.offset, 2 * l);
+    let mut cfg = s.cfg.clone();
+    cfg.answer = Some(Answer { v: 0, from: 0, notes: ans.clone(), tonal: tonal.clone() });
+    cfg.keys = vec![dom_region(&cfg, l as i32 * BAR)];
+    let mut sop = voice("Soprano (answer)", ar, s.td + 1, s.td + 14);
+    let mut alto = voice("Alto (subject)", sr, s.td - 4, s.td + 9);
+    alto.given = sg;
+    sop.lo = sop.lo.min(ans.iter().map(|n| n.d).min().unwrap());
+    sop.hi = sop.hi.max(ans.iter().map(|n| n.d).max().unwrap());
+    let p = Puzzle { cfg, voices: vec![sop, alto] };
+    let model: Notes = vec![ans.iter().map(|&n| Some(n)).collect(), vec![None; s.notes.len()]];
+    let kind = if tonal.iter().any(|&x| x) { "tonal" } else { "real" };
+    let sub = format!("{} · write the answer in the dominant (real or tonal? that's the puzzle)", key_name(&p.cfg));
+    let staves = staves_each(&p);
+    let mut v = finish(p, model, staves, "Fugue · the answer", sub)?;
+    v["answerKind"] = json!(kind);
+    Some(v)
+}
+fn countersubject(rng: &mut Rng) -> Option<Value> {
+    let s = any_subject(rng, 3)?;
+    let l = s.bars();
+    let (sr, sg) = s.placed(0, l);
+    let cr = complement(&sr, s.offset > 0 || rng.below(2) == 0, rng);
+    let mut cfg = s.cfg.clone();
+    cfg.inv = Some(-7);
+    let cs = voice("Soprano (countersubject)", cr, s.td + 2, s.td + 12);
+    let mut alto = voice("Alto (subject)", sr, s.td - 4, s.td + 9);
+    alto.given = sg;
+    let p = Puzzle { cfg, voices: vec![cs, alto] };
+    let sol = poly::solve_best(&p, rng, 4, 60_000)?;
+    let sub = format!("{} · it must also work an octave lower, under the subject{}", key_name(&p.cfg), s.label());
+    let staves = staves_each(&p);
+    finish(p, sol, staves, "Fugue · invertible countersubject", sub)
+}
+/// Every clean (delay, interval) for a stretto of `s`.
+fn stretto_table(s: &Subject) -> (Vec<i32>, Vec<Vec<bool>>) {
+    let len = s.len();
+    let delays: Vec<i32> = (1..len / 2).map(|k| 2 * k).collect();
+    let ok = STRETTO_DD
+        .iter()
+        .map(|&dd| {
+            delays
+                .iter()
+                .map(|&dl| {
+                    let p = stretto_puzzle(&s.cfg, &s.durs, &s.notes, dl, dd, s.offset);
+                    poly::errors(&poly::check(&p, &poly::assemble(&p, &vec![vec![], vec![]]), true)) == 0
+                })
+                .collect()
+        })
+        .collect();
+    (delays, ok)
+}
+fn stretto_level(rng: &mut Rng) -> Option<Value> {
+    let s = any_subject(rng, 3)?;
+    let (delays, ok) = stretto_table(&s);
     let total = ok.iter().flatten().filter(|&&x| x).count();
     if !(3..=14).contains(&total) {
         return None;
     }
     Some(json!({"kind": "stretto", "title": "Fugue · stretto hunt", "key": key_name(&s.cfg),
-        "sub": format!("{} · find every entry delay and interval where the subject overlaps itself cleanly", key_name(&s.cfg)),
-        "cfg": s.cfg, "durs": s.durs, "notes": s.notes, "delays": delays, "dds": STRETTO_DD, "ok": ok, "total": total, "td": s.td}))
+        "sub": format!("{} · find every entry delay and interval where the subject overlaps itself cleanly{}", key_name(&s.cfg), s.label()),
+        "cfg": s.cfg, "durs": s.durs, "notes": s.notes, "offset": s.offset, "delays": delays, "dds": STRETTO_DD, "ok": ok, "total": total, "td": s.td}))
 }
-fn exposition(rng: &mut Rng) -> Option<Value> {
-    let s = subject(rng)?;
-    let (ans, tonal) = tonal_answer(&s);
-    let l = 2usize;
-    let sr = to_bars(&s.durs);
+
+// ---------------------------------------------------------------- fugue: exposition and link
+struct Expo {
+    p: Puzzle,
+    model: Notes,
+}
+/// Alto subject | soprano answer over the countersubject | bass subject under it.
+fn expo_build(s: &Subject, rng: &mut Rng) -> Option<Expo> {
+    let (ans, tonal) = tonal_answer(s);
+    let l = s.bars();
     let sa = s.notes.len();
-    let rest = |n: usize| bars_of(vec![(8, R)], n);
-    let cs_r = complement(&sr, rng.below(2) == 0, rng);
+    let (sub_r, sub_g) = s.placed(0, l);
+    let (ans_r, _) = place(&s.durs, &ans, s.offset, l);
+    let cs_r = complement(&sub_r, rng.below(2) == 0, rng);
     let cs_n = poly::attacks(&cs_r);
     let free_r: Rhythm = bars_of(vec![(4, A), (4, A)], l);
-    let cat = |parts: Vec<Rhythm>| -> Rhythm { parts.into_iter().flatten().collect() };
-    // soprano: rest | answer | countersubject (copied); alto: subject | countersubject | free;
-    // bass: rest | rest | subject (copied). The exposition then flows into an episode.
-    let s_r = cat(vec![rest(l), sr.clone(), cs_r.clone()]);
-    let a_r = cat(vec![sr.clone(), cs_r.clone(), free_r.clone()]);
-    let b_r = cat(vec![rest(2 * l), sr.clone()]);
+    let s_r = cat(vec![rests(l), ans_r, cs_r.clone()]);
+    let a_r = cat(vec![sub_r.clone(), cs_r, free_r]);
+    let b_r = cat(vec![rests(2 * l), sub_r]);
     let mut cfg = s.cfg.clone();
-    cfg.answer = Some(Answer { v: 0, from: 0, notes: ans.clone(), tonal: tonal.clone() });
+    cfg.answer = Some(Answer { v: 0, from: 0, notes: ans.clone(), tonal });
     let lb = l as i32 * BAR;
     cfg.keys = vec![dom_region(&cfg, lb), home_region(&cfg, 2 * lb)];
     let td = s.td;
-    let mut sop = voice("Soprano", s_r, td + 1, td + 13);
-    // the countersubject moves from the dominant (alto) to the tonic (soprano): up a fourth
+    let rg = ranges3(td);
+    let mut sop = voice("Soprano", s_r, rg[0].0, rg[0].1);
     sop.copies.push(Copy { src: 1, from: sa, count: cs_n, to: sa, dd: 3, mirror: None, semis: Some(5) });
-    let mut alto = voice("Alto", a_r, td - 5, td + 8);
-    for (i, &n) in s.notes.iter().enumerate() {
-        alto.given[i] = Some(n);
+    let mut alto = voice("Alto", a_r, rg[1].0, rg[1].1);
+    for (i, g) in sub_g.into_iter().enumerate() {
+        alto.given[i] = g;
     }
-    let mut bass = voice("Bass", b_r, td - 12, td - 3);
+    let mut bass = voice("Bass", b_r, rg[2].0, rg[2].1);
     bass.copies.push(Copy { src: 1, from: 0, count: sa, to: 0, dd: -7, mirror: None, semis: Some(-12) });
     let p = Puzzle { cfg, voices: vec![sop, alto, bass] };
-    // the solver starts from the correct answer (the user still has to find it)
     let mut fixed = p.clone();
     for (i, &n) in ans.iter().enumerate() {
         fixed.voices[0].given[i] = Some(n);
@@ -703,15 +1067,467 @@ fn exposition(rng: &mut Rng) -> Option<Value> {
     if poly::errors(&poly::check(&fixed, &poly::assemble(&fixed, &vec![vec![]; 3]), false)) > 0 {
         return None;
     }
-    let sol = poly::solve_best(&fixed, rng, 3, 60_000)?;
-
-    let mut model = sol;
+    let mut model = poly::solve_best(&fixed, rng, 3, 60_000)?;
     for (i, &n) in ans.iter().enumerate() {
         model[0][i] = Some(n);
     }
-    let sub = format!("{} · answer, countersubject (it moves to the soprano for the third entry) and a free alto", key_name(&p.cfg));
-    let staves = json!([{"clef": "treble", "voices": [0]}, {"clef": "treble", "voices": [1]}, {"clef": "bass", "voices": [2]}]);
-    let mut v = finish(p, model, staves, "Fugue · a three-voice exposition", sub)?;
-    v["answerKind"] = json!(if tonal.iter().any(|&x| x) { "tonal" } else { "real" });
+    Some(Expo { p, model })
+}
+fn exposition(rng: &mut Rng) -> Option<Value> {
+    let s = subject(rng)?;
+    let e = expo_build(&s, rng)?;
+    let kind = if e.p.cfg.answer.as_ref().unwrap().tonal.iter().any(|&x| x) { "tonal" } else { "real" };
+    let sub = format!("{} · answer, countersubject (it moves to the soprano for the third entry) and a free alto", key_name(&e.p.cfg));
+    let mut v = finish(e.p, e.model, three_staves(), "Fugue · a three-voice exposition", sub)?;
+    v["answerKind"] = json!(kind);
     Some(v)
+}
+/// The link: from the answer's dominant back to the tonic for the bass entry.
+fn link_level(rng: &mut Rng) -> Option<Value> {
+    let s = subject(rng)?;
+    let (ans, _) = tonal_answer(&s);
+    let l = s.bars();
+    let k = 1 + usize::from(s.offset + s.len() > (l as i32 * BAR) - 2 && rng.below(2) == 0);
+    let td = s.td;
+    let (ans_r, ans_g) = place(&s.durs, &ans, s.offset, l);
+    let cs_r = complement(&ans_r, rng.below(2) == 0, rng);
+    let link_s: Rhythm = (0..k).map(|_| [vec![(4, A), (2, A), (2, A)], vec![(2, A), (2, A), (4, A)], vec![(2, A), (2, A), (2, A), (2, A)]][rng.below(3)].clone()).collect();
+    let link_a: Rhythm = (0..k).map(|_| vec![(4, A), (4, A)]).collect();
+    // the bass enters with the subject's first bar
+    let (head_r, head_g) = {
+        let mut durs = vec![];
+        let mut t = s.offset;
+        for &d in &s.durs {
+            if t >= BAR {
+                break;
+            }
+            durs.push(d.min(BAR - t));
+            t += d;
+        }
+        let notes: Vec<Note> = s.notes[..durs.len()].iter().map(|&n| poly::shift(n, -7, -12)).collect();
+        place(&durs, &notes, s.offset, 1)
+    };
+    let s_r = cat(vec![ans_r, link_s, vec![vec![(4, A), (4, A)]]]);
+    let a_r = cat(vec![cs_r, link_a, vec![vec![(4, A), (4, A)]]]);
+    let b_r = cat(vec![rests(l + k), head_r]);
+    let mut cfg = s.cfg.clone();
+    let lb = l as i32 * BAR;
+    cfg.keys = vec![dom_region(&cfg, 0), home_region(&cfg, lb)];
+    cfg.arrive = vec![home_region(&cfg, (l + k) as i32 * BAR)];
+    let rg = ranges3(td);
+    let mut sop = voice("Soprano", s_r, rg[0].0.min(td + 1), rg[0].1);
+    for (i, g) in ans_g.into_iter().enumerate() {
+        sop.given[i] = g;
+    }
+    let alto = voice("Alto", a_r, rg[1].0, rg[1].1);
+    let mut bass = voice("Bass", b_r, rg[2].0, rg[2].1);
+    bass.given = head_g;
+    let mut p = Puzzle { cfg, voices: vec![sop, alto, bass] };
+    let sol = poly::solve_best(&p, rng, 3, 80_000)?;
+    // the countersubject comes with the drill: only the link and the entry bar are yours
+    let a_cs = p.voices[1].rhythm[..l].iter().flatten().filter(|e| e.1 == A).count();
+    for i in 0..a_cs {
+        if p.voices[1].given[i].is_none() {
+            p.voices[1].given[i] = sol[1][i];
+        }
+    }
+    let sub = format!("{} · the answer has just finished in the dominant: write a {}-bar link back to {} for the bass entry (Bach usually sequences the subject's head motive here)", key_name(&p.cfg), k, key_name(&s.cfg));
+    finish(p, sol, three_staves(), "Fugue · the link", sub)
+}
+
+// ---------------------------------------------------------------- fugue: episodes
+/// kind 0: sequential episode (home key); 1: modulating; 2: invertible (two voices)
+fn episode_level(kind: u8, rng: &mut Rng) -> Option<Value> {
+    let s = any_subject(rng, 3)?;
+    let hk = poly::home(&s.cfg);
+    let head = rng.below(100) < 65;
+    let (fd, fnotes) = fragment(&s, head);
+    if fd.len() < 2 {
+        return None;
+    }
+    let td = s.td;
+    // the fragment sits in the soprano register
+    let mean = fnotes.iter().map(|n| n.d).sum::<i32>() / fnotes.len() as i32;
+    let up = ((td + 5 - mean) as f64 / 7.0).round() as i32;
+    let fnotes: Vec<Note> = fnotes.iter().map(|&n| poly::shift(n, 7 * up, 12 * up)).collect();
+    let step = [-1, -1, -1, 1, -2][rng.below(5)];
+    let steps = 2;
+    let sbar = frag_bar(&fd);
+    let nv = if kind == 2 { 2 } else { 3 };
+    let mut bars: Vec<Vec<(i32, Kind)>> = vec![sbar.clone()];
+    bars.push(against(&sbar, rng));
+    if nv == 3 {
+        bars.push([vec![(4, A), (4, A)], vec![(8, A)], vec![(4, A), (2, A), (2, A)]][rng.below(3)].clone());
+    }
+    let exit: Vec<Vec<(i32, Kind)>> = vec![vec![(4, A), (2, A), (2, A)], vec![(4, A), (4, A)], vec![(4, A), (4, A)]];
+    let names = if nv == 3 { vec!["Soprano", "Alto", "Bass"] } else { vec!["Upper", "Lower"] };
+    let ranges = if nv == 3 { ranges3(td).to_vec() } else { vec![(td, td + 12), (td - 7, td + 5)] };
+    let mut voices = vec![];
+    for v in 0..nv {
+        let r: Rhythm = cat(vec![vec![bars[v].clone(); steps + 1], vec![exit[v].clone()], vec![vec![(8, A)]]]);
+        let mut pv = voice(names[v], r, ranges[v].0, ranges[v].1);
+        pv.copies = sequence_copies(&bars[v], steps, step, v);
+        voices.push(pv);
+    }
+    for (i, &n) in fnotes.iter().enumerate() {
+        voices[0].given[i] = Some(n);
+    }
+    let mut cfg = Cfg { start: false, end: false, ..s.cfg.clone() };
+    let exit_t = (steps as i32 + 1) * BAR;
+    let target = match kind {
+        1 => {
+            let opts = [relative(hk), subdominant(hk), poly::dominant(hk)];
+            opts[rng.below(3)]
+        }
+        _ => hk,
+    };
+    if kind == 1 {
+        cfg.keys = vec![region(target, exit_t)];
+    }
+    cfg.arrive = vec![region(target, exit_t + BAR)];
+    if kind == 2 {
+        cfg.inv = Some(-7);
+    }
+    let p = Puzzle { cfg, voices };
+    let sol = poly::solve_best(&p, rng, 3, 90_000)?;
+    let what = if head { "head" } else { "tail" };
+    let dir = match step { -1 => "down a step", 1 => "up a step", _ => "down a third" };
+    let (title, sub) = match kind {
+        0 => ("Fugue · sequential episode", format!("{} · the subject's {what} starts a sequence that moves {dir} each bar (copied for you): write the model bar so every step works, then lead back to the tonic{}", key_name(&p.cfg), s.label())),
+        1 => ("Fugue · modulating episode", format!("{} · sequence the subject's {what} {dir} per bar, then turn toward {} and arrive there with a cadence{}", key_name(&p.cfg), poly::key_label(&target), s.label())),
+        _ => ("Fugue · invertible episode", format!("{} · a two-voice sequence on the subject's {what}, moving {dir}: it must also work with the voices swapped (upper an octave lower){}", key_name(&p.cfg), s.label())),
+    };
+    let staves = if nv == 3 { three_staves() } else { staves_each(&p) };
+    finish(p, sol, staves, title, sub)
+}
+
+// ---------------------------------------------------------------- fugue: middle entry, pedal finale
+fn middle_level(rng: &mut Rng) -> Option<Value> {
+    let s = any_subject(rng, 3)?;
+    let hk = poly::home(&s.cfg);
+    let target = if s.src.is_some() || rng.below(100) < 40 {
+        if rng.below(2) == 0 { poly::dominant(hk) } else { subdominant(hk) }
+    } else {
+        relative(hk)
+    };
+    let which = rng.below(3);
+    let td = s.td;
+    let ranges = ranges3(td);
+    let names = ["Soprano", "Alto", "Bass"];
+    // the entry's tonic in that voice's register
+    let shift_t = (poly::tonic_pc(&target) - poly::tonic_pc(&hk)).rem_euclid(12);
+    let letter_shift = (target.fin as i32 - hk.fin as i32).rem_euclid(7);
+    let base = td + letter_shift - if shift_t > 6 { 7 } else { 0 };
+    let etd = base + [7, 0, -7][which];
+    let notes = subject_in(&s, target, etd)?;
+    let l = s.bars();
+    let mut voices = vec![];
+    for v in 0..3 {
+        let mut pv = if v == which {
+            let (r, g) = place(&s.durs, &notes, s.offset, l);
+            let r = cat(vec![free_tail(r, s.offset + s.len()), vec![vec![(8, A)]]]);
+            let mut pv = voice(names[v], r, ranges[v].0.min(notes.iter().map(|n| n.d).min().unwrap()), ranges[v].1.max(notes.iter().map(|n| n.d).max().unwrap()));
+            for (i, gg) in g.into_iter().enumerate() {
+                pv.given[i] = gg;
+            }
+            pv
+        } else {
+            let sub_r = place(&s.durs, &notes, s.offset, l).0;
+            let r = cat(vec![complement(&sub_r, false, rng), vec![vec![(8, A)]]]);
+            voice(names[v], r, ranges[v].0, ranges[v].1)
+        };
+        pv.species = 0;
+        voices.push(pv);
+    }
+    let mut cfg = Cfg { start: false, end: false, ..s.cfg.clone() };
+    cfg.keys = vec![region(target, 0)];
+    cfg.arrive = vec![region(target, l as i32 * BAR)];
+    let p = Puzzle { cfg, voices };
+    let sol = poly::solve_best(&p, rng, 3, 90_000)?;
+    let sub = format!("{} · a middle entry: the subject in {} ({}), with two free voices that settle into the new key and cadence there{}", key_name(&s.cfg), poly::key_label(&target), names[which].to_lowercase(), s.label());
+    finish(p, sol, three_staves(), "Fugue · middle entry", sub)
+}
+/// A clean stretto with the follower above: (delay, interval)
+/// Clean strettos that overlap at least a third of the subject: (delay, interval), tightest first.
+fn strettos(s: &Subject) -> Vec<(i32, i32)> {
+    let (delays, ok) = stretto_table(s);
+    let mut out = vec![];
+    for (a, &dd) in STRETTO_DD.iter().enumerate() {
+        for (b, &x) in ok[a].iter().enumerate() {
+            if x && delays[b] * 3 <= s.len() * 2 {
+                out.push((delays[b], dd));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+fn pick_stretto(s: &Subject) -> Option<(i32, i32)> {
+    strettos(s).into_iter().next()
+}
+/// Over a dominant pedal: subject and a stretto entry, then the final cadence.
+fn pedal_section(s: &Subject, rng: &mut Rng, cadence: bool) -> Option<Puzzle> {
+    let all = strettos(s);
+    if all.is_empty() {
+        return None;
+    }
+    // one of the tighter ones; a follower below goes in the alto, under the subject in the soprano
+    let (delay, dd) = all[rng.below(all.len().min(3))];
+    let td = s.td;
+    let e = ((s.offset + delay + s.len() + BAR - 1) / BAR) as usize;
+    let tail: Rhythm = if cadence { vec![vec![(4, A), (4, A)], vec![(8, A)]] } else { vec![] };
+    let moved: Vec<Note> = s.notes.iter().map(|&n| poly::transpose(&poly::home(&s.cfg), n, dd)).collect();
+    let (fr, fg) = place(&s.durs, &moved, s.offset + delay, e);
+    let (lr, lg) = place(&s.durs, &s.notes, s.offset, e);
+    let (fr, lr) = (free_tail(fr, s.offset + delay + s.len()), free_tail(lr, s.offset + s.len()));
+    // the higher entry goes in the soprano
+    let ((sr, sg), (ar, ag)) = if dd > 0 { ((fr, fg), (lr, lg)) } else { ((lr, lg.iter().map(|n| n.map(|n| poly::shift(n, 7, 12))).collect()), (fr, fg.iter().map(|n| n.map(|n| poly::shift(n, 7, 12))).collect())) };
+    let rg = ranges3(td);
+    let mut sop = voice("Soprano", cat(vec![sr, tail.clone()]), rg[0].0, rg[0].1);
+    for (i, g) in sg.into_iter().enumerate() {
+        sop.given[i] = g;
+    }
+    let mut alto = voice("Alto", cat(vec![ar, tail.clone()]), rg[1].0, rg[1].1);
+    for (i, g) in ag.into_iter().enumerate() {
+        alto.given[i] = g;
+    }
+    let mut br: Rhythm = vec![vec![(8, A)]];
+    for _ in 1..e {
+        br.push(vec![(8, Kind::Tie)]);
+    }
+    let mut bass = voice("Bass", cat(vec![br, tail]), rg[2].0, rg[2].1);
+    bass.given[0] = Some(tnote(&s.cfg, td - 10 + if rng.below(3) == 0 { 7 } else { 0 }));
+    bass.pedal = Some([0, e as i32 * BAR]);
+    let mut cfg = Cfg { start: false, end: cadence, ..s.cfg.clone() };
+    cfg.keys = vec![];
+    let _ = rng;
+    Some(Puzzle { cfg, voices: vec![sop, alto, bass] })
+}
+fn pedal_level(rng: &mut Rng) -> Option<Value> {
+    let dbg = std::env::var("DEBUG_PROJ").is_ok();
+    // a real subject only if it has a usable stretto; otherwise a generated one
+    let mut s = any_subject(rng, 2)?;
+    if s.src.is_some() && strettos(&s).is_empty() {
+        s = subject(rng)?;
+    }
+    let Some(p) = pedal_section(&s, rng, true) else {
+        if dbg { eprintln!("  pedal: no stretto ({})", s.src.clone().unwrap_or("generated".into())) }
+        return None;
+    };
+    let Some(sol) = poly::solve_best(&p, rng, 3, 90_000) else {
+        if dbg {
+            let is = poly::check(&p, &poly::assemble(&p, &vec![vec![]; 3]), false);
+            eprintln!("  pedal: no solution ({}), given errors: {:?}", s.src.clone().unwrap_or("generated".into()), is.iter().filter(|i| i.err).map(|i| i.msg.clone()).collect::<Vec<_>>());
+        }
+        return None;
+    };
+    let sub = format!("{} · the climax: subject and stretto entry over a dominant pedal (anything may clash with the pedal), then the final cadence{}", key_name(&s.cfg), s.label());
+    finish(p, sol, three_staves(), "Fugue · pedal point and stretto", sub)
+}
+
+// ---------------------------------------------------------------- the weekly fugue project
+/// Prepend the last bar of `prev` (with the model's notes) as given context.
+fn with_context(prev: &Puzzle, prev_notes: &Notes, mut p: Puzzle) -> Puzzle {
+    // keep each voice's given material in the octave nearest to where it just was; upper voices
+    // that both bring given material (a stretto) move together so their interval survives
+    let both = p.voices.len() >= 2 && p.voices[0].given.iter().any(|n| n.is_some()) && p.voices[1].given.iter().any(|n| n.is_some());
+    let want = |v: usize| -> i32 {
+        let Some(last) = prev_notes[v].iter().rev().find_map(|n| *n) else { return 0 };
+        let Some(first) = p.voices[v].given.iter().find_map(|n| *n) else { return 0 };
+        let k = ((last.d - first.d) as f64 / 7.0).round() as i32;
+        let pv = &p.voices[v];
+        let fits = pv.given.iter().flatten().all(|n| n.d + 7 * k >= pv.lo - 2 && n.d + 7 * k <= pv.hi + 2);
+        if k != 0 && fits && (first.d + 7 * k - last.d).abs() < (first.d - last.d).abs() { k } else { 0 }
+    };
+    let ks: Vec<i32> = (0..p.voices.len()).map(|v| if both && v < 2 { want(1) } else { want(v) }).collect();
+    for v in 0..p.voices.len() {
+        let k = ks[v];
+        if k != 0 {
+            let pv = &mut p.voices[v];
+            for g in pv.given.iter_mut() {
+                *g = g.map(|n| poly::shift(n, 7 * k, 12 * k));
+            }
+        }
+    }
+    for v in 0..p.voices.len() {
+        let pr = &prev.voices[v].rhythm;
+        let mut last = pr.last().unwrap().clone();
+        let n_before: usize = pr[..pr.len() - 1].iter().flatten().filter(|e| e.1 == A).count();
+        let mut g: Vec<Option<Note>> = prev_notes[v][n_before..n_before + last.iter().filter(|e| e.1 == A).count()].to_vec();
+        // a bar that starts in the middle of a held note restarts it as a written note
+        if last[0].1 == Kind::Tie {
+            last[0].1 = A;
+            g.insert(0, prev_notes[v][..n_before].iter().rev().find_map(|n| *n));
+        }
+        let n_last = last.iter().filter(|e| e.1 == A).count();
+        let pv = &mut p.voices[v];
+        pv.rhythm.insert(0, last);
+        let mut given = g;
+        given.extend(pv.given.iter().cloned());
+        pv.given = given;
+        for c in pv.copies.iter_mut() {
+            c.to += n_last;
+            if c.src == v {
+                c.from += n_last;
+            }
+        }
+        pv.pedal = pv.pedal.map(|w| [w[0] + BAR, w[1] + BAR]);
+        // a pedal still sounding at the end of the previous section stays a pedal in the context bar
+        let prev_end = prev.voices[v].rhythm.len() as i32 * BAR;
+        if prev.voices[v].pedal.map(|w| w[1] >= prev_end).unwrap_or(false) {
+            pv.pedal = Some(match pv.pedal { Some(w) if w[0] == BAR => [0, w[1]], _ => [0, BAR] });
+        }
+    }
+    // copies from other voices shift by that voice's context attacks
+    let ctx_n: Vec<usize> = p.voices.iter().map(|pv| pv.rhythm[0].iter().filter(|e| e.1 == A).count()).collect();
+    for v in 0..p.voices.len() {
+        for c in p.voices[v].copies.iter_mut() {
+            if c.src != v {
+                c.from += ctx_n[c.src];
+            }
+        }
+    }
+    for r in p.cfg.keys.iter_mut() {
+        r.t += BAR;
+    }
+    for r in p.cfg.arrive.iter_mut() {
+        r.t += BAR;
+    }
+    if let Some(a) = p.cfg.answer.as_mut() {
+        a.from += ctx_n[a.v];
+    }
+    // the context starts in the key the previous section ended in
+    let prev_key = prev.cfg.keys.last().copied();
+    if let Some(k) = prev_key {
+        p.cfg.keys.insert(0, poly::Region { t: 0, ..k });
+        if p.cfg.keys.len() == 1 || p.cfg.keys[1].t > BAR {
+            p.cfg.keys.insert(1, poly::Region { t: BAR, fin: p.cfg.fin, tacc: p.cfg.tacc, minor: p.cfg.minor });
+            p.cfg.keys.sort_by_key(|r| r.t);
+        }
+    }
+    p
+}
+fn episode_section(s: &Subject, target: poly::Key, head: bool, rng: &mut Rng) -> Option<Puzzle> {
+    let (fd, fnotes) = fragment(s, head);
+    if fd.len() < 2 {
+        return None;
+    }
+    let td = s.td;
+    let mean = fnotes.iter().map(|n| n.d).sum::<i32>() / fnotes.len() as i32;
+    let up = ((td + 5 - mean) as f64 / 7.0).round() as i32;
+    // the fragment may start on another degree of the scale, as sequences often do
+    let deg = [0, 0, -1, 1, -2, 2, 3][rng.below(7)];
+    let hk = poly::home(&s.cfg);
+    let fnotes: Vec<Note> = fnotes.iter().map(|&n| poly::transpose(&hk, poly::shift(n, 7 * up, 12 * up), deg)).collect();
+    let step = [-1, -1, 1][rng.below(3)];
+    let sbar = frag_bar(&fd);
+    let bars = vec![sbar.clone(), against(&sbar, rng), vec![(4, A), (4, A)]];
+    let exit: Vec<Vec<(i32, Kind)>> = vec![vec![(4, A), (2, A), (2, A)], vec![(4, A), (4, A)], vec![(4, A), (4, A)]];
+    let names = ["Soprano", "Alto", "Bass"];
+    let ranges = ranges3(td);
+    let mut voices = vec![];
+    for v in 0..3 {
+        let r: Rhythm = cat(vec![vec![bars[v].clone(); 2], vec![exit[v].clone()], vec![vec![(8, A)]]]);
+        let mut pv = voice(names[v], r, ranges[v].0, ranges[v].1);
+        pv.copies = sequence_copies(&bars[v], 1, step, v);
+        voices.push(pv);
+    }
+    for (i, &n) in fnotes.iter().enumerate() {
+        voices[0].given[i] = Some(n);
+    }
+    let mut cfg = Cfg { start: false, end: false, ..s.cfg.clone() };
+    cfg.keys = vec![region(target, 2 * BAR)];
+    cfg.arrive = vec![region(target, 3 * BAR)];
+    Some(Puzzle { cfg, voices })
+}
+fn entry_section(s: &Subject, key: poly::Key, which: usize, close: bool, rng: &mut Rng) -> Option<Puzzle> {
+    let which = if !close && rng.below(100) < 35 { (which + 1 + rng.below(2)) % 3 } else { which };
+    let hk = poly::home(&s.cfg);
+    let td = s.td;
+    let ranges = ranges3(td);
+    let names = ["Soprano", "Alto", "Bass"];
+    let shift_t = (poly::tonic_pc(&key) - poly::tonic_pc(&hk)).rem_euclid(12);
+    let letter_shift = (key.fin as i32 - hk.fin as i32).rem_euclid(7);
+    let base = td + letter_shift - if shift_t > 6 { 7 } else { 0 };
+    let etd = base + [7, 0, -7][which];
+    let notes = subject_in(s, key, etd)?;
+    let l = s.bars();
+    let tail: Rhythm = if close { vec![vec![(4, A), (4, A)], vec![(8, A)]] } else { vec![] };
+    let mut voices = vec![];
+    for v in 0..3 {
+        let (sub_r, g) = place(&s.durs, &notes, s.offset, l);
+        let pv = if v == which {
+            let mut pv = voice(names[v], cat(vec![free_tail(sub_r, s.offset + s.len()), tail.clone()]), ranges[v].0.min(notes.iter().map(|n| n.d).min().unwrap()), ranges[v].1.max(notes.iter().map(|n| n.d).max().unwrap()));
+            for (i, gg) in g.into_iter().enumerate() {
+                pv.given[i] = gg;
+            }
+            pv
+        } else {
+            voice(names[v], cat(vec![complement(&sub_r, false, rng), tail.clone()]), ranges[v].0, ranges[v].1)
+        };
+        voices.push(pv);
+    }
+    let mut cfg = Cfg { start: false, end: close, ..s.cfg.clone() };
+    cfg.keys = vec![region(key, 0)];
+    Some(Puzzle { cfg, voices })
+}
+/// A short three-voice fugue in seven sections, one a day.
+pub fn project(rng: &mut Rng) -> Option<Value> {
+    let s = subject(rng)?;
+    if pick_stretto(&s).is_none() {
+        return None;
+    }
+    let hk = poly::home(&s.cfg);
+    let rel = relative(hk);
+    let sd = subdominant(hk);
+    let Some(e) = expo_build(&s, rng) else {
+        if std::env::var("DEBUG_PROJ").is_ok() { eprintln!("  exposition failed") }
+        return None;
+    };
+    let mut secs: Vec<(Puzzle, Notes, &str, String)> = vec![];
+    let mut cur_p = e.p.clone();
+    let mut cur_n = poly::assemble(&e.p, &e.model);
+    secs.push((e.p, e.model, "Exposition", format!("Subject in the alto, your answer in the soprano over the countersubject, then the bass entry. {}", key_name(&s.cfg))));
+    let plan: Vec<(&str, String, Box<dyn Fn(&mut Rng) -> Option<Puzzle>>)> = vec![
+        ("Episode 1", format!("Sequence the subject's head and modulate to {}.", poly::key_label(&rel)), Box::new(|r: &mut Rng| episode_section(&s, rel, true, r))),
+        ("Middle entry 1", format!("The subject enters in {}; write the other two voices around it.", poly::key_label(&rel)), Box::new(|r: &mut Rng| entry_section(&s, rel, 1, false, r))),
+        ("Episode 2", format!("Sequence the subject's tail and move on to {}.", poly::key_label(&sd)), Box::new(|r: &mut Rng| episode_section(&s, sd, false, r))),
+        ("Middle entry 2", format!("Another entry, now in {}: two free voices again.", poly::key_label(&sd)), Box::new(|r: &mut Rng| entry_section(&s, sd, 2, false, r))),
+        ("Stretto over the pedal", "Back home: a dominant pedal in the bass, the subject in the alto and a stretto entry above it.".to_string(), Box::new(|r: &mut Rng| pedal_section(&s, r, false))),
+        ("Final entry and coda", format!("The last entry, in the soprano, and the final cadence in {}.", key_name(&s.cfg)), Box::new(|r: &mut Rng| entry_section(&s, hk, 0, true, r))),
+    ];
+    let dbg = std::env::var("DEBUG_PROJ").is_ok();
+    for (title, sub, make) in plan {
+        // each section gets a few tries (fresh fragment, rhythm and sequence) before the week is re-rolled
+        let mut got = None;
+        for _ in 0..6 {
+            let Some(raw) = make(rng) else { continue };
+            let p = with_context(&cur_p, &cur_n, raw);
+            let is = poly::check(&p, &poly::assemble(&p, &vec![vec![]; 3]), false);
+            if poly::errors(&is) > 0 {
+                if dbg { for i in is.iter().filter(|i| i.err) { eprintln!("  {title}: given conflict {} v{} @{}: {}", i.rule, i.v, i.at, i.msg) } }
+                continue;
+            }
+            if let Some(sol) = poly::solve_best(&p, rng, 2, 100_000) {
+                got = Some((p, sol));
+                break;
+            } else if dbg {
+                eprintln!("  {title}: no solution");
+                std::fs::write("/tmp/fail.json", serde_json::to_string(&p).unwrap()).ok();
+            }
+        }
+        let Some((p, sol)) = got else { return None };
+        cur_n = poly::assemble(&p, &sol);
+        cur_p = p.clone();
+        secs.push((p, sol, title, sub));
+    }
+    let mut out = vec![];
+    for (i, (p, sol, title, sub)) in secs.into_iter().enumerate() {
+        let mut v = finish(p, sol, three_staves(), title, sub)?;
+        v["ctx"] = json!(i > 0);
+        out.push(v);
+    }
+    let (delay, dd) = pick_stretto(&s)?;
+    Some(json!({"kind": "project", "title": "Weekly fugue", "key": key_name(&s.cfg), "cfg": s.cfg,
+        "subject": {"durs": s.durs, "notes": s.notes, "offset": s.offset}, "stretto": [delay, dd], "sections": out}))
 }

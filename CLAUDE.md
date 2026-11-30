@@ -10,7 +10,7 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
-- Tabs: Daily (15x15) · Mini · Fux (the 29-level counterpoint ladder) · Steel (voicing hunt) · Archive.
+- Tabs: Daily (15x15) · Mini · Fux (the 37-level counterpoint ladder) · Steel (voicing hunt) · Archive.
   Progress is per-device localStorage (Izzy chose no sync), mirrored to IndexedDB (`MIRROR`,
   `guard()` restores whichever copy survives) plus a backup code in Settings (`xwf1.` + base64url
   gzip JSON of all `xw-*` keys). Account sync via the `db` capability needs public sharing off,
@@ -75,12 +75,23 @@ fill words or the mechanism in chat or progress messages (tool calls are fine). 
 pick the liveliest fill, clue it lightly (a jazz nod is welcome), and build with `kind: "mini"`.
 
 ## Counterpoint ladder (Fux tab)
-29 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
+37 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
 order", both Fux 3-4 voice and Bach-chorale SATB, rule-graded fugue pieces, load-as-you-go):
 species 1-5 · invertible at 8ve/10th/12th (`cpt.rs` `inv`) · 3v and 4v, each species I-V in one voice
 (`PVoice.species` gates the Fux line rules; species 5 = florid, rhythm chosen in the app, stored in `s.fr`) · canons
-(octave, fifth, florid, inversion) · figured bass (triads; 7ths + cadential 6/4) · chorale
-harmonization · fugue: tonal answer, invertible countersubject, stretto hunt, 3-voice exposition.
+(octave, fifth, florid, inversion, augmentation: leader's first bar given (`lock`), leader rhythm `free`
+with dotted values; the app re-derives the follower from `canon` {m, aug, coda}) · figured bass (triads;
+7ths + cadential 6/4) · chorale harmonization · fugue: answer, invertible countersubject, exposition,
+link, sequential / modulating / invertible episodes (sequences = `Copy` of the model bar per step), middle
+entry, stretto hunt, pedal point + stretto (`PVoice.pedal` window), and the **weekly fugue** (`proj`):
+seven sections, one unlocked per day Monday to Sunday (week 0 = 2026-11-30; bank item = week % N);
+each section's bar 0 is the previous section's last bar, replaced in the app by Izzy's own once written.
+- Subjects: `levels.rs` `subject()` (template generator: head, sequenced Fortspinnung, cadence) and
+  `real_subject()` (Bach WTC, duple meter, from `games/data/subjects.json`, built by
+  `scripts/import_subjects.py` from bjvanderweij/wtc-fugue-subjects). Real subjects only go where the
+  user doesn't write the answer (cs, episodes, mid, str, pedal): my tonal-answer rule can differ from Bach's.
+- Rules added for fugue: `Cfg.arrive` (tonic chord of a key at time t, reached from its dominant) and
+  pedal windows. `DEBUG_PROJ=1` prints why a weekly fugue or pedal puzzle failed.
 - Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the
   answer is judged in the dominant, figures, tonal answers, invertibility) and `levels.rs`
   (generators). Banks: `dailies bank --level all --n 60` writes `puzzles/lv/<id>.json`
@@ -88,6 +99,10 @@ harmonization · fugue: tonal answer, invertible countersubject, stretto hunt, 3
   `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
+- Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
+  nothing reflows while editing) and note spacing fixed per exercise.
+- Audio: `AU.get()` wakes a suspended/interrupted context on every gesture and rebuilds a stuck one
+  (Izzy had to reload to get sound back on her phone).
   Playtest: `python3 scripts/playtest_ladder.py` seeds every level (today's bank item; `LADDER_DATE=` to override) with its model and expects Correct.
 - After changing a rule, regenerate the affected banks (models must still pass) and republish
   them plus `index.html`.

@@ -69,6 +69,13 @@ enum Cmd {
         #[arg(long, default_value_t = 3)]
         k: usize,
     },
+    /// Print sample fugue subjects (generated and real) for eyeballing
+    Subjects {
+        #[arg(long, default_value_t = 12)]
+        n: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// Print a day's model solutions with the checker's verdicts
     Inspect {
         file: String,
@@ -309,17 +316,20 @@ fn parity_poly(out: &str, per: usize) {
                 let cfg: poly::Cfg = serde_json::from_value(pz["cfg"].clone()).unwrap();
                 let durs: Vec<i32> = serde_json::from_value(pz["durs"].clone()).unwrap();
                 let notes: Vec<Note> = serde_json::from_value(pz["notes"].clone()).unwrap();
+                let off = pz["offset"].as_i64().unwrap_or(0) as i32;
                 for (a, &dd) in levels::STRETTO_DD.iter().enumerate() {
                     for (b2, dl) in pz["delays"].as_array().unwrap().iter().enumerate() {
-                        let p = levels::stretto_puzzle(&cfg, &durs, &notes, dl.as_i64().unwrap() as i32, dd);
+                        let p = levels::stretto_puzzle(&cfg, &durs, &notes, dl.as_i64().unwrap() as i32, dd, off);
                         let full = poly::assemble(&p, &vec![vec![], vec![]]);
                         let issues = poly::check(&p, &full, true);
                         assert_eq!(poly::errors(&issues) == 0, pz["ok"][a][b2].as_bool().unwrap());
-                        cases.push(json!({"stretto": [pz["cfg"], pz["durs"], pz["notes"], dl, dd], "puzzle": p, "notes": full, "full": true, "issues": issues}));
+                        cases.push(json!({"stretto": [pz["cfg"], pz["durs"], pz["notes"], dl, dd, off], "puzzle": p, "notes": full, "full": true, "issues": issues}));
                     }
                 }
                 continue;
             }
+            let units: Vec<Value> = if pz["kind"] == "project" { pz["sections"].as_array().unwrap().clone() } else { vec![pz.clone()] };
+            for pz in &units {
             let p: poly::Puzzle = serde_json::from_value(pz["puzzle"].clone()).unwrap();
             let model: poly::Notes = serde_json::from_value(pz["model"].clone()).unwrap();
             let ed = poly::editable(&p);
@@ -343,6 +353,7 @@ fn parity_poly(out: &str, per: usize) {
                 let full = poly::assemble(&p, &u);
                 let f = k % 3 != 1;
                 cases.push(json!({"puzzle": p, "user": u, "notes": full, "full": f, "issues": poly::check(&p, &full, f)}));
+            }
             }
         }
     }
@@ -390,6 +401,31 @@ fn main() {
             }
         }
         Cmd::ParityPoly { out, per } => parity_poly(&out, per),
+        Cmd::Subjects { n, seed } => {
+            let mut rng = Rng::new(seed);
+            let show = |s: &levels::Subject| {
+                let mut t = s.offset;
+                let notes: Vec<String> = s.notes.iter().zip(&s.durs).map(|(n, &d)| { let x = format!("{}{}/{}", if t % 8 == 0 { "| " } else { "" }, n.name(), d); t += d; x }).collect();
+                println!("  {} off {} · {}{}", poly_key(&s.cfg), s.offset, notes.join(" "), s.src.as_ref().map(|x| format!("  [{x}]")).unwrap_or_default());
+            };
+            println!("generated:");
+            let mut k = 0;
+            let mut tries = 0;
+            while k < n && tries < 100000 {
+                tries += 1;
+                if let Some(s) = levels::subject(&mut rng) {
+                    show(&s);
+                    k += 1;
+                }
+            }
+            println!("  (yield {k}/{tries})");
+            println!("real:");
+            for _ in 0..n {
+                if let Some(s) = levels::real_subject(&mut rng, 5) {
+                    show(&s);
+                }
+            }
+        }
         Cmd::Inspect { file } => {
             let v: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
             for c in v["challenges"].as_array().unwrap() {
@@ -415,4 +451,8 @@ fn main() {
             println!("{} voicings ({} without P0)", vs.len(), vs.iter().filter(|v| !v.p0).count());
         }
     }
+}
+
+fn poly_key(c: &poly::Cfg) -> String {
+    format!("{}{}{}", music::LETTERS[c.fin], match c.tacc { 1 => "#", -1 => "b", _ => "" }, if c.minor { "m" } else { "" })
 }

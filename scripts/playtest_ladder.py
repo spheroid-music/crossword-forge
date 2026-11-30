@@ -7,7 +7,8 @@ import json
 from playwright.sync_api import sync_playwright
 
 IDS = ["s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5",
-       "can8", "can5", "canr", "cani", "fb", "fb7", "harm", "ans", "cs", "str", "expo"]
+       "can8", "can5", "canr", "cani", "cana", "fb", "fb7", "harm", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str",
+       "pedal", "proj"]
 import datetime, os, zoneinfo
 # the ladder serves bank item (dayIdx*7 + j) % N, dayIdx counted from 2026-11-29
 DATE = os.environ.get('LADDER_DATE') or datetime.datetime.now(zoneinfo.ZoneInfo('America/Los_Angeles')).date().isoformat()
@@ -30,6 +31,13 @@ def seeds():
     st[f'xw-{DATE}-cpt'] = daily
     for lid in IDS[5:]:
         ps = json.load(open(f'puzzles/lv/{lid}.json'))['puzzles']
+        if lid == 'proj':
+            # the weekly fugue: every section unlocked so far, seeded with its model
+            week, wday = max(0, (DAY_IDX - 1) // 7), (0 if DAY_IDX < 1 else (DAY_IDX - 1) % 7)
+            pz = ps[week % len(ps)]
+            for k in range(wday + 1):
+                st[f'xw-proj-{week}-{k}'] = {'user': pz['sections'][k]['model']}
+            continue
         n = (DAY_IDX * 7) % len(ps)
         pz = ps[n]
         key = f'xw-lv-{lid}-{n}'
@@ -41,7 +49,7 @@ def seeds():
         else:
             st[key] = {'user': pz['model']}
             # florid voices keep their own rhythm in the state
-            fr = {v: pv['rhythm'] for v, pv in enumerate(pz['puzzle']['voices']) if pv.get('species') == 5}
+            fr = {v: pv['rhythm'] for v, pv in enumerate(pz['puzzle']['voices']) if (pv.get('species') == 5 or pv.get('free')) and not pv.get('copies')}
             if fr:
                 st[key]['fr'] = fr
     return st
@@ -71,7 +79,7 @@ with sync_playwright() as p:
             txt = pg.inner_text('#cp-issues').split('\n')[0] if lid != 'str' else pg.inner_text('#cp-info')
             ok = 'Correct' in txt or (lid == 'str' and 'found' in txt)
             res.append((lid, ok, txt[:60]))
-            if lid in ('s5', 'inv10', '3v4', '3v5', '4v5', '4v2', 'canr', 'fb7', 'harm', 'str', 'expo', 'ans'):
+            if lid in ('s5', '3v5', 'canr', 'cana', 'harm', 'str', 'expo', 'ans', 'link', 'seq', 'modep', 'invep', 'mid', 'pedal', 'proj'):
                 pg.screenshot(path=f'work/l_{name}_{lid}.png')
             over = pg.evaluate("document.documentElement.scrollHeight-innerHeight")
             if over > 1:
