@@ -124,6 +124,7 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 .cp-keys{display:flex;gap:6px;padding-top:8px}
 .nk{flex:1;min-height:46px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);font:700 19px Inter,sans-serif;border-radius:14px;box-shadow:0 2px 0 var(--bg3);touch-action:manipulation}
 @supports (corner-shape:squircle){.nk{border-radius:40%;corner-shape:squircle}}
+.nk.rk{font:17px "Noto Music",Inter,sans-serif;letter-spacing:-1px;padding:0 1px;min-width:0;white-space:nowrap;overflow:hidden}.nk.rk[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
 .nk:active{transform:translateY(1px);box-shadow:0 1px 0 var(--bg3)}
 .cp-ctrl .btn.acc{font-family:"Noto Music",Inter,sans-serif;font-size:20px}
 .cp-ctrl .btn.oct sup{font-size:.6em;margin-left:1px}
@@ -287,6 +288,7 @@ body.touch .ptitle h1{font-size:16px}}
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
+    <div class="cp-keys" id="cp-rhy" hidden></div>
     <div class="cp-keys cp-edit">
       <button class="nk" data-c="L0">C</button><button class="nk" data-c="L1">D</button><button class="nk" data-c="L2">E</button><button class="nk" data-c="L3">F</button><button class="nk" data-c="L4">G</button><button class="nk" data-c="L5">A</button><button class="nk" data-c="L6">B</button>
     </div>

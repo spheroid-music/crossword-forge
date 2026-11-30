@@ -283,28 +283,29 @@ const CPV = (() => {
   function refresh() {
     if (live || verdict || showModel || flip) evaluate(!!verdict || showModel); else issues = [];
     $('cp-rhythm').style.display = 'none';
-    draw(); issueList(); LAD.buttons({ live, model: showModel });
+    draw(); issueList(); rhythmKeys(); LAD.buttons({ live, model: showModel });
   }
 
-  // --- fifth-species rhythm cells (drawn above each bar)
+  // --- fifth-species rhythm keys (in the keypad, for the selected note's bar)
   function validTemplates(b) {
     const r = s.rhythm, n = r.length;
     if (b === n - 1) return [];
     const prevHalf = b > 0 && r[b - 1].length && r[b - 1][r[b - 1].length - 1][0] === 4 && r[b - 1][r[b - 1].length - 1][1] !== 'r';
     return C.TEMPLATES.filter(([nm, bar]) => bar[0][1] === 'r' ? b === 0 : bar[0][1] === 't' ? b > 0 && prevHalf : true);
   }
-  function rcells() {
-    if (c.species !== 5 || readonly()) return null;
-    return s.rhythm.map((bar, b) => {
-      const nm = (C.TEMPLATES.find(t => JSON.stringify(t[1]) === JSON.stringify(bar)) || ['whole'])[0];
-      return { label: nm.replace(/h/g, '𝅗𝅥').replace(/q/g, '♩').replace(/e e/g, '♫').replace(/t/g, '⁀').replace(/r/g, '𝄽'), dis: b === s.rhythm.length - 1 };
-    });
+  const glyph = nm => nm.replace(/e e/g, '♫').replace(/ /g, '').replace(/h/g, '𝅗𝅥').replace(/q/g, '♩').replace(/t/g, '⁀').replace(/r/g, '𝄽');
+  function rhythmKeys() {
+    const el = $('cp-rhy');
+    if (c.species !== 5 || readonly()) { el.hidden = true; el.innerHTML = ''; return }
+    const sl = slots()[sel], b = sl ? sl.b : 0, opts = validTemplates(b), cur = JSON.stringify(s.rhythm[b]);
+    el.hidden = false;
+    el.innerHTML = opts.length
+      ? opts.map(([nm, bar]) => `<button class="nk rk" data-t="${esc(nm)}" aria-pressed="${JSON.stringify(bar) === cur}" aria-label="rhythm ${esc(nm)}">${glyph(nm)}</button>`).join('')
+      : `<button class="nk rk" disabled aria-pressed="true">𝅝</button>`;
+    el.querySelectorAll('[data-t]').forEach(k => k.onclick = () => setTemplate(b, C.TEMPLATES.find(t => t[0] === k.dataset.t)[1]));
   }
-  function cycleTemplate(b) {
-    const opts = validTemplates(b); if (!opts.length) return;
-    const cur = JSON.stringify(s.rhythm[b]);
-    let i = opts.findIndex(t => JSON.stringify(t[1]) === cur);
-    const next = opts[(i + 1) % opts.length][1], old = s.bars[b];
+  function setTemplate(b, next) {
+    const old = s.bars[b];
     s.rhythm[b] = JSON.parse(JSON.stringify(next));
     const n = next.filter(x => x[1] === 'a').length;
     s.bars[b] = Array.from({ length: n }, (_, k) => old[k] || null);
@@ -313,7 +314,7 @@ const CPV = (() => {
       const last = next[next.length - 1];
       if (!(last[0] === 4 && last[1] !== 'r')) { s.rhythm[b + 1] = [[4, 'a'], [4, 'a']]; s.bars[b + 1] = [null, s.bars[b + 1][s.bars[b + 1].length - 1] || null] }
     }
-    const sl = slots(); if (sel >= sl.length) sel = sl.length - 1;
+    const i = slots().findIndex(x => x.b === b); sel = i < 0 ? 0 : i;
     verdict = null; save(); refresh();
   }
 
@@ -329,7 +330,7 @@ const CPV = (() => {
       bars: k.cf.length, sig: 0, staves: [{ clef: 'treble', voices: [0] }, { clef: 'bass', voices: [1] }], voices,
       acc: n => n.a === 1 ? '♯' : n.a === -1 ? '♭' : '', pairs: [[0, 1]], figs: [],
       sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: cpV } : null,
-      marks: issues.map(i => ({ v: cpV, i: i.at, err: i.err })), rcells: rcells(),
+      marks: issues.map(i => ({ v: cpV, i: i.at, err: i.err })), rcells: null,
     };
   }
   function draw() {
@@ -430,7 +431,6 @@ const CPV = (() => {
     if (readonly() || !g) return;
     const svg = $('cp-staff'), r = svg.getBoundingClientRect();
     const hp = SCORE.hit(g, (ev.clientX - r.left) * (g.W / r.width), (ev.clientY - r.top) * (g.H / r.height));
-    if (hp.rcell !== null && c.species === 5) { if (hp.rcell < s.rhythm.length - 1) cycleTemplate(hp.rcell); return }
     let best = 0, bd = 1e9;
     slots().forEach((sl, i) => { const d = Math.abs(sl.start + Math.min(sl.dur, 2) / 2 - hp.t); if (d < bd) { bd = d; best = i } });
     sel = best; refresh();
@@ -451,7 +451,7 @@ const CPV = (() => {
     else if (k === ',' || k === '<') octave(-1); else if (k === '.' || k === '>') octave(1);
     else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
-  function rhythmClick(b) { if (!readonly()) cycleTemplate(b) }
+  function rhythmClick() { }
   function redraw() { if (c) draw() }
   return { load, cmd, tap, key, issueClick, rhythmClick, redraw, stop };
 })();
@@ -817,6 +817,7 @@ const LAD = (() => {
     if (tok !== loadTok) return;
     const [s, save] = stateFor(pz);
     st = { lv, j, pz, s };
+    $('cp-rhy').hidden = true;
     $('cp-hunt').hidden = true; $('cp-hunt').innerHTML = '';
     const onSolved = (stars, first) => solved(lv, j, stars, first);
     if (pz.kind === 'species') {
