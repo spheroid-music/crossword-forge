@@ -73,8 +73,9 @@ const SCORE = (() => {
     const figs = spec.figs && spec.figs.length ? 3.0 : 0;
     const top = 2.6 + rc + np * 1.3, gap = ns > 2 ? 4.0 : 4.4, bottom = 2.4 + figs + np * 1.25 + 1.6;
     const U = top + ns * 4 + (ns - 1) * gap + bottom;
+    // spacing comes from the exercise (spec.minDur) when given, so editing never re-flows the systems
     const durs = spec.voices.flatMap(v => v.ev.filter(e => e.kind !== 'r').map(e => e.dur));
-    const minDur = durs.length ? Math.min(...durs) : 8;
+    const minDur = spec.minDur || (durs.length ? Math.min(...durs) : 8);
     const f = minDur >= 8 ? 0.5 : minDur >= 4 ? 0.8 : minDur >= 2 ? 1.1 : 1.4;
     const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.0 + sig * 0.95 + (sig ? 0.5 : 0);
     let best = null;
@@ -398,7 +399,7 @@ const CPV = (() => {
     voices[cpV] = { name: '', ev: cpEv }; voices[cfV] = { name: '', ev: cfEv };
     const sl = slots()[sel];
     return {
-      bars: k.cf.length, sig: 0, staves: [{ clef: 'treble', voices: [0] }, { clef: 'bass', voices: [1] }], voices,
+      bars: k.cf.length, sig: 0, minDur: { 1: 8, 2: 4, 3: 2, 4: 4, 5: 2 }[k.species], staves: [{ clef: 'treble', voices: [0] }, { clef: 'bass', voices: [1] }], voices,
       acc: n => n.a === 1 ? '♯' : n.a === -1 ? '♭' : '', pairs: [[0, 1]], figs: [],
       sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: cpV } : null,
       marks: issues.map(i => ({ v: cpV, i: i.at, err: i.err })), rcells: null,
