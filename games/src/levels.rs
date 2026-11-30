@@ -3,7 +3,7 @@
 //!
 //!   1-5   two voices, species 1-5 (cpt.rs)
 //!   6-8   invertible at the octave, tenth, twelfth (cpt.rs with `inv`)
-//!   9-13  Fux in three and four voices
+//!   9-18  Fux in three and four voices (each species in one voice)
 //!   14-17 canons
 //!   18-20 chorale: figured bass, sevenths + cadential 6/4, harmonization
 //!   21-24 fugue: tonal answer, invertible countersubject, stretto hunt, exposition
@@ -14,8 +14,8 @@ use crate::poly::{self, Answer, Cfg, Chord, Copy, Notes, PVoice, Puzzle};
 use crate::rng::Rng;
 use serde_json::{json, Value};
 
-pub const IDS: [&str; 24] = [
-    "s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v4", "4v1", "4v2", "can8", "can5", "canr", "cani", "fb",
+pub const IDS: [&str; 29] = [
+    "s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5", "can8", "can5", "canr", "cani", "fb",
     "fb7", "harm", "ans", "cs", "str", "expo",
 ];
 
@@ -30,9 +30,14 @@ pub fn make(id: &str, rng: &mut Rng) -> Value {
             "inv12" => Some(species(2, Some(11), rng)),
             "3v1" => fux(3, None, rng),
             "3v2" => fux(3, Some(2), rng),
+            "3v3" => fux(3, Some(3), rng),
             "3v4" => fux(3, Some(4), rng),
+            "3v5" => fux(3, Some(5), rng),
             "4v1" => fux(4, None, rng),
             "4v2" => fux(4, Some(2), rng),
+            "4v3" => fux(4, Some(3), rng),
+            "4v4" => fux(4, Some(4), rng),
+            "4v5" => fux(4, Some(5), rng),
             "can8" => canon(0, rng),
             "can5" => canon(1, rng),
             "canr" => canon(2, rng),
@@ -66,7 +71,7 @@ fn whole(n: usize) -> Rhythm {
 }
 fn voice(name: &str, rhythm: Rhythm, lo: i32, hi: i32) -> PVoice {
     let n = poly::attacks(&rhythm);
-    PVoice { name: name.into(), rhythm, given: vec![None; n], copies: vec![], lo, hi }
+    PVoice { name: name.into(), rhythm, given: vec![None; n], copies: vec![], lo, hi, species: 0 }
 }
 fn clef_for(lo: i32, hi: i32) -> &'static str {
     if lo + hi >= 2 * 28 { "treble" } else { "bass" }
@@ -139,11 +144,13 @@ fn fux(nv: usize, special: Option<u8>, rng: &mut Rng) -> Option<Value> {
     let spv = special.map(|_| others[rng.below(others.len())]);
     let mut voices = vec![];
     for v in 0..nv {
-        let r = match (spv, special) {
-            (Some(x), Some(sp)) if x == v => cpt::fixed_rhythm(sp, len, sp == 2 && rng.below(2) == 0),
-            _ => whole(len),
+        let (r, sp) = match (spv, special) {
+            (Some(x), Some(5)) if x == v => (florid_rhythm(len, rng), 5),
+            (Some(x), Some(sp)) if x == v => (cpt::fixed_rhythm(sp, len, (sp == 2 || sp == 3) && rng.below(2) == 0), sp),
+            _ => (whole(len), if v == cfv { 0 } else { 1 }),
         };
         let mut pv = voice(names[v], r, ranges[v].0, ranges[v].1);
+        pv.species = sp;
         if v == cfv {
             pv.given = cf.iter().map(|&n| Some(n)).collect();
             pv.name = format!("{} (cantus)", names[v]);
@@ -156,18 +163,42 @@ fn fux(nv: usize, special: Option<u8>, rng: &mut Rng) -> Option<Value> {
     let p = Puzzle { cfg, voices };
     let sol = poly::solve_best(&p, rng, 6, 60_000)?;
     let staves = if nv == 4 { grand() } else { staves_each(&p) };
-    let title = match (nv, special) {
-        (3, None) => "Three voices · first species",
-        (3, Some(2)) => "Three voices · one in second species",
-        (3, _) => "Three voices · one in fourth species",
-        (_, None) => "Four voices · first species",
-        _ => "Four voices · one in second species",
+    let ord = ["", "", "second", "third", "fourth", "fifth"];
+    let title = match special {
+        None => format!("{} voices · first species", if nv == 3 { "Three" } else { "Four" }),
+        Some(sp) => format!("{} voices · one in {} species", if nv == 3 { "Three" } else { "Four" }, ord[sp as usize]),
     };
+    let title = title.as_str();
     let sub = format!("{} · cantus in the {} voice", key_name(&p.cfg), names[cfv].to_lowercase());
     finish(p, sol, staves, title, sub)
 }
 
-// ---------------------------------------------------------------- 14-17: canons
+/// A fifth-species model rhythm: the same bar templates (and limits) as the two-voice
+/// level. Ties only after a half note on beat 3; the first bar opens with a rest.
+fn florid_rhythm(len: usize, rng: &mut Rng) -> Rhythm {
+    let ts = cpt::templates();
+    let mut r: Rhythm = vec![];
+    for b in 0..len {
+        if b == len - 1 {
+            r.push(vec![(8, A)]);
+            break;
+        }
+        let ok: Vec<&Vec<(i32, Kind)>> = ts
+            .iter()
+            .map(|(_, t)| t)
+            .filter(|t| {
+                let rest = t[0].1 == R;
+                let tie = t[0].1 == Kind::Tie;
+                let after_half = r.last().map(|p: &Vec<(i32, Kind)>| { let l = p[p.len() - 1]; l.0 == 4 && l.1 == A }).unwrap_or(false);
+                (b == 0) == rest && (!tie || after_half) && !(b == len - 2 && t.len() > 3)
+            })
+            .collect();
+        r.push(ok[rng.below(ok.len())].clone());
+    }
+    r
+}
+
+// ---------------------------------------------------------------- canons
 fn florid_bar(rng: &mut Rng) -> Vec<(i32, Kind)> {
     [vec![(4, A), (4, A)], vec![(4, A), (2, A), (2, A)], vec![(2, A), (2, A), (4, A)], vec![(2, A), (2, A), (2, A), (2, A)], vec![(4, A), (2, A), (2, A)]][rng.below(5)].clone()
 }
@@ -605,7 +636,7 @@ pub fn stretto_puzzle(cfg: &Cfg, durs: &[i32], notes: &[Note], delay: i32, dd: i
     let moved: Vec<Note> = notes.iter().map(|&n| poly::transpose(&poly::home(cfg), n, dd)).collect();
     let (lr, lg) = place(durs, notes, 0, bars);
     let (fr, fg) = place(durs, &moved, delay, bars);
-    let mk = |name: &str, r: Rhythm, g: Vec<Option<Note>>| PVoice { name: name.into(), rhythm: r, given: g, copies: vec![], lo: 0, hi: 70 };
+    let mk = |name: &str, r: Rhythm, g: Vec<Option<Note>>| PVoice { name: name.into(), rhythm: r, given: g, copies: vec![], lo: 0, hi: 70, species: 0 };
     let lead = mk("Subject", lr, lg);
     let foll = mk("Stretto entry", fr, fg);
     let mut c = cfg.clone();

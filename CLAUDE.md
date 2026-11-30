@@ -10,7 +10,7 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
-- Tabs: Daily (15x15) · Mini · Fux (the 24-level counterpoint ladder) · Steel (voicing hunt) · Archive.
+- Tabs: Daily (15x15) · Mini · Fux (the 29-level counterpoint ladder) · Steel (voicing hunt) · Archive.
   Progress is per-device localStorage (Izzy chose no sync).
 - Preferences: themed 15x15 at **Thursday-ish** difficulty (tricky theme: rebus, letter play,
   hidden words, etc.). "Seasoned" personal mix: themes often nod to Izzy's world
@@ -64,9 +64,10 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
 pick the liveliest fill, clue it lightly (a jazz nod is welcome), and build with `kind: "mini"`.
 
 ## Counterpoint ladder (Fux tab)
-24 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
+29 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
 order", both Fux 3-4 voice and Bach-chorale SATB, rule-graded fugue pieces, load-as-you-go):
-species 1-5 · invertible at 8ve/10th/12th (`cpt.rs` `inv`) · 3v I/II/IV · 4v I/II · canons
+species 1-5 · invertible at 8ve/10th/12th (`cpt.rs` `inv`) · 3v and 4v, each species I-V in one voice
+(`PVoice.species` gates the Fux line rules; species 5 = florid, rhythm chosen in the app, stored in `s.fr`) · canons
 (octave, fifth, florid, inversion) · figured bass (triads; 7ths + cadential 6/4) · chorale
 harmonization · fugue: tonal answer, invertible countersubject, stretto hunt, 3-voice exposition.
 - Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the
@@ -76,7 +77,7 @@ harmonization · fugue: tonal answer, invertible countersubject, stretto hunt, 3
   `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
-  Playtest: `python3 scripts/playtest_ladder.py` seeds every level with its model and expects Correct.
+  Playtest: `python3 scripts/playtest_ladder.py` seeds every level (today's bank item; `LADDER_DATE=` to override) with its model and expects Correct.
 - After changing a rule, regenerate the affected banks (models must still pass) and republish
   them plus `index.html`.
 

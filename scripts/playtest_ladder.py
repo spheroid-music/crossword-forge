@@ -6,9 +6,13 @@ which must say "Correct!". Serve the repo root first:  python3 -m http.server 87
 import json
 from playwright.sync_api import sync_playwright
 
-IDS = ["s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v4", "4v1", "4v2", "can8", "can5", "canr", "cani",
-       "fb", "fb7", "harm", "ans", "cs", "str", "expo"]
-DAY = json.load(open('puzzles/2026-11-29-cpt.json'))
+IDS = ["s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5",
+       "can8", "can5", "canr", "cani", "fb", "fb7", "harm", "ans", "cs", "str", "expo"]
+import datetime, os, zoneinfo
+# the ladder serves bank item (dayIdx*7 + j) % N, dayIdx counted from 2026-11-29
+DATE = os.environ.get('LADDER_DATE') or datetime.datetime.now(zoneinfo.ZoneInfo('America/Los_Angeles')).date().isoformat()
+DAY_IDX = (datetime.date.fromisoformat(DATE) - datetime.date(2026, 11, 29)).days
+DAY = json.load(open(f'puzzles/{DATE}-cpt.json'))
 
 
 def bars_of(rhythm, pitches):
@@ -23,10 +27,12 @@ def bars_of(rhythm, pitches):
 def seeds():
     st = {}
     daily = {'ci': 0, 'ch': [{'rhythm': c['model']['rhythm'], 'bars': bars_of(c['model']['rhythm'], c['model']['pitches'])} for c in DAY['challenges']]}
-    st['xw-2026-11-29-cpt'] = daily
+    st[f'xw-{DATE}-cpt'] = daily
     for lid in IDS[5:]:
-        pz = json.load(open(f'puzzles/lv/{lid}.json'))['puzzles'][0]
-        key = f'xw-lv-{lid}-0'
+        ps = json.load(open(f'puzzles/lv/{lid}.json'))['puzzles']
+        n = (DAY_IDX * 7) % len(ps)
+        pz = ps[n]
+        key = f'xw-lv-{lid}-{n}'
         if pz['kind'] == 'species':
             st[key] = {'rhythm': pz['model']['rhythm'], 'bars': bars_of(pz['model']['rhythm'], pz['model']['pitches'])}
         elif pz['kind'] == 'stretto':
@@ -34,6 +40,10 @@ def seeds():
             st[key] = {'found': cells[:-1], 'wrong': [], 'cur': cells[-1]}
         else:
             st[key] = {'user': pz['model']}
+            # florid voices keep their own rhythm in the state
+            fr = {v: pv['rhythm'] for v, pv in enumerate(pz['puzzle']['voices']) if pv.get('species') == 5}
+            if fr:
+                st[key]['fr'] = fr
     return st
 
 
@@ -61,7 +71,7 @@ with sync_playwright() as p:
             txt = pg.inner_text('#cp-issues').split('\n')[0] if lid != 'str' else pg.inner_text('#cp-info')
             ok = 'Correct' in txt or (lid == 'str' and 'found' in txt)
             res.append((lid, ok, txt[:60]))
-            if lid in ('s5', 'inv10', '3v4', '4v2', 'canr', 'fb7', 'harm', 'str', 'expo', 'ans'):
+            if lid in ('s5', 'inv10', '3v4', '3v5', '4v5', '4v2', 'canr', 'fb7', 'harm', 'str', 'expo', 'ans'):
                 pg.screenshot(path=f'work/l_{name}_{lid}.png')
             over = pg.evaluate("document.documentElement.scrollHeight-innerHeight")
             if over > 1:

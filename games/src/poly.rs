@@ -106,6 +106,11 @@ pub struct PVoice {
     pub copies: Vec<Copy>,
     pub lo: i32,
     pub hi: i32,
+    /// Fux species of this line (0 = not a Fux line). Gates the species rules:
+    /// eighth placement, prepared suspensions, consonant fourth-species attacks,
+    /// perfects on successive downbeats. 5 = florid (the solver picks the rhythm).
+    #[serde(default)]
+    pub species: u8,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -432,43 +437,60 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     }
 
     // --- dissonance treatment (counterpoint)
+    // is event i of voice v dissonant against what sounds with it?
+    let diss_of = |v: usize, i: usize| -> bool {
+        let ev = &evs[v];
+        let (Some(pn), t) = (ev[i].p, ev[i].start) else { return false };
+        let Some(bass) = bass_at(t) else { return false };
+        for w in 0..nv {
+            if w == v {
+                continue;
+            }
+            let Some(j) = covering(&evs[w], t) else { continue };
+            let ew = &evs[w][j];
+            if ew.kind == Kind::Rest {
+                continue;
+            }
+            let Some(pw) = ew.p else { continue };
+            // a suspension arriving at the same moment owns the dissonance
+            if ev[i].kind == Kind::Attack && ew.kind == Kind::Tie && ew.start == t {
+                continue;
+            }
+            let h = harm(pn, pw);
+            let d = if v == bass || w == bass { !h.consonant() } else { h.k == 1 || h.k == 6 || (!h.consonant() && h.k != 3 && h.k != 4) };
+            if d {
+                return true;
+            }
+        }
+        false
+    };
     if !cfg.block {
         for v in 0..nv {
             let ev = &evs[v];
+            let sp = p.voices[v].species;
             for i in 0..ev.len() {
                 if ev[i].kind == Kind::Rest {
                     continue;
                 }
                 let Some(pn) = ev[i].p else { continue };
                 let t = ev[i].start;
-                let Some(bass) = bass_at(t) else { continue };
-                let mut diss = false;
-                for w in 0..nv {
-                    if w == v {
-                        continue;
-                    }
-                    let Some(j) = covering(&evs[w], t) else { continue };
-                    let ew = &evs[w][j];
-                    if ew.kind == Kind::Rest {
-                        continue;
-                    }
-                    let Some(pw) = ew.p else { continue };
-                    // a suspension arriving at the same moment owns the dissonance
-                    if ev[i].kind == Kind::Attack && ew.kind == Kind::Tie && ew.start == t {
-                        continue;
-                    }
-                    let h = harm(pn, pw);
-                    let d = if v == bass || w == bass { !h.consonant() } else { h.k == 1 || h.k == 6 || (!h.consonant() && h.k != 3 && h.k != 4) };
-                    if d {
-                        diss = true;
-                    }
+                if sp > 0 && ev[i].kind == Kind::Attack && ev[i].dur == 1 && !matches!(t % BAR, 2 | 3 | 6 | 7) {
+                    push(&mut out, "eighths", true, v, i, "eighth notes belong on the 2nd or 4th quarter".into());
                 }
-                if !diss {
+                let Some(bass) = bass_at(t) else { continue };
+                if !diss_of(v, i) {
                     continue;
                 }
                 let prv = (0..i).rev().find(|&k| ev[k].kind != Kind::Rest);
                 let nxt = (i + 1..ev.len()).find(|&k| ev[k].kind != Kind::Rest);
                 if ev[i].kind == Kind::Tie {
+                    if sp > 0 {
+                        if let Some(a) = prv {
+                            if diss_of(v, a) {
+                                push(&mut out, "susp", true, v, i, "suspension not prepared by a consonance".into());
+                            }
+                        }
+                    }
                     if v != bass {
                         let bn = sound(bass, t).unwrap().1;
                         let num = (pn.d - bn.d).rem_euclid(7);
@@ -488,6 +510,10 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 }
                 if t % BAR == 0 {
                     push(&mut out, "diss", true, v, i, "dissonance on the downbeat".into());
+                    continue;
+                }
+                if sp == 4 {
+                    push(&mut out, "upbeat-diss", true, v, i, "in fourth species the attacks must be consonant".into());
                     continue;
                 }
                 let (Some(a), Some(n)) = (prv, nxt) else {
@@ -538,6 +564,25 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                     }
                 }
                 prev = Some((na, nb));
+            }
+        }
+    }
+
+    // --- Fux: perfects on successive downbeats around a moving line (style note)
+    for a in 0..nv {
+        for b in a + 1..nv {
+            let (sa, sb) = (p.voices[a].species, p.voices[b].species);
+            let mover = if matches!(sa, 2 | 3 | 5) { a } else if matches!(sb, 2 | 3 | 5) { b } else { continue };
+            let down = |v: usize, bar: i32| evs[v].iter().position(|e| e.start == bar * BAR && e.kind == Kind::Attack && e.p.is_some());
+            let bars = end_t / BAR;
+            for bar in 1..bars {
+                let (Some(xa), Some(xb), Some(ya), Some(yb)) = (down(a, bar - 1), down(b, bar - 1), down(a, bar), down(b, bar)) else { continue };
+                let (pa, pb, na, nb) = (evs[a][xa].p.unwrap(), evs[b][xb].p.unwrap(), evs[a][ya].p.unwrap(), evs[b][yb].p.unwrap());
+                let (hx, hy) = (harm(pa, pb), harm(na, nb));
+                if hx.perfect() && hy.perfect() && hx.fifth() == hy.fifth() && pa != na && pb != nb {
+                    let at = if mover == a { ya } else { yb };
+                    push(&mut out, "par-db", false, mover, at, format!("{} on successive downbeats ({} and {})", if hy.fifth() { "fifths" } else { "octaves" }, p.voices[a].name, p.voices[b].name));
+                }
             }
         }
     }

@@ -213,29 +213,37 @@ const POLY = (() => {
     }
 
     // --- dissonance treatment (counterpoint)
+    // is event i of voice v dissonant against what sounds with it?
+    const dissOf = (v, i) => {
+      const ev = evs[v], pn = ev[i].p, t = ev[i].start;
+      if (!pn) return false;
+      const bass = bassAt(t); if (bass === null) return false;
+      for (let w = 0; w < nv; w++) {
+        if (w === v) continue;
+        const j = covering(evs[w], t); if (j === null) continue;
+        const ew = evs[w][j];
+        if (ew.kind === 'r' || !ew.p) continue;
+        if (ev[i].kind === 'a' && ew.kind === 't' && ew.start === t) continue;
+        const h = harm(pn, ew.p);
+        if ((v === bass || w === bass) ? !h.consonant : (h.k === 1 || h.k === 6 || (!h.consonant && h.k !== 3 && h.k !== 4))) return true;
+      }
+      return false;
+    };
     if (!cfg.block) {
       for (let v = 0; v < nv; v++) {
-        const ev = evs[v];
+        const ev = evs[v], sp = p.voices[v].species || 0;
         for (let i = 0; i < ev.length; i++) {
           if (ev[i].kind === 'r') continue;
           const pn = ev[i].p; if (!pn) continue;
-          const t = ev[i].start, bass = bassAt(t);
+          const t = ev[i].start;
+          if (sp > 0 && ev[i].kind === 'a' && ev[i].dur === 1 && ![2, 3, 6, 7].includes(t % BAR)) push('eighths', true, v, i, 'eighth notes belong on the 2nd or 4th quarter');
+          const bass = bassAt(t);
           if (bass === null) continue;
-          let diss = false;
-          for (let w = 0; w < nv; w++) {
-            if (w === v) continue;
-            const j = covering(evs[w], t); if (j === null) continue;
-            const ew = evs[w][j];
-            if (ew.kind === 'r' || !ew.p) continue;
-            if (ev[i].kind === 'a' && ew.kind === 't' && ew.start === t) continue;
-            const h = harm(pn, ew.p);
-            const d = (v === bass || w === bass) ? !h.consonant : (h.k === 1 || h.k === 6 || (!h.consonant && h.k !== 3 && h.k !== 4));
-            if (d) diss = true;
-          }
-          if (!diss) continue;
+          if (!dissOf(v, i)) continue;
           let prv = null; for (let k = i - 1; k >= 0; k--) if (ev[k].kind !== 'r') { prv = k; break }
           let nxt = null; for (let k = i + 1; k < ev.length; k++) if (ev[k].kind !== 'r') { nxt = k; break }
           if (ev[i].kind === 't') {
+            if (sp > 0 && prv !== null && dissOf(v, prv)) push('susp', true, v, i, 'suspension not prepared by a consonance');
             if (v !== bass) {
               const bn = sound(bass, t)[1], num = mod(pn.d - bn.d, 7);
               if (!(num === 6 || num === 3 || num === 1)) push('susp', true, v, i, 'suspensions above the bass: 7–6, 4–3 or 9–8');
@@ -244,6 +252,7 @@ const POLY = (() => {
             continue;
           }
           if (t % BAR === 0) { push('diss', true, v, i, 'dissonance on the downbeat'); continue }
+          if (sp === 4) { push('upbeat-diss', true, v, i, 'in fourth species the attacks must be consonant'); continue }
           if (prv === null || nxt === null) { push('diss', true, v, i, 'a dissonance must be approached and left by step'); continue }
           let gap = false;
           for (let k = prv + 1; k < i; k++) if (ev[k].kind === 'r') gap = true;
@@ -280,6 +289,23 @@ const POLY = (() => {
           }
         }
         prev = [na, nb];
+      }
+    }
+
+    // --- Fux: perfects on successive downbeats around a moving line (style note)
+    for (let a = 0; a < nv; a++) for (let b = a + 1; b < nv; b++) {
+      const sa = p.voices[a].species || 0, sb = p.voices[b].species || 0, mv = x => x === 2 || x === 3 || x === 5;
+      const mover = mv(sa) ? a : mv(sb) ? b : null;
+      if (mover === null) continue;
+      const down = (v, bar) => { const i = evs[v].findIndex(e => e.start === bar * BAR && e.kind === 'a' && e.p); return i < 0 ? null : i };
+      const bars = Math.floor(endT / BAR);
+      for (let bar = 1; bar < bars; bar++) {
+        const xa = down(a, bar - 1), xb = down(b, bar - 1), ya = down(a, bar), yb = down(b, bar);
+        if (xa === null || xb === null || ya === null || yb === null) continue;
+        const pa = evs[a][xa].p, pb = evs[b][xb].p, na = evs[a][ya].p, nb = evs[b][yb].p;
+        const hx = harm(pa, pb), hy = harm(na, nb);
+        if (hx.perfect && hy.perfect && hx.fifth === hy.fifth && !same(pa, na) && !same(pb, nb))
+          push('par-db', false, mover, mover === a ? ya : yb, `${hy.fifth ? 'fifths' : 'octaves'} on successive downbeats (${p.voices[a].name} and ${p.voices[b].name})`);
       }
     }
 

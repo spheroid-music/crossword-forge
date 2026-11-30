@@ -313,10 +313,62 @@ const SCORE = (() => {
 const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(150, w.clientHeight - 2)] };
 
 // ---------------------------------------------------------------- two-voice species (levels 1-8)
+// ---------------------------------------------------------------- fifth species: rhythm chosen as you go
+// Shared by both editors. R = rhythm (per bar [dur, kind]), B = pitches per bar (one per attack).
+// Bars always add up: unwritten time is filled with empty attacks. Ties only start a bar after a
+// half note; rests only at the very start; the last bar is a whole note.
+const RHY = (() => {
+  const barEvents = (R, B, b) => { let x = 0, k = 0; return R[b].map(([d, kind]) => { const e = { x, dur: d, kind, p: kind === 'a' ? B[b][k++] : null }; x += d; return e }) };
+  const setBar = (R, B, b, evs) => { R[b] = evs.map(e => [e.dur, e.kind]); B[b] = evs.filter(e => e.kind === 'a').map(e => e.p || null) };
+  function pieces(from, to, first) {
+    const out = []; let t = from;
+    while (t < to) { const sz = [4, 2, 1].find(z => t % z === 0 && t + z <= to); out.push({ x: t, dur: sz, kind: 'a', p: null }); t += sz }
+    if (first && out.length) { out[0].kind = first.kind; out[0].p = first.p }
+    return out;
+  }
+  function write(R, B, b, x, d, kind, p) {
+    const out = [];
+    for (const e of barEvents(R, B, b)) {
+      const end = e.x + e.dur;
+      if (end <= x || e.x >= x + d) { out.push(e); continue }
+      if (e.x < x) out.push(...pieces(e.x, x, e));
+      if (end > x + d) out.push(...pieces(x + d, end, null));
+    }
+    out.push({ x, dur: d, kind, p });
+    out.sort((a, b2) => a.x - b2.x);
+    setBar(R, B, b, out);
+    // a tie needs a half note right before it
+    for (let k = 1; k < R.length; k++) {
+      if (R[k][0][1] !== 't') continue;
+      const pv = R[k - 1][R[k - 1].length - 1];
+      if (!(pv[0] === 4 && pv[1] !== 'r')) { const ev = barEvents(R, B, k); ev[0].kind = 'a'; ev[0].p = null; setBar(R, B, k, ev) }
+    }
+  }
+  const fresh = bars => Array.from({ length: bars }, (_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === bars - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
+  const toBars = (R, flat) => { let k = 0; return R.map(bar => bar.filter(x => x[1] === 'a').map(() => flat[k++] || null)) };
+  // cu = { sl, b, x, last } for the selected slot
+  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d !== 1 || [2, 3, 6, 7].includes(cu.x));
+  const canTie = (R, cu) => cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < R.length - 2;
+  const canRest = (cu, dur) => cu && cu.sl.start === 0 && dur >= 2;
+  function keys(el, R, cu, dur, on) {
+    const tieOn = cu && cu.b + 1 < R.length && R[cu.b + 1][0][1] === 't';
+    const ct = canTie(R, cu);
+    el.hidden = false;
+    el.innerHTML = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
+      `<button class="nk rk" data-d="${d}" aria-pressed="${dur === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
+      + `<button class="nk rk" data-k="rest" aria-label="${dur >= 4 ? 'half' : 'quarter'} rest" ${canRest(cu, dur) ? '' : 'disabled'}>${dur >= 4 ? ICON.halfRest : ICON.quarterRest}</button>`
+      + `<button class="nk rk" data-k="tie" aria-pressed="${!!(ct && tieOn)}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`;
+    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(+k.dataset.d));
+    el.querySelector('[data-k=rest]').onclick = on.rest;
+    el.querySelector('[data-k=tie]').onclick = on.tie;
+  }
+  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, keys };
+})();
+
 const CPV = (() => {
   const C = CPT;
   let c = null, s = null, save = null, solvedCb = null, sel = 0, live = false, showModel = false, flip = false, issues = [], verdict = null, playing = [], playTimer = null, g = null;
-  const defaultR5 = c => c.cf.map((_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === c.cf.length - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
+  const defaultR5 = c => RHY.fresh(c.cf.length);
   const emptyBars = r => r.map(bar => bar.filter(x => x[1] === 'a').map(() => null));
   const shiftOf = () => c.above ? -c.inv : c.inv;
 
@@ -365,54 +417,16 @@ const CPV = (() => {
     draw(); issueList(); rhythmKeys(); LAD.buttons({ live: CHK.on, model: showModel });
   }
 
-  // --- fifth species: note values chosen as you go (like notation software)
-  // Bars always add up: unwritten time is filled with empty attacks. Ties only start a bar
-  // after a half note; rests only at the very start; the last bar is a whole note.
+  // --- fifth species: note values chosen as you go (like notation software); see RHY
   let dur = 4;
-  const barEvents = b => { let x = 0, k = 0; return s.rhythm[b].map(([d, kind]) => { const e = { x, dur: d, kind, p: kind === 'a' ? s.bars[b][k++] : null }; x += d; return e }) };
-  const setBar = (b, evs) => { s.rhythm[b] = evs.map(e => [e.dur, e.kind]); s.bars[b] = evs.filter(e => e.kind === 'a').map(e => e.p || null) };
-  function pieces(from, to, first) {
-    const out = []; let t = from;
-    while (t < to) { const sz = [4, 2, 1].find(z => t % z === 0 && t + z <= to); out.push({ x: t, dur: sz, kind: 'a', p: null }); t += sz }
-    if (first && out.length) { out[0].kind = first.kind; out[0].p = first.p }
-    return out;
-  }
-  function write(b, x, d, kind, p) {
-    const out = [];
-    for (const e of barEvents(b)) {
-      const end = e.x + e.dur;
-      if (end <= x || e.x >= x + d) { out.push(e); continue }
-      if (e.x < x) out.push(...pieces(e.x, x, e));
-      if (end > x + d) out.push(...pieces(x + d, end, null));
-    }
-    out.push({ x, dur: d, kind, p });
-    out.sort((a, b2) => a.x - b2.x);
-    setBar(b, out);
-    // a tie needs a half note right before it
-    for (let k = 1; k < s.rhythm.length; k++) {
-      if (s.rhythm[k][0][1] !== 't') continue;
-      const pv = s.rhythm[k - 1][s.rhythm[k - 1].length - 1];
-      if (!(pv[0] === 4 && pv[1] !== 'r')) { const ev = barEvents(k); ev[0].kind = 'a'; ev[0].p = null; setBar(k, ev) }
-    }
-  }
+  const write = (b, x, d, kind, p) => RHY.write(s.rhythm, s.bars, b, x, d, kind, p);
   function cursor() { const sl = slots()[sel]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.rhythm.length - 1 } : null }
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
-  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d !== 1 || [2, 3, 6, 7].includes(cu.x));
+  const durOk = RHY.durOk;
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (c.species !== 5 || readonly()) { el.hidden = true; el.innerHTML = ''; return }
-    const cu = cursor(); el.hidden = false;
-    const tieOn = cu && cu.b + 1 < s.rhythm.length && s.rhythm[cu.b + 1][0][1] === 't';
-    const canTie = cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < s.rhythm.length - 2;
-    const canRest = cu && cu.sl.start === 0 && dur >= 2;
-    const keys = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
-      `<button class="nk rk" data-d="${d}" aria-pressed="${dur === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
-      + `<button class="nk rk" data-k="rest" aria-label="${dur >= 4 ? 'half' : 'quarter'} rest" ${canRest ? '' : 'disabled'}>${dur >= 4 ? ICON.halfRest : ICON.quarterRest}</button>`
-      + `<button class="nk rk" data-k="tie" aria-pressed="${!!(canTie && tieOn)}" aria-label="tie into the next bar" ${canTie ? '' : 'disabled'}>${ICON.tie}</button>`;
-    el.innerHTML = keys;
-    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => setDur(+k.dataset.d));
-    el.querySelector('[data-k=rest]').onclick = rest;
-    el.querySelector('[data-k=tie]').onclick = tie;
+    RHY.keys(el, s.rhythm, cursor(), dur, { dur: setDur, rest, tie });
   }
   // a note-value key sets the value for the next notes and reshapes the selected one (keeping its pitch)
   function setDur(d) {
@@ -429,7 +443,7 @@ const CPV = (() => {
     write(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
   }
   function tie() {
-    const cu = cursor(); if (!cu || !(cu.x === 4 && cu.sl.dur === 4 && cu.b < s.rhythm.length - 2)) return;
+    const cu = cursor(); if (!RHY.canTie(s.rhythm, cu)) return;
     const on = s.rhythm[cu.b + 1][0][1] === 't';
     write(cu.b + 1, 0, 4, on ? 'a' : 't', null);
     if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
@@ -600,15 +614,30 @@ const CPV = (() => {
 const PLV = (() => {
   const P = POLY, C = CPT;
   let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
+  // florid (fifth-species) voices: you choose the rhythm; it lives in s.fr[v], the pitches in s.user[v]
+  let free = [], dur = 4;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
-    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly;
+    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
+    free = p.voices.map((pv, v) => !ro && pv.species === 5 && ed[v].some(Boolean));
+    if (free.some(Boolean)) {
+      s.fr = s.fr || {};
+      free.forEach((f, v) => { if (f && !s.fr[v]) { s.fr[v] = RHY.fresh(p.voices[v].rhythm.length); if (s.user) s.user[v] = null } });
+    }
     AU.setKey(p.cfg.fin, p.cfg.tonal ? p.cfg.tacc : 0);
-    if (!s.user) s.user = p.voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
+    if (!s.user) s.user = p.voices.map(() => null);
+    cur().voices.forEach((pv, v) => { const n = P.attacks(pv.rhythm); if (!s.user[v] || s.user[v].length !== n) s.user[v] = Array(n).fill(null) });
+    ed = P.editable(cur());
     av = ed.findIndex(r => r.some(Boolean)); if (av < 0) av = 0;
-    sel = 0; showModel = false; verdict = null; issues = opts.issues || [];
+    sel = 0; showModel = false; verdict = null; issues = opts.issues || []; dur = 4;
+    if (free[av]) sel = Math.max(0, slots().findIndex(z => !z.rest));
     tools(); refresh();
+  }
+  // the puzzle as written: florid voices take your rhythm (the model keeps its own)
+  function cur() {
+    if (showModel || !free.some(Boolean)) return p;
+    return { cfg: p.cfg, voices: p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: Array(P.attacks(s.fr[v])).fill(null) } : pv) };
   }
   const editVoices = () => ed.map((r, v) => r.some(Boolean) ? v : -1).filter(v => v >= 0);
   function tools() {
@@ -620,32 +649,35 @@ const PLV = (() => {
     if (t === undefined) t = (slots()[sel] || {}).start || 0;
     av = v; const sl = slots(); let best = 0;
     sl.forEach((x, i) => { if (Math.abs(x.start - t) < Math.abs(sl[best].start - t)) best = i });
+    if (sl[best] && sl[best].rest && sl[best + 1]) best++; // land on the first note, not the opening rest
     sel = best; tools(); refresh();
   }
   const user = () => showModel ? D.model : s.user;
-  const notes = () => P.assemble(p, user());
+  const notes = () => P.assemble(cur(), user());
   const readonly = () => ro || showModel;
-  function events() { const n = notes(); return p.voices.map((v, i) => C.build(v.rhythm, n[i])) }
+  function events() { const n = notes(); return cur().voices.map((v, i) => C.build(v.rhythm, n[i])) }
   function slots(v = av) {
-    const out = []; let t = 0, k = 0;
-    p.voices[v].rhythm.forEach((bar, b) => { for (const [dur, kind] of bar) { if (kind === 'a') { if (ed[v][k]) out.push({ v, k, b, start: t, dur }); k++ } t += dur } });
+    const out = [], q = cur(), e = P.editable(q)[v], fl = free[v] && !showModel; let t = 0, k = 0;
+    q.voices[v].rhythm.forEach((bar, b) => { for (const [d, kind] of bar) { if (kind === 'a') { if (e[k]) out.push({ v, k, b, start: t, dur: d }); k++ } else if (kind === 'r' && fl) out.push({ v, b, start: t, dur: d, rest: true }); t += d } });
     return out;
   }
-  function evaluate(full) { if (!ro) issues = P.check(p, notes(), full) }
+  function evaluate(full) { if (!ro) issues = P.check(cur(), notes(), full) }
   function refresh() {
+    ed = P.editable(cur());
+    if (sel >= slots().length) sel = Math.max(0, slots().length - 1);
     if (!ro) {
       if (showModel) { evaluate(true); verdict = null }
       else if (CHK.on) {
         const n = notes(); let missing = 0;
         ed.forEach((r, v) => r.forEach((e, k) => { if (e && !n[v][k]) missing++ }));
-        issues = P.check(p, n, missing === 0);
+        issues = P.check(cur(), n, missing === 0);
         const was = s.solved;
         verdict = judgeLine(issues, missing, s, solvedCb, () => play(true));
         if (s.solved !== was) save();
       } else { issues = []; verdict = null }
     }
     $('cp-rhythm').style.display = 'none';
-    draw(); issueList(); if (!ro) LAD.buttons({ live: CHK.on, model: showModel });
+    draw(); issueList(); rhythmKeys(); if (!ro) LAD.buttons({ live: CHK.on, model: showModel });
   }
   function signature() { if (!hk.tonal) return 0; let n = 0; for (let l = 0; l < 7; l++) n += P.keyAcc(hk, l); return n }
   function accSym(n) { const k = P.keyAcc(hk, C.mod(n.d, 7)); return n.a === k ? '' : n.a === 1 ? '♯' : n.a === -1 ? '♭' : '♮' }
@@ -684,32 +716,83 @@ const PLV = (() => {
     let head = '';
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!CHK.on) head = `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
+    else if (!CHK.on) head = free[av]
+      ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar.</div>`
+      : `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}" data-v="${i.v}"><i></i><b>${esc(p.voices[i.v].name.split(' ')[0])} · bar ${Math.floor(evs[i.v][i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
   // --- editing
-  const curNote = () => { const sl = slots()[sel]; return sl ? s.user[av][sl.k] : null };
+  const curNote = () => { const sl = slots()[sel]; return sl && !sl.rest ? s.user[av][sl.k] : null };
   function setNote(n) {
     if (readonly()) return false;
     const sl = slots()[sel]; if (!sl) return false;
     const pv = p.voices[av];
     if (n && (n.d < pv.lo - 4 || n.d > pv.hi + 4)) { toast('That’s out of range for this voice'); return false }
-    s.user[av][sl.k] = n; verdict = null; save();
+    if (sl.rest) writeFree(sl.b, sl.start % 8, sl.dur, 'a', n); // a rest becomes a note (or an empty spot)
+    else s.user[av][sl.k] = n;
+    verdict = null; save();
     if (n) AU.note(n, 0, 0.5);
     refresh(); return true;
   }
+  // --- florid voices (see RHY)
+  function writeFree(b, x, d, kind, n) {
+    const B = RHY.toBars(s.fr[av], s.user[av]);
+    RHY.write(s.fr[av], B, b, x, d, kind, n);
+    s.user[av] = B.flat();
+  }
+  function cursor() { const sl = slots()[sel]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1 } : null }
+  function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
+  function rhythmKeys() {
+    const el = $('cp-rhy');
+    if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
+    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie });
+  }
+  function setDur(d) {
+    dur = d;
+    const cu = cursor();
+    if (cu && !cu.last && RHY.durOk(d, cu)) {
+      const n = cu.sl.rest ? null : s.user[av][cu.sl.k];
+      writeFree(cu.b, cu.x, d, 'a', n); selectAt(cu.b * 8 + cu.x); verdict = null; save();
+    }
+    refresh();
+  }
+  function rest() {
+    const cu = cursor(); if (!free[av] || !RHY.canRest(cu, dur)) return;
+    writeFree(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
+  }
+  function tie() {
+    const cu = cursor(); if (!free[av] || !RHY.canTie(s.fr[av], cu)) return;
+    const on = s.fr[av][cu.b + 1][0][1] === 't';
+    writeFree(cu.b + 1, 0, 4, on ? 'a' : 't', null);
+    if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
+    verdict = null; save(); refresh();
+  }
+  // a pitch with the chosen value at the cursor, then move past it
+  function florid(n) {
+    const cu = cursor(); if (!cu) return false;
+    if (cu.last) return setNote(n);
+    const pv = p.voices[av];
+    if (n && (n.d < pv.lo - 4 || n.d > pv.hi + 4)) { toast('That’s out of range for this voice'); return false }
+    const d = RHY.durOk(dur, cu) ? dur : [4, 2, 1].find(z => RHY.durOk(z, cu)) || 2;
+    writeFree(cu.b, cu.x, d, 'a', n); verdict = null; save();
+    if (n) AU.note(n, 0, 0.5);
+    selectAt(cu.b * 8 + cu.x + d); refresh(); return 'moved';
+  }
   const natural = (d, t) => P.keyAcc(P.keyAt(p.cfg, t), C.mod(d, 7));
+  // the last written note before the cursor (by time, so it works across rhythm edits)
   function refNote() {
-    const sl = slots()[sel], row = notes()[av];
-    for (let k = sl.k - 1; k >= 0; k--) if (row[k]) return row[k];
-    if (row[sl.k]) return row[sl.k];
+    const sl = slots()[sel], ev = events()[av];
+    let pf = null; for (const e of ev) { if (e.start >= sl.start) break; if (e.kind === 'a' && e.p) pf = e.p }
+    if (pf) return pf;
+    const c = curNote(); if (c) return c;
     return { d: Math.round((p.voices[av].lo + p.voices[av].hi) / 2), a: 0 };
   }
   function letter(L) {
     const sl = slots()[sel]; if (readonly() || !sl) return;
-    const pv = p.voices[av], d = SCORE.nearest(L, refNote().d, pv.lo, pv.hi);
-    if (setNote({ d, a: natural(d, sl.start) }) && sel < slots().length - 1) move(1);
+    const pv = p.voices[av], d = SCORE.nearest(L, refNote().d, pv.lo, pv.hi), n = { d, a: natural(d, sl.start) };
+    if (free[av]) { if (florid(n) === true && sel < slots().length - 1) move(1); return }
+    if (setNote(n) && sel < slots().length - 1) move(1);
   }
   function acc(a) { const n = curNote(); if (n) setNote({ d: n.d, a }) }
   function octave(k) { const n = curNote(); if (n) setNote({ d: n.d + 7 * k, a: n.a }) }
@@ -723,8 +806,9 @@ const PLV = (() => {
     if (readonly()) return;
     confirmBox('Clear your notes?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
       if (!y) return;
-      s.user = p.voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
-      sel = 0; save(); refresh();
+      free.forEach((f, v) => { if (f) s.fr[v] = RHY.fresh(p.voices[v].rhythm.length) });
+      s.user = cur().voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
+      sel = 0; if (free[av]) sel = Math.max(0, slots().findIndex(z => !z.rest)); save(); refresh();
     });
   }
   // Check is a toggle: on = mistakes marked live
@@ -809,6 +893,7 @@ const PLV = (() => {
     else if (k === '#' || k === '3') acc(1); else if (k === '-') acc(-1); else if (k === '=') acc(0);
     else if (k === ',' || k === '<') octave(-1); else if (k === '.' || k === '>') octave(1);
     else if (/^[1-4]$/.test(k)) { const vs = editVoices(); if (vs[+k - 1] !== undefined) setVoice(vs[+k - 1]) }
+    else if (free[av] && k === '0') rest(); else if (free[av] && (k === 't' || k === 'T')) tie();
     else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
   function redraw() { if (p) draw() }
@@ -897,8 +982,8 @@ const LAD = (() => {
   const GROUPS = [
     ['Two voices · Fux', [L('s1', '1', 'First species', 'Note against note.'), L('s2', '2', 'Second species', 'Two half notes against each whole.'), L('s3', '3', 'Third species', 'Four quarters against each whole.'), L('s4', '4', 'Fourth species', 'Syncopation: ties and suspensions.'), L('s5', '5', 'Fifth species', 'Florid: you choose the rhythm bar by bar.')]],
     ['Invertible counterpoint', [L('inv8', '8ve', 'Invertible at the octave', 'Your line must also work an octave down, on the other side of the cantus. Fifths become fourths!'), L('inv10', '10th', 'Invertible at the tenth', 'Moved a tenth: parallel thirds and sixths turn into octaves and fifths.'), L('inv12', '12th', 'Invertible at the twelfth', 'Second species, moved a twelfth: sixths become sevenths.')]],
-    ['Three voices · Fux', [L('3v1', '3·Ⅰ', 'Three voices, first species', 'Two lines against the cantus, whole notes. Aim for full triads.'), L('3v2', '3·Ⅱ', 'Three voices, one in second species', 'One voice moves in halves.'), L('3v4', '3·Ⅳ', 'Three voices, one in fourth species', 'One voice syncopates: suspensions against two others.')]],
-    ['Four voices · Fux', [L('4v1', '4·Ⅰ', 'Four voices, first species', 'Three lines against the cantus.'), L('4v2', '4·Ⅱ', 'Four voices, one in second species', 'One voice in halves, three in whole notes.')]],
+    ['Three voices · Fux', [L('3v1', '3·Ⅰ', 'Three voices, first species', 'Two lines against the cantus, whole notes. Aim for full triads.'), L('3v2', '3·Ⅱ', 'Three voices, one in second species', 'One voice moves in halves.'), L('3v3', '3·Ⅲ', 'Three voices, one in third species', 'One voice in quarters: passing tones and the cambiata against two whole-note lines.'), L('3v4', '3·Ⅳ', 'Three voices, one in fourth species', 'One voice syncopates: suspensions against two others.'), L('3v5', '3·Ⅴ', 'Three voices, one in fifth species', 'One florid line: you choose its rhythm as you go.')]],
+    ['Four voices · Fux', [L('4v1', '4·Ⅰ', 'Four voices, first species', 'Three lines against the cantus.'), L('4v2', '4·Ⅱ', 'Four voices, one in second species', 'One voice in halves, three in whole notes.'), L('4v3', '4·Ⅲ', 'Four voices, one in third species', 'One voice in quarters, three in whole notes.'), L('4v4', '4·Ⅳ', 'Four voices, one in fourth species', 'One voice syncopates against three.'), L('4v5', '4·Ⅴ', 'Four voices, one in fifth species', 'One florid line, rhythm chosen as you go, against three.')]],
     ['Canon', [L('can8', 'C8', 'Canon at the octave', 'You write the leader; the follower copies it a bar later, an octave down.'), L('can5', 'C5', 'Canon at the fifth', 'The follower answers a fifth lower.'), L('canr', 'C♫', 'Canon in florid rhythm', 'Mixed rhythms, still strict imitation.'), L('cani', 'C⇅', 'Canon by inversion', 'The follower mirrors your line upside down.')]],
     ['Chorale · SATB', [L('fb', 'FB', 'Figured bass: triads', 'Realize the figures in soprano, alto and tenor.'), L('fb7', 'FB7', 'Figured bass: sevenths and 6/4', 'Seventh chords resolve; the cadential six-four.'), L('harm', 'Har', 'Harmonize a chorale melody', 'Soprano given: write alto, tenor and bass.')]],
     ['Fugue', [L('ans', 'Ans', 'The answer', 'Write the answer to a subject: real, or tonal?'), L('cs', 'CS', 'Invertible countersubject', 'Write a countersubject that works above and below the subject.'), L('str', 'Str', 'Stretto hunt', 'Find every delay and interval where the subject overlaps itself.'), L('expo', 'Expo', 'Three-voice exposition', 'Answer, countersubject, and a free voice against the third entry.')]],
@@ -914,8 +999,10 @@ const LAD = (() => {
   async function open(p) {
     dayFile = p; day = p.date;
     const lad = getLad();
-    const last = store.get('xw-ladder-last', 0);
-    li = lad.li !== null && lad.li !== undefined ? lad.li : last;
+    // levels are remembered by id (older saves stored an index into the 24-level list)
+    const OLD = ['s1', 's2', 's3', 's4', 's5', 'inv8', 'inv10', 'inv12', '3v1', '3v2', '3v4', '4v1', '4v2', 'can8', 'can5', 'canr', 'cani', 'fb', 'fb7', 'harm', 'ans', 'cs', 'str', 'expo'];
+    const id = lad.lid || (Number.isInteger(lad.li) ? OLD[lad.li] : null) || store.get('xw-ladder-last-id', null) || OLD[store.get('xw-ladder-last', 0)];
+    li = Math.max(0, LV.findIndex(x => x.id === id));
     chips(); await select(li);
   }
   function chips() {
@@ -957,7 +1044,7 @@ const LAD = (() => {
     li = i; const lv = LV[i], tok = ++loadTok;
     const lad = getLad(); lad.li = i; lad.js = lad.js || {};
     if (j === undefined) j = lad.js[lv.id] || 0;
-    lad.js[lv.id] = j; store.set(ladKey(), lad); store.set('xw-ladder-last', i);
+    lad.lid = lv.id; lad.js[lv.id] = j; store.set(ladKey(), lad); store.set('xw-ladder-last-id', lv.id);
     chips(); CPV.stop(); PLV.stop();
     $('cp-title').textContent = lv.title;
     const d = new Date(day + 'T12:00:00');
@@ -1034,6 +1121,7 @@ const LAD = (() => {
 - No parallel (or contrary) fifths or octaves between any pair. In chorales, hidden 5ths/8ves between soprano and bass with a soprano leap.
 - Dissonance: consonant on the downbeat; on weak beats, passing tones (neighbors and the cambiata are allowed, neighbors cost a star). Ties may suspend a dissonance (7–6, 4–3, 9–8 above the bass; 2–3 in the bass) that resolves down by step. Fourths count as consonant between upper voices.
 - Fux 3–4 voices: begin with the bass on the final (a third above is fine), end on the final with a cadence: one voice steps up to it (raised leading tone), another steps down. A major third in the last chord is allowed.
+- The moving voice follows its species: 3rd species quarters pass (or make a cambiata); 4th species attacks are consonant and every dissonant tie is prepared by a consonance; 5th species eighths go on the 2nd or 4th quarter. Fifths or octaves on successive downbeats around the moving voice cost a style note.
 
 **Chorale**
 - Every chord matches its figure (or is a chord of the key), has its third, no doubled leading tone or seventh. Sevenths resolve down by step; the leading tone rises to the tonic in outer voices.
