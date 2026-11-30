@@ -28,9 +28,24 @@ const AU = {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     return this.ctx;
   },
-  tone(m, t, dur, type = 'triangle', vol = 0.16) {
+  // Pythagorean tuning: a spelled note sits k pure fifths (3/2) from the final/tonic on the
+  // line of fifths (F C G D A E B, sharps +7, flats -7), folded into the octave nearest its
+  // equal-tempered pitch. So G# and Ab differ, major thirds are 81/64, fifths are pure.
+  key: { letter: 0, acc: 0 },
+  setKey(letter, acc = 0) { this.key = { letter, acc } },
+  hz(n) {
+    const FIFTH = [0, 2, 4, -1, 1, 3, 5]; // C D E F G A B on the line of fifths
+    const L = ((n.d % 7) + 7) % 7, K = this.key;
+    const k = (FIFTH[L] + 7 * n.a) - (FIFTH[K.letter] + 7 * K.acc);
+    const ref = 440 * Math.pow(2, (60 + [0, 2, 4, 5, 7, 9, 11][K.letter] + K.acc - 69) / 12); // the final near middle C
+    const et = 440 * Math.pow(2, (CPT.midi(n) - 69) / 12);
+    const r = Math.pow(3, k), oct = Math.round(Math.log2(ref * r / et));
+    return ref * r / Math.pow(2, oct);
+  },
+  note(n, t, dur, type, vol) { return this.tone(this.hz(n), t, dur, type, vol, true) },
+  tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false) {
     const c = this.get(); if (!c) return;
-    const o = c.createOscillator(), g = c.createGain(), f = 440 * Math.pow(2, (m - 69) / 12);
+    const o = c.createOscillator(), g = c.createGain(), f = isHz ? m : 440 * Math.pow(2, (m - 69) / 12);
     // 'triangle' (your notes) and 'sine' (given notes) use the custom timbres
     const w = this.waves && (type === 'triangle' ? this.waves.bright : type === 'sine' ? this.waves.warm : null);
     if (w) o.setPeriodicWave(w); else o.type = type;
@@ -307,6 +322,7 @@ const CPV = (() => {
 
   function load(ch, state, saveFn, onSolved) {
     stop(); c = ch; s = state; save = saveFn; solvedCb = onSolved;
+    AU.setKey(c.mode, 0);
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
     if (!s.bars) s.bars = emptyBars(s.rhythm);
     showModel = false; flip = false; verdict = null; dur = 4;
@@ -426,7 +442,7 @@ const CPV = (() => {
     if (n && (n.d < c.lo - 4 || n.d > c.hi + 4)) { toast('That’s out of range for this line'); return false }
     const d = durOk(dur, cu) ? dur : [4, 2, 1].find(z => durOk(z, cu)) || 2;
     write(cu.b, cu.x, d, 'a', n); verdict = null; save();
-    if (n) AU.tone(C.midi(n), 0, 0.5);
+    if (n) AU.note(n, 0, 0.5);
     selectAt(cu.b * 8 + cu.x + d); refresh(); return 'moved';
   }
 
@@ -471,7 +487,7 @@ const CPV = (() => {
     if (sl.rest) write(sl.b, sl.start % 8, sl.dur, 'a', n); // a rest becomes a note (or an empty spot)
     else s.bars[sl.b][sl.k] = n;
     verdict = null; save();
-    if (n) AU.tone(C.midi(n), 0, 0.5);
+    if (n) AU.note(n, 0, 0.5);
     refresh(); return true;
   }
   // the last written note before the cursor
@@ -508,11 +524,11 @@ const CPV = (() => {
     if (playing.length) { stop(); return }
     const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8;
     const ev = C.build(rhythm(), flat()), e8 = 0.21;
-    ch().cf.forEach((n, b) => { if (b * 8 >= s0) playing.push(AU.tone(C.midi(n), (b * 8 - s0) * e8, 8 * e8 * 0.98, 'sine', 0.12)) });
+    ch().cf.forEach((n, b) => { if (b * 8 >= s0) playing.push(AU.note(n, (b * 8 - s0) * e8, 8 * e8 * 0.98, 'sine', 0.12)) });
     ev.forEach((e, i) => {
       if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; const nx = ev[i + 1]; if (nx && nx.kind === 't') dur += nx.dur;
-      playing.push(AU.tone(C.midi(e.p), (e.start - s0) * e8, dur * e8 * 0.95, 'triangle', 0.15));
+      playing.push(AU.note(e.p, (e.start - s0) * e8, dur * e8 * 0.95, 'triangle', 0.15));
     });
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
@@ -578,6 +594,7 @@ const PLV = (() => {
   function load(pz, state, saveFn, onSolved, opts = {}) {
     stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
+    AU.setKey(p.cfg.fin, p.cfg.tonal ? p.cfg.tacc : 0);
     if (!s.user) s.user = p.voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
     av = ed.findIndex(r => r.some(Boolean)); if (av < 0) av = 0;
     sel = 0; showModel = false; verdict = null; issues = opts.issues || [];
@@ -669,7 +686,7 @@ const PLV = (() => {
     const pv = p.voices[av];
     if (n && (n.d < pv.lo - 4 || n.d > pv.hi + 4)) { toast('That’s out of range for this voice'); return false }
     s.user[av][sl.k] = n; verdict = null; save();
-    if (n) AU.tone(C.midi(n), 0, 0.5);
+    if (n) AU.note(n, 0, 0.5);
     refresh(); return true;
   }
   const natural = (d, t) => P.keyAcc(P.keyAt(p.cfg, t), C.mod(d, 7));
@@ -711,7 +728,7 @@ const PLV = (() => {
       if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; for (let j = i + 1; j < ev.length && ev[j].kind === 't'; j++) dur += ev[j].dur;
       const r = role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
-      playing.push(AU.tone(C.midi(e.p), (e.start - s0) * e8, dur * e8 * 0.95, r === 'us' ? 'triangle' : 'sine', r === 'us' ? 0.13 : 0.1));
+      playing.push(AU.note(e.p, (e.start - s0) * e8, dur * e8 * 0.95, r === 'us' ? 'triangle' : 'sine', r === 'us' ? 0.13 : 0.1));
     }));
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
