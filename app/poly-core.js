@@ -134,11 +134,13 @@ const POLY = (() => {
       const ev = evs[v];
       const att = ev.map((e, i) => i).filter(i => ev[i].kind === 'a');
       const pen = att.length >= 2 ? att[att.length - 2] : null;
+      const ante = att.length >= 3 ? att[att.length - 3] : null;
       const last = att.length ? att[att.length - 1] : null;
       for (const i of att) {
         const n = ev[i].p;
-        if (n && !pitchOk(keyAt(cfg, ev[i].start), n, i === pen, i === last)) {
-          const what = cfg.tonal ? 'key (only the raised 6th and 7th of minor are allowed)' : 'mode (only the cadential leading tone and a final major third are raised)';
+        const r6 = n && !cfg.tonal && i === ante && C.raised6Ok(cfg.fin, n, pen === null ? null : ev[pen].p);
+        if (n && !r6 && !pitchOk(keyAt(cfg, ev[i].start), n, i === pen, i === last)) {
+          const what = cfg.tonal ? 'key (only the raised 6th and 7th of minor are allowed)' : 'mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)';
           push('chromatic', true, v, i, `${name(n)} is outside the ${what}`);
         }
       }

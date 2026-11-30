@@ -1012,7 +1012,7 @@ const LAD = (() => {
     if (lv && lv.id[0] === 's' || lv && lv.id.startsWith('inv')) {
       info('Fux strict: the rules I check', md(`**Everywhere (errors)**
 - Begin on a perfect consonance (below the cantus: unison or octave only). End on a unison or octave.
-- Cadence: a major sixth opening to the octave (above) or a minor third closing to the unison (below), both voices by step. Raise the leading tone in D, G and A modes (C♯, F♯, G♯); no other accidentals.
+- Cadence: a major sixth opening to the octave (above) or a minor third closing to the unison (below), both voices by step. Raise the leading tone in D, G and A modes (C♯, F♯, G♯). In A Aeolian the 6th may be raised too when it steps straight up to it (F♯–G♯–A), to avoid the augmented 2nd. No other accidentals.
 - No parallel fifths or octaves (contrary octaves count too); no unisons mid-line on strong beats; no voice crossing.
 - Melodic intervals: m2, M2, m3, M3, P4, P5, rising m6, P8. No three leaps in one direction; two leaps must outline a consonance.
 - **1st species:** consonances only; hidden fifths/octaves are errors.

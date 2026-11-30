@@ -302,11 +302,13 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
         let ev = &evs[v];
         let att: Vec<usize> = (0..ev.len()).filter(|&i| ev[i].kind == Kind::Attack).collect();
         let pen = if att.len() >= 2 { Some(att[att.len() - 2]) } else { None };
+        let ante = if att.len() >= 3 { Some(att[att.len() - 3]) } else { None };
         let last = att.last().copied();
         for &i in &att {
             if let Some(n) = ev[i].p {
-                if !pitch_ok(&key_at(cfg, ev[i].start), n, Some(i) == pen, Some(i) == last) {
-                    let what = if cfg.tonal { "key (only the raised 6th and 7th of minor are allowed)" } else { "mode (only the cadential leading tone and a final major third are raised)" };
+                let r6 = !cfg.tonal && Some(i) == ante && crate::cpt::raised6_ok(cfg.fin, n, pen.and_then(|j| ev[j].p));
+                if !r6 && !pitch_ok(&key_at(cfg, ev[i].start), n, Some(i) == pen, Some(i) == last) {
+                    let what = if cfg.tonal { "key (only the raised 6th and 7th of minor are allowed)" } else { "mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)" };
                     push(&mut out, "chromatic", true, v, i, format!("{} is outside the {}", n.name(), what));
                 }
             }

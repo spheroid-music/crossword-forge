@@ -257,6 +257,13 @@ fn parity(n: usize, out: &str) {
                 pitches[i] = None;
             }
         }
+        // exercise the raised-6th allowance (F# G# A) and near-misses of it
+        if na >= 3 && rng.below(4) == 0 {
+            let l6 = (mode + 5) % 7;
+            let base = lo + ((l6 as i32 - lo).rem_euclid(7));
+            pitches[na - 3] = Some(Note::new(base, (rng.below(3) != 0) as i32));
+            pitches[na - 2] = if rng.below(6) == 0 { None } else { Some(Note::new(base + if rng.below(5) == 0 { 2 } else { 1 }, (rng.below(4) != 0) as i32)) };
+        }
         let full = rng.below(3) != 0;
         let issues = cpt::check(&ch, &r, &pitches, full);
         cases.push(json!({"ch": ch, "rhythm": rhythm_json(&r), "pitches": pitches, "full": full, "issues": issues}));

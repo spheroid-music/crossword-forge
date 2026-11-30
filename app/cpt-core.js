@@ -44,6 +44,12 @@ const CPT = (() => {
     return { dd, dm, step: ad === 1 && (am === 1 || am === 2), leap: ad >= 2, repeat: dd === 0 && dm === 0, dir: Math.sign(dm), allowed };
   }
   const fictaLetter = m => ({ 1: 0, 4: 3, 5: 4 })[m];
+  // musica ficta for the 6th (Aeolian F# G# A): see raised6_ok in cpt.rs
+  function raised6Ok(mode, p, next) {
+    const fl = fictaLetter(mode); if (fl === undefined) return false;
+    const l6 = (mode + 5) % 7, aug2 = mod(LS[fl] + 1 - LS[l6], 12) === 3;
+    return p.a === 1 && letter(p) === l6 && aug2 && (!next || (next.d === p.d + 1 && next.a === 1));
+  }
   const MODE_NAMES = ['Ionian', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Aeolian', 'Locrian'];
 
   function fixedRhythm(species, bars, restStart) {
@@ -91,14 +97,15 @@ const CPT = (() => {
     const att = ev.map((e, i) => i).filter(i => ev[i].kind === 'a');
     const fl = fictaLetter(ch.mode);
     const penAtt = att.length >= 2 ? att[att.length - 2] : null;
+    const anteAtt = att.length >= 3 ? att[att.length - 3] : null;
     const finalEv = att[att.length - 1];
 
     for (const i of sounding) {
       const p = ev[i].p; if (!p) continue;
       const c = cfAt(ev[i]);
       if (ev[i].kind === 'a' && p.a !== 0) {
-        const ok = p.a === 1 && letter(p) === fl && i === penAtt;
-        if (!ok) push('chromatic', true, i, `${name(p)} is outside the mode (only the cadential leading tone is raised)`);
+        const ok = (p.a === 1 && letter(p) === fl && i === penAtt) || (i === anteAtt && raised6Ok(ch.mode, p, penAtt === null ? null : ev[penAtt].p));
+        if (!ok) push('chromatic', true, i, `${name(p)} is outside the mode (only the cadential leading tone is raised, plus in Aeolian the 6th just before it)`);
       }
       if ((ch.above && midi(p) < midi(c)) || (!ch.above && midi(p) > midi(c))) push('cross', true, i, 'the voices cross');
       if (harm(c, p).dd > 11) push('spacing', false, i, 'voices more than a twelfth apart');
@@ -273,6 +280,6 @@ const CPT = (() => {
     return out;
   }
   const INV_RULES = ['diss', 'susp', 'upbeat-diss', 'par', 'hidden', 'par-db', 'cross'];
-  return { BAR, LETTERS, MODE_NAMES, midi, name, letter, harm, mel, fictaLetter, fixedRhythm, TEMPLATES, attackCount, build, check, mod, fdiv };
+  return { BAR, LETTERS, MODE_NAMES, midi, name, letter, harm, mel, fictaLetter, fixedRhythm, TEMPLATES, attackCount, build, check, mod, fdiv, raised6Ok };
 })();
 if (typeof module !== 'undefined') module.exports = CPT;

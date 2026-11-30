@@ -59,6 +59,16 @@ pub struct Issue {
 }
 
 /// Leading-tone letter that takes a sharp at the cadence (musica ficta).
+/// Musica ficta for the 6th: where natural 6 -> raised 7 would be an augmented 2nd
+/// (Aeolian: F -> G#), the 6th may be raised too, stepping straight up to the leading tone
+/// (F# G# A). `next` is the following note, if known.
+pub fn raised6_ok(mode: usize, p: Note, next: Option<Note>) -> bool {
+    let Some(fl) = ficta_letter(mode) else { return false };
+    let l6 = (mode + 5) % 7;
+    let aug2 = (crate::music::LETTER_SEMIS[fl] + 1 - crate::music::LETTER_SEMIS[l6]).rem_euclid(12) == 3;
+    p.a == 1 && p.letter() == l6 && aug2 && next.map(|n| n.d == p.d + 1 && n.a == 1).unwrap_or(true)
+}
+
 pub fn ficta_letter(mode: usize) -> Option<usize> {
     match mode {
         1 => Some(0), // D dorian: C#
@@ -194,6 +204,7 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
     let att: Vec<usize> = (0..ev.len()).filter(|&i| ev[i].kind == Kind::Attack).collect();
     let fl = ficta_letter(ch.mode);
     let pen_att = if att.len() >= 2 { Some(att[att.len() - 2]) } else { None };
+    let ante_att = if att.len() >= 3 { Some(att[att.len() - 3]) } else { None };
     let final_ev = *att.last().unwrap();
 
     // --- pitch vocabulary and voice placement
@@ -201,9 +212,10 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
         let Some(p) = ev[i].p else { continue };
         let c = cf(&ev[i]);
         if ev[i].kind == Kind::Attack && p.a != 0 {
-            let ok = p.a == 1 && Some(p.letter()) == fl && Some(i) == pen_att;
+            let ok = (p.a == 1 && Some(p.letter()) == fl && Some(i) == pen_att)
+                || (Some(i) == ante_att && raised6_ok(ch.mode, p, pen_att.and_then(|j| ev[j].p)));
             if !ok {
-                push(&mut out, "chromatic", true, i, format!("{} is outside the mode (only the cadential leading tone is raised)", p.name()));
+                push(&mut out, "chromatic", true, i, format!("{} is outside the mode (only the cadential leading tone is raised, plus in Aeolian the 6th just before it)", p.name()));
             }
         }
         if (ch.above && p.midi() < c.midi()) || (!ch.above && p.midi() > c.midi()) {
