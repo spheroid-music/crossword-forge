@@ -738,7 +738,8 @@ const PLV = (() => {
   // plays from the start of the highlighted bar (or from the top)
   function play(fromTop) {
     if (playing.length) { stop(); return }
-    const sl = slots()[sel], s0 = fromTop === true || readonly() || !sl ? 0 : Math.floor(sl.start / 8) * 8;
+    // the answer level always plays from the top, so you hear the subject and then your answer
+    const sl = slots()[sel], s0 = fromTop === true || readonly() || !sl || D.level === 'ans' ? 0 : Math.floor(sl.start / 8) * 8;
     const evs = events(), e8 = p.cfg.block ? 0.26 : 0.21;
     let end = 0;
     evs.forEach((ev, v) => ev.forEach((e, i) => {
