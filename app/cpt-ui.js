@@ -254,7 +254,7 @@ const CPV = (() => {
     stop(); c = ch; s = state; save = saveFn; solvedCb = onSolved;
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
     if (!s.bars) s.bars = emptyBars(s.rhythm);
-    sel = 0; showModel = false; flip = false; verdict = null;
+    sel = 0; showModel = false; flip = false; verdict = null; dur = 4;
     tools(); refresh();
   }
   function tools() {
@@ -286,36 +286,85 @@ const CPV = (() => {
     draw(); issueList(); rhythmKeys(); LAD.buttons({ live, model: showModel });
   }
 
-  // --- fifth-species rhythm keys (in the keypad, for the selected note's bar)
-  function validTemplates(b) {
-    const r = s.rhythm, n = r.length;
-    if (b === n - 1) return [];
-    const prevHalf = b > 0 && r[b - 1].length && r[b - 1][r[b - 1].length - 1][0] === 4 && r[b - 1][r[b - 1].length - 1][1] !== 'r';
-    return C.TEMPLATES.filter(([nm, bar]) => bar[0][1] === 'r' ? b === 0 : bar[0][1] === 't' ? b > 0 && prevHalf : true);
+  // --- fifth species: note values chosen as you go (like notation software)
+  // Bars always add up: unwritten time is filled with empty attacks. Ties only start a bar
+  // after a half note; rests only at the very start; the last bar is a whole note.
+  let dur = 4;
+  const barEvents = b => { let x = 0, k = 0; return s.rhythm[b].map(([d, kind]) => { const e = { x, dur: d, kind, p: kind === 'a' ? s.bars[b][k++] : null }; x += d; return e }) };
+  const setBar = (b, evs) => { s.rhythm[b] = evs.map(e => [e.dur, e.kind]); s.bars[b] = evs.filter(e => e.kind === 'a').map(e => e.p || null) };
+  function pieces(from, to, first) {
+    const out = []; let t = from;
+    while (t < to) { const sz = [4, 2, 1].find(z => t % z === 0 && t + z <= to); out.push({ x: t, dur: sz, kind: 'a', p: null }); t += sz }
+    if (first && out.length) { out[0].kind = first.kind; out[0].p = first.p }
+    return out;
   }
-  const glyph = nm => nm.replace(/e e/g, '♫').replace(/ /g, '').replace(/h/g, '𝅗𝅥').replace(/q/g, '♩').replace(/t/g, '⁀').replace(/r/g, '𝄽');
+  function write(b, x, d, kind, p) {
+    const out = [];
+    for (const e of barEvents(b)) {
+      const end = e.x + e.dur;
+      if (end <= x || e.x >= x + d) { out.push(e); continue }
+      if (e.x < x) out.push(...pieces(e.x, x, e));
+      if (end > x + d) out.push(...pieces(x + d, end, null));
+    }
+    out.push({ x, dur: d, kind, p });
+    out.sort((a, b2) => a.x - b2.x);
+    setBar(b, out);
+    // a tie needs a half note right before it
+    for (let k = 1; k < s.rhythm.length; k++) {
+      if (s.rhythm[k][0][1] !== 't') continue;
+      const pv = s.rhythm[k - 1][s.rhythm[k - 1].length - 1];
+      if (!(pv[0] === 4 && pv[1] !== 'r')) { const ev = barEvents(k); ev[0].kind = 'a'; ev[0].p = null; setBar(k, ev) }
+    }
+  }
+  function cursor() { const sl = slots()[sel]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.rhythm.length - 1 } : null }
+  function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
+  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d !== 1 || [2, 3, 6, 7].includes(cu.x));
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (c.species !== 5 || readonly()) { el.hidden = true; el.innerHTML = ''; return }
-    const sl = slots()[sel], b = sl ? sl.b : 0, opts = validTemplates(b), cur = JSON.stringify(s.rhythm[b]);
-    el.hidden = false;
-    el.innerHTML = opts.length
-      ? opts.map(([nm, bar]) => `<button class="nk rk" data-t="${esc(nm)}" aria-pressed="${JSON.stringify(bar) === cur}" aria-label="rhythm ${esc(nm)}">${glyph(nm)}</button>`).join('')
-      : `<button class="nk rk" disabled aria-pressed="true">𝅝</button>`;
-    el.querySelectorAll('[data-t]').forEach(k => k.onclick = () => setTemplate(b, C.TEMPLATES.find(t => t[0] === k.dataset.t)[1]));
+    const cu = cursor(); el.hidden = false;
+    const tieOn = cu && cu.b + 1 < s.rhythm.length && s.rhythm[cu.b + 1][0][1] === 't';
+    const canTie = cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < s.rhythm.length - 2;
+    const canRest = cu && cu.sl.start === 0 && dur >= 2;
+    const keys = [[4, '𝅗𝅥', 'half note'], [2, '♩', 'quarter note'], [1, '♪', 'eighth note']].map(([d, g, nm]) =>
+      `<button class="nk rk" data-d="${d}" aria-pressed="${dur === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
+      + `<button class="nk rk" data-k="rest" aria-label="rest" ${canRest ? '' : 'disabled'}>𝄽</button>`
+      + `<button class="nk rk" data-k="tie" aria-pressed="${!!(canTie && tieOn)}" aria-label="tie into the next bar" ${canTie ? '' : 'disabled'}>⁀</button>`;
+    el.innerHTML = keys;
+    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => setDur(+k.dataset.d));
+    el.querySelector('[data-k=rest]').onclick = rest;
+    el.querySelector('[data-k=tie]').onclick = tie;
   }
-  function setTemplate(b, next) {
-    const old = s.bars[b];
-    s.rhythm[b] = JSON.parse(JSON.stringify(next));
-    const n = next.filter(x => x[1] === 'a').length;
-    s.bars[b] = Array.from({ length: n }, (_, k) => old[k] || null);
-    const nb = s.rhythm[b + 1];
-    if (nb && nb[0][1] === 't') {
-      const last = next[next.length - 1];
-      if (!(last[0] === 4 && last[1] !== 'r')) { s.rhythm[b + 1] = [[4, 'a'], [4, 'a']]; s.bars[b + 1] = [null, s.bars[b + 1][s.bars[b + 1].length - 1] || null] }
+  // a note-value key sets the value for the next notes and reshapes the selected one (keeping its pitch)
+  function setDur(d) {
+    dur = d;
+    const cu = cursor();
+    if (cu && !cu.last && durOk(d, cu)) {
+      const cur = cu.sl.k !== undefined ? s.bars[cu.b][cu.sl.k] : null;
+      write(cu.b, cu.x, d, 'a', cur); selectAt(cu.b * 8 + cu.x); verdict = null; save();
     }
-    const i = slots().findIndex(x => x.b === b); sel = i < 0 ? 0 : i;
+    refresh();
+  }
+  function rest() {
+    const cu = cursor(); if (!cu || cu.sl.start !== 0) return;
+    write(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
+  }
+  function tie() {
+    const cu = cursor(); if (!cu || !(cu.x === 4 && cu.sl.dur === 4 && cu.b < s.rhythm.length - 2)) return;
+    const on = s.rhythm[cu.b + 1][0][1] === 't';
+    write(cu.b + 1, 0, 4, on ? 'a' : 't', null);
+    if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
     verdict = null; save(); refresh();
+  }
+  // species 5: write a pitch with the chosen value at the cursor, then move past it
+  function florid(n) {
+    const cu = cursor(); if (!cu) return false;
+    if (cu.last) return setNote(n);
+    if (n && (n.d < c.lo - 4 || n.d > c.hi + 4)) { toast('That’s out of range for this line'); return false }
+    const d = durOk(dur, cu) ? dur : [4, 2, 1].find(z => durOk(z, cu)) || 2;
+    write(cu.b, cu.x, d, 'a', n); verdict = null; save();
+    if (n) AU.tone(C.midi(n), 0, 0.5);
+    selectAt(cu.b * 8 + cu.x + d); refresh(); return 'moved';
   }
 
   // --- drawing
@@ -344,7 +393,9 @@ const CPV = (() => {
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (flip) head = `<div class="verdict">Your line moved ${({ 7: 'an octave', 9: 'a tenth', 11: 'a twelfth' })[c.inv]} to the other side of the cantus (read only). The last two bars are free.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!live) head = `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Press Check when you're done, or turn on Hints.</div>`;
+    else if (!live) head = c.species === 5
+      ? `<div class="cp-info">Pick a note value, then tap note names: each note takes the chosen value and the cursor moves past it. A value key also reshapes the selected note. Rests only at the start; ties from a half note into the next bar.</div>`
+      : `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Press Check when you're done, or turn on Hints.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}"><i></i><b>bar ${Math.floor(ev[i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
@@ -368,6 +419,7 @@ const CPV = (() => {
   function letter(L) {
     if (readonly() || !slots()[sel]) return;
     const d = SCORE.nearest(L, refNote().d, c.lo, c.hi);
+    if (c.species === 5) { const r = florid({ d, a: 0 }); if (r === true && sel < slots().length - 1) move(1); return }
     if (setNote({ d, a: 0 }) && sel < slots().length - 1) move(1);
   }
   function acc(a) { const n = curNote(); if (n) setNote({ d: n.d, a }) }
@@ -447,8 +499,10 @@ const CPV = (() => {
     else if (k === 'ArrowLeft') { ev.preventDefault(); move(-1) } else if (k === 'ArrowRight' || k === 'Tab') { ev.preventDefault(); move(1) }
     else if (k === 'Backspace' || k === 'Delete') { ev.preventDefault(); setNote(null) }
     else if (k === ' ') { ev.preventDefault(); play() } else if (k === 'Enter') { ev.preventDefault(); check() }
-    else if (k === '#' || k === '3') acc(1); else if (k === '-') acc(-1); else if (k === '=') acc(0);
+    else if (k === '#') acc(1); else if (k === '-') acc(-1); else if (k === '=') acc(0);
     else if (k === ',' || k === '<') octave(-1); else if (k === '.' || k === '>') octave(1);
+    else if (c.species === 5 && /^[543]$/.test(k)) setDur({ 5: 4, 4: 2, 3: 1 }[k]);
+    else if (c.species === 5 && k === '0') rest(); else if (c.species === 5 && (k === 't' || k === 'T')) tie();
     else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
   function rhythmClick() { }
