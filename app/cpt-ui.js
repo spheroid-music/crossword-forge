@@ -110,6 +110,7 @@ const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(
   .cf.fill,.gv.fill{fill:var(--ink2)}.cf.open,.gv.open{stroke:var(--ink2)}.stem.cf,.stem.gv{stroke:var(--ink2)}.acc.cf,.acc.gv{fill:var(--ink2)}
   .cp.fill,.us.fill{fill:var(--blue)}.cp.open,.us.open{stroke:var(--blue)}.stem.cp,.stem.us{stroke:var(--blue)}.acc.cp,.acc.us{fill:var(--blue)}
   .cy.fill{fill:var(--purple)}.cy.open{stroke:var(--purple)}.stem.cy{stroke:var(--purple)}.acc.cy{fill:var(--purple)}
+  .fr.open{stroke:var(--ink2);opacity:.45;stroke-width:1.6}.acc.fr{fill:var(--ink2);opacity:.45}
   .dotn{fill:var(--ink)}.dotn.cf,.dotn.gv{fill:var(--ink2)}.dotn.cp,.dotn.us{fill:var(--blue)}.dotn.cy{fill:var(--purple)}
   .selband{fill:var(--cur);opacity:.3}.halo{fill:var(--cur);opacity:.9}.ghost{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:3 2}
   .tie{fill:none;stroke-width:1.4}.tie.us,.tie.cp{stroke:var(--blue)}.tie.gv,.tie.cf{stroke:var(--ink2)}.tie.cy{stroke:var(--purple)}
@@ -255,6 +256,11 @@ const SCORE = (() => {
         h += `<rect x="${x + ls * 0.3}" y="${y}" width="${g.bw[s] - ls * 0.6}" height="${ls * 2}" rx="${ls * 0.5}" class="rcell${rc.dis ? ' dis' : ''}"/><text x="${x + g.bw[s] / 2}" y="${y + ls * 1.45}" class="rc" font-size="${ls * 1.3}">${esc(rc.label)}</text>`;
       }
     }
+    // frame notes (diminution): grey whole notes under the line you write
+    if (spec.ghosts) for (const f of spec.ghosts) {
+      const si = g.staffOf(f.v), st = spec.staves[si], p = pos(g, f.t), top = staffTop(g, p.s, si);
+      h += noteSvg(g, top, yOf(g, p.s, si, st.clef, f.p.d), p.x, f.p, 8, 'fr', null, spec.acc(f.p, f.v));
+    }
     // notes
     const xy = spec.voices.map(() => []);
     spec.voices.forEach((vc, v) => {
@@ -281,7 +287,9 @@ const SCORE = (() => {
     if (spec.figs && spec.figs.length) {
       const si = g.ns - 1;
       for (const f of spec.figs) {
-        const p = pos(g, f.t), y0 = staffTop(g, p.s, si) + 4 * ls + 1.9 * ls;
+        // below the staff, or below a low bass note and its ledger lines
+        const bv = spec.voices.length - 1, bi = spec.voices[bv].ev.findIndex(e => e.start === f.t && e.kind !== 'r'), ny = bi >= 0 && xy[bv][bi] ? xy[bv][bi].y : 0;
+        const p = pos(g, f.t), y0 = Math.max(staffTop(g, p.s, si) + 4 * ls + 1.9 * ls, ny + 1.9 * ls);
         f.lines.forEach((line, j) => { h += `<text x="${p.x}" y="${y0 + j * ls * 1.15}" class="fig" font-size="${ls * 1.15}">${esc(line)}</text>` });
       }
     }
@@ -377,7 +385,10 @@ const RHY = (() => {
   const fresh = bars => Array.from({ length: bars }, (_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === bars - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   const toBars = (R, flat) => { let k = 0; return R.map(bar => bar.filter(x => x[1] === 'a').map(() => flat[k++] || null)) };
   // cu = { sl, b, x, last } for the selected slot
-  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
+  // free8: eighths anywhere (harmonic counterpoint), not just in pairs on the 2nd/4th quarter (Fux)
+  let free8 = false;
+  const setFree8 = b => { free8 = !!b };
+  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? free8 || [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
   const canTie = (R, cu) => cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < R.length - 2;
   const canRest = (cu, dur) => cu && cu.sl.start === 0 && dur >= 2;
   // opts.dots: offer dotted halves and quarters (canons; Fux's florid line has none)
@@ -395,7 +406,7 @@ const RHY = (() => {
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
-  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, keys };
+  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, keys, setFree8 };
 })();
 
 const CPV = (() => {
@@ -406,6 +417,7 @@ const CPV = (() => {
   const shiftOf = () => c.above ? -c.inv : c.inv;
 
   function load(ch, state, saveFn, onSolved) {
+    RHY.setFree8(false);
     stop(); c = ch; s = state; save = saveFn; solvedCb = onSolved;
     AU.setKey(c.mode, 0);
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
@@ -648,11 +660,12 @@ const PLV = (() => {
   const P = POLY, C = CPT;
   let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
   // florid (fifth-species) voices: you choose the rhythm; it lives in s.fr[v], the pitches in s.user[v]
-  let free = [], dur = 4;
+  let free = [], dur = 4, harmonic = false;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
     stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
+    harmonic = (p.cfg.chords || []).length > 0; RHY.setFree8(harmonic);
     free = p.voices.map((pv, v) => !ro && (pv.free || pv.species === 5) && !(pv.copies || []).length && ed[v].some(Boolean));
     if (free.some(Boolean)) {
       s.fr = s.fr || {};
@@ -670,6 +683,7 @@ const PLV = (() => {
   // a free voice's starting rhythm: its locked bars as given, then half notes, a whole at the end
   function freshFor(v) {
     const pv = p.voices[v], L = pv.lock || 0, n = pv.rhythm.length;
+    if (!L && harmonic) return Array.from({ length: n }, (_, b) => b === n - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
     if (!L) return RHY.fresh(n);
     return pv.rhythm.map((bar, b) => b < L ? bar.map(e => [...e]) : b === n - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   }
@@ -792,6 +806,7 @@ const PLV = (() => {
     const pairs = []; for (let v = 0; v + 1 < nv; v++) pairs.push([v, v + 1]);
     return {
       bars: p.voices[0].rhythm.length, sig: signature(), staves, voices, acc: n => accSym(n), pairs, figs, minDur: fixedMin(),
+      ghosts: (p.cfg.frame || []).map(f => ({ v: p.cfg.frame_v || 0, t: f.t, p: f.n })),
       sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: av } : null,
       marks: issues.map(i => ({ v: i.v, i: i.at, err: i.err })), rcells: null,
     };
@@ -815,6 +830,8 @@ const PLV = (() => {
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
     else if (!CHK.on) head = free[av] && D.canon
       ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
+      : free[av] && harmonic
+      ? `<div class="cp-info">${(p.cfg.frame || []).length ? 'Grey whole notes are the frame: each must sound on its downbeat (or right after an appoggiatura). ' : ''}Pick a note value (eighths anywhere, the dot makes it dotted), then tap note names. Chord tones are free; anything else must be a passing tone, neighbor, appoggiatura, escape tone, suspension or anticipation.</div>`
       : free[av]
       ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar.</div>`
       : `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
@@ -845,7 +862,7 @@ const PLV = (() => {
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
-    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon });
+    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic });
   }
   function setDur(d) {
     dur = d;
@@ -1172,6 +1189,7 @@ const LAD = (() => {
     ['Four voices · Fux', [L('4v1', '4·Ⅰ', 'Four voices, first species', 'Three lines against the cantus.'), L('4v2', '4·Ⅱ', 'Four voices, one in second species', 'One voice in halves, three in whole notes.'), L('4v3', '4·Ⅲ', 'Four voices, one in third species', 'One voice in quarters, three in whole notes.'), L('4v4', '4·Ⅳ', 'Four voices, one in fourth species', 'One voice syncopates against three.'), L('4v5', '4·Ⅴ', 'Four voices, one in fifth species', 'One florid line, rhythm chosen as you go, against three.')]],
     ['Canon', [L('can8', 'C8', 'Canon at the octave', 'You write the leader; the follower copies it a bar later, an octave down.'), L('can5', 'C5', 'Canon at the fifth', 'The follower answers a fifth lower.'), L('canr', 'C♫', 'Canon in florid rhythm', 'Mixed rhythms, still strict imitation.'), L('cani', 'C⇅', 'Canon by inversion', 'The follower mirrors your line upside down.'), L('cana', 'C×2', 'Canon by augmentation', 'The follower plays your opening in doubled note values while you carry on.')]],
     ['Chorale · SATB', [L('fb', 'FB', 'Figured bass: triads', 'Realize the figures in soprano, alto and tenor.'), L('fb7', 'FB7', 'Figured bass: sevenths and 6/4', 'Seventh chords resolve; the cadential six-four.'), L('harm', 'Har', 'Harmonize a chorale melody', 'Soprano given: write alto, tenor and bass.')]],
+    ['Toward Bach', [L('dim', 'Dim', 'Diminution', 'Turn a whole-note frame into a florid line: each frame note stays on its downbeat, the figures connect them.'), L('hc', 'HC', 'Harmonic counterpoint', 'A florid line over a figured bass. Dissonance is judged against the chord, so it can fall on the beat.'), L('hc7', 'HC7', 'Harmonic counterpoint: two chords a bar', 'Faster harmony with sevenths and the cadential 6/4. Suspensions over the barline, anticipations into the cadence.')]],
     ['Fugue', [L('ans', 'Ans', 'The answer', 'Write the answer to a subject: real, or tonal?'), L('cs', 'CS', 'Invertible countersubject', 'Write a countersubject that works above and below the subject.'), L('expo', 'Expo', 'Three-voice exposition', 'Answer, countersubject, and a free voice against the third entry.'), L('link', 'Link', 'The link', 'A bar or two from the dominant back to the tonic for the third entry.'), L('seq', 'Seq', 'Sequential episode', 'A model bar on a fragment of the subject, sequenced for you: make every step work.'), L('modep', 'Mod', 'Modulating episode', 'Sequence a fragment, then steer into a new key and cadence there.'), L('invep', 'Inv', 'Invertible episode', 'A two-voice sequence that also works with the voices swapped.'), L('mid', 'Mid', 'Middle entry', 'The subject in a related key, with two free voices that settle there.'), L('str', 'Str', 'Stretto hunt', 'Find every delay and interval where the subject overlaps itself.'), L('pedal', 'Ped', 'Pedal point and stretto', 'The climax: subject and stretto over a dominant pedal, then the final cadence.'), L('proj', 'Wk', 'The weekly fugue', 'One section a day, Monday to Sunday: a short complete fugue every week.')]],
   ];
   const LV = GROUPS.flatMap(([g, ls]) => ls.map(l => ({ ...l, group: g })));
@@ -1324,6 +1342,12 @@ const LAD = (() => {
 **Chorale**
 - Every chord matches its figure (or is a chord of the key), has its third, no doubled leading tone or seventh. Sevenths resolve down by step; the leading tone rises to the tonic in outer voices.
 - Soprano–alto and alto–tenor within an octave; no crossing. End V(7)–I in root position.
+
+**Toward Bach: harmonic counterpoint**
+- Dissonance is judged against the **chord** (from the figures), not interval by interval, so it may fall on the beat. Chord tones are free, and leaps between tones of the same chord (arpeggios) skip the leap rules.
+- Any other note must be one of: **passing tone** (step in, step on, same direction), **neighbor** (step out and back), **appoggiatura** (any approach, resolving by step onto a chord tone), **escape tone** (off the beat: step in, leap of a 3rd or 4th the other way onto a chord tone), **anticipation** (off the beat: the next chord's tone, repeated as the chord arrives), or **suspension** (a chord tone tied into the next chord, resolving down by step).
+- Begin on a chord tone; a chord's seventh resolves down by step when the harmony moves; end on the tonic chord, reached from the dominant.
+- **Diminution:** each grey frame note sounds on its downbeat (any octave), or right after a downbeat appoggiatura that resolves into it.
 
 **Canon**
 - The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.

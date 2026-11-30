@@ -75,13 +75,18 @@ fill words or the mechanism in chat or progress messages (tool calls are fine). 
 pick the liveliest fill, clue it lightly (a jazz nod is welcome), and build with `kind: "mini"`.
 
 ## Counterpoint ladder (Fux tab)
-37 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
+40 levels shown in order each day (Izzy chose "daily/endless puzzles for everything, presented in
 order", both Fux 3-4 voice and Bach-chorale SATB, rule-graded fugue pieces, load-as-you-go):
 species 1-5 · invertible at 8ve/10th/12th (`cpt.rs` `inv`) · 3v and 4v, each species I-V in one voice
 (`PVoice.species` gates the Fux line rules; species 5 = florid, rhythm chosen in the app, stored in `s.fr`) · canons
 (octave, fifth, florid, inversion, augmentation: leader's first bar given (`lock`), leader rhythm `free`
 with dotted values; the app re-derives the follower from `canon` {m, aug, coda}) · figured bass (triads;
-7ths + cadential 6/4) · chorale harmonization · fugue: answer, invertible countersubject, exposition,
+7ths + cadential 6/4) · chorale harmonization · **Toward Bach** (`toward_bach`): diminution (`dim`: decorate
+a chord-tone frame, `Cfg.frame`/`frame_v`, drawn as grey ghost whole notes) and harmonic counterpoint (`hc` one
+triad a bar, `hc7` two chords a bar with sevenths). `Cfg.chords` turns on harmonic mode: upper voices' dissonance
+is judged against the chord (passing, neighbor, appoggiatura, escape, anticipation, suspension; rules `nct`,
+`susp`, `7th-res`, `frame`), arpeggios skip leap rules, eighths go anywhere (`RHY.setFree8`), and the solver drops
+its figured-chord pitch filter. Models: best of 14 solves by `line_shape` (steps vs leaps, NCTs, no noodling) · fugue: answer, invertible countersubject, exposition,
 link, sequential / modulating / invertible episodes (sequences = `Copy` of the model bar per step), middle
 entry, stretto hunt, pedal point + stretto (`PVoice.pedal` window), and the **weekly fugue** (`proj`):
 seven sections, one unlocked per day Monday to Sunday (week 0 = 2026-11-30; bank item = week % N);
@@ -98,6 +103,7 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   (~2 MB, ~6 min; s2 and inv12 are the slow ones). The app shows bank item
   `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
+- Fux style note `oscillate` (a-b-a-b) exempts the suspension cadence (x y | y⌒ x | y ending the line), per Izzy.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
 - Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
   nothing reflows while editing) and note spacing fixed per exercise.

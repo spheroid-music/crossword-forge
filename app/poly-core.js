@@ -9,6 +9,7 @@ const POLY = (() => {
   const letter = n => mod(n.d, 7);
   const same = (x, y) => !!x && !!y && x.d === y.d && x.a === y.a;
   const pc = n => mod(midi(n), 12);
+  const pcName = q => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][mod(q, 12)];
 
   // ---------------------------------------------------------------- keys
   const home = cfg => ({ tonal: cfg.tonal, fin: cfg.fin, tacc: cfg.tacc, minor: cfg.minor });
@@ -131,6 +132,11 @@ const POLY = (() => {
     // the lowest voice that counts as the bass (a pedal point doesn't)
     const bassAt = t => { for (let v = nv - 1; v >= 0; v--) if (sound(v, t) && !isPed(v, t)) return v; return null };
     const crossingErr = !!cfg.satb || (cfg.inv !== null && cfg.inv !== undefined);
+    // harmonic counterpoint: the chord in force at t (index into cfg.chords)
+    const CH = cfg.chords || [], harmonic = CH.length > 0;
+    const chordIx = t => { for (let k = CH.length - 1; k >= 0; k--) if (CH[k].t <= t) return k; return null };
+    const inChord = (t, n) => { const k = chordIx(t); return k === null ? true : CH[k].chord.pcs.includes(pc(n)) };
+    const arpeggio = (ta, a, tb, b) => harmonic && chordIx(ta) === chordIx(tb) && inChord(ta, a) && inChord(tb, b);
 
     // --- per voice: vocabulary and melody
     for (let v = 0; v < nv; v++) {
@@ -169,6 +175,10 @@ const POLY = (() => {
         let rest = false; for (let k = a + 1; k < b; k++) if (ev[k].kind === 'r') rest = true;
         if (rest) { run = []; continue }
         const m = mel(pa, pb);
+        if (arpeggio(ev[a].start, pa, ev[b].start, pb) && !m.repeat) {
+          if (Math.abs(m.dd) > 7) push('melodic', true, v, b, `leap wider than an octave ${name(pa)} → ${name(pb)}`);
+          run = []; continue;
+        }
         if (m.repeat) { if (!cfg.block) push('repeat', false, v, b, 'repeated note') }
         else if (!m.allowed) {
           if (cfg.tonal && Math.abs(m.dd) === 5 && (Math.abs(m.dm) === 8 || Math.abs(m.dm) === 9)) push('leap6', false, v, b, 'a leap of a sixth (fine, but use it sparingly)');
@@ -232,7 +242,66 @@ const POLY = (() => {
       }
       return false;
     };
-    if (!cfg.block) {
+    if (harmonic) {
+      // every voice above the bass: chord tones are free; anything else must be a recognised
+      // non-chord tone (Kirnberger's incidental dissonance); chord sevenths resolve down
+      const step = m => m.step || (m.dd === 0 && Math.abs(m.dm) === 1);
+      for (let v = 0; v < nv - 1; v++) {
+        const ev = evs[v];
+        for (let i = 0; i < ev.length; i++) {
+          if (ev[i].kind === 'r') continue;
+          const pn = ev[i].p; if (!pn) continue;
+          const t = ev[i].start, k = chordIx(t); if (k === null) continue;
+          const c = CH[k].chord;
+          let nxt = null; for (let j = i + 1; j < ev.length; j++) if (ev[j].kind === 'a' || ev[j].kind === 'r') { nxt = j; break }
+          const nxtN = nxt === null || ev[nxt].kind === 'r' ? null : ev[nxt].p;
+          if (c.pcs.includes(pc(pn))) {
+            if (c.pcs.length === 4 && pc(pn) === c.pcs[3] && ev[i].kind === 'a' && nxt !== null && nxtN) {
+              const m = mel(pn, nxtN);
+              if (chordIx(ev[nxt].start) !== k && !(m.dm < 0 && step(m)) && !m.repeat) push('7th-res', true, v, nxt, "the chord's seventh resolves down by step");
+            }
+            continue;
+          }
+          const prv = i > 0 && ev[i - 1].kind !== 'r' ? ev[i - 1].p : null;
+          // undefined = unknown yet, null = a rest or the end, [j, n] = a note
+          const follow = nxt === null || ev[nxt].kind === 'r' ? null : (ev[nxt].p ? [nxt, ev[nxt].p] : undefined);
+          if (ev[i].kind === 't') {
+            let ha = null; for (let j = i - 1; j >= 0; j--) if (ev[j].kind === 'a') { ha = j; break }
+            const heldOk = ha !== null && inChord(ev[ha].start, pn);
+            if (follow === undefined) continue;
+            if (!(follow && heldOk && step(mel(pn, follow[1])) && mel(pn, follow[1]).dm < 0)) push('susp', true, v, i, `${name(pn)} is held into a chord it doesn't belong to: a suspension is held from a chord tone and resolves down by step`);
+            continue;
+          }
+          if (!prv) { push('nct', true, v, i, `${name(pn)} isn't in the chord: begin (or re-enter) on a chord tone`); continue }
+          if (follow === undefined) continue;
+          if (follow === null) { push('nct', true, v, i, `${name(pn)} isn't in the chord and never resolves`); continue }
+          const [j, pz] = follow;
+          const mp = mel(prv, pn), mn = mel(pn, pz), strong = t % 4 === 0;
+          const passing = step(mp) && step(mn) && mp.dir === mn.dir;
+          const neighbor = step(mp) && step(mn) && mp.dir === -mn.dir;
+          const appog = step(mn) && inChord(ev[j].start, pz);
+          const escape = !strong && step(mp) && Math.abs(mn.dd) >= 2 && Math.abs(mn.dd) <= 3 && mp.dir === -mn.dir && inChord(ev[j].start, pz);
+          const anticip = !strong && mn.repeat && chordIx(ev[j].start) !== k && inChord(ev[j].start, pz);
+          if (!(passing || neighbor || appog || escape || anticip)) push('nct', true, v, i, `${name(pn)} isn't in the chord (${c.pcs.map(pcName).join('–')}) and isn't a passing tone, neighbor, appoggiatura, escape tone, suspension or anticipation`);
+        }
+      }
+    }
+    // diminution: the frame note sounds on its downbeat (or right after an appoggiatura there)
+    if ((cfg.frame || []).length && (cfg.frame_v || 0) < nv) {
+      const v = cfg.frame_v || 0, ev = evs[v];
+      for (const f of cfg.frame) {
+        const i = covering(ev, f.t); if (i === null) continue;
+        if (ev[i].kind === 'r') { push('frame', true, v, i, `the frame's ${name(f.n)} belongs on this downbeat`); continue }
+        const pn = ev[i].p; if (!pn) continue;
+        if (pc(pn) === pc(f.n)) continue;
+        let nj = null; for (let j = i + 1; j < ev.length; j++) if (ev[j].kind === 'a' && ev[j].start < f.t + 4) { nj = j; break }
+        if (nj !== null && !ev[nj].p) continue; // not written yet
+        const q = nj === null ? null : ev[nj].p;
+        const m = q ? mel(pn, q) : null;
+        if (!(q && pc(q) === pc(f.n) && (m.step || (m.dd === 0 && Math.abs(m.dm) === 1)))) push('frame', true, v, i, `the frame's ${name(f.n)} belongs on this downbeat (or right after an appoggiatura)`);
+      }
+    }
+    if (!cfg.block && !harmonic) {
       for (let v = 0; v < nv; v++) {
         const ev = evs[v], sp = p.voices[v].species || 0;
         for (let i = 0; i < ev.length; i++) {

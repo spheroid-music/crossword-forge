@@ -12,7 +12,7 @@
 //! `dailies parity-poly` and `node scripts/parity.mjs`; they must agree 100%.
 
 use crate::cpt::{build, ficta_letter, Ev, Kind, Rhythm, BAR};
-use crate::music::{harm, mel, Note, LETTER_SEMIS};
+use crate::music::{harm, mel, Mel, Note, LETTER_SEMIS};
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +37,26 @@ pub struct Cfg {
     pub keys: Vec<Region>, // key changes (fugue: the answer sits in the dominant)
     #[serde(default)]
     pub arrive: Vec<Region>, // cadential arrivals: at time t, the tonic chord of this key, reached from its dominant
+    /// Harmonic counterpoint: the chord in force from each time on. When present, upper voices'
+    /// dissonance is judged against the chord (non-chord-tone types), not interval by interval.
+    #[serde(default)]
+    pub chords: Vec<ChordAt>,
+    /// Diminution: the frame note that voice `frame_v` must sound at each time.
+    #[serde(default)]
+    pub frame: Vec<FrameAt>,
+    #[serde(default)]
+    pub frame_v: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ChordAt {
+    pub t: i32,
+    pub chord: Chord,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct FrameAt {
+    pub t: i32,
+    pub n: Note,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
@@ -318,6 +338,12 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     // the lowest voice that counts as the bass (a pedal point doesn't)
     let bass_at = |t: i32| -> Option<usize> { (0..nv).rev().find(|&v| sound(v, t).is_some() && !is_ped(v, t)) };
     let crossing_err = cfg.satb || cfg.inv.is_some();
+    // harmonic counterpoint: the chord in force at t (index into cfg.chords)
+    let harmonic = !cfg.chords.is_empty();
+    let chord_ix = |t: i32| -> Option<usize> { cfg.chords.iter().rposition(|c| c.t <= t) };
+    let in_chord = |t: i32, n: Note| -> bool { chord_ix(t).map(|k| cfg.chords[k].chord.pcs.contains(&pc(n))).unwrap_or(true) };
+    // two notes of the same chord: an arpeggio, free of the leap rules
+    let arpeggio = |ta: i32, a: Note, tb: i32, b: Note| -> bool { harmonic && chord_ix(ta) == chord_ix(tb) && in_chord(ta, a) && in_chord(tb, b) };
 
     // --- per voice: vocabulary and melody
     for v in 0..nv {
@@ -377,6 +403,13 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 continue;
             }
             let m = mel(pa, pb);
+            if arpeggio(ev[a].start, pa, ev[b].start, pb) && !m.is_repeat() {
+                if m.dd.abs() > 7 {
+                    push(&mut out, "melodic", true, v, b, format!("leap wider than an octave {} → {}", pa.name(), pb.name()));
+                }
+                run.clear();
+                continue;
+            }
             if m.is_repeat() {
                 if !cfg.block {
                     push(&mut out, "repeat", false, v, b, "repeated note".into());
@@ -484,7 +517,101 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
         }
         false
     };
-    if !cfg.block {
+    if harmonic {
+        // every voice above the bass: chord tones are free; anything else must be a recognised
+        // non-chord tone (Kirnberger's incidental dissonance); chord sevenths resolve down
+        let step = |m: Mel| m.is_step() || (m.dd == 0 && m.dm.abs() == 1);
+        for v in 0..nv.saturating_sub(1) {
+            let ev = &evs[v];
+            for i in 0..ev.len() {
+                if ev[i].kind == Kind::Rest {
+                    continue;
+                }
+                let Some(pn) = ev[i].p else { continue };
+                let t = ev[i].start;
+                let Some(k) = chord_ix(t) else { continue };
+                let c = &cfg.chords[k].chord;
+                let nxt = (i + 1..ev.len()).find(|&j| ev[j].kind == Kind::Attack || ev[j].kind == Kind::Rest);
+                let nxt_n = nxt.and_then(|j| if ev[j].kind == Kind::Rest { None } else { ev[j].p });
+                if c.pcs.contains(&pc(pn)) {
+                    // the chord's seventh resolves down by step when the harmony moves on
+                    if c.pcs.len() == 4 && pc(pn) == c.pcs[3] && ev[i].kind == Kind::Attack {
+                        if let (Some(j), Some(nn)) = (nxt, nxt_n) {
+                            let m = mel(pn, nn);
+                            if chord_ix(ev[j].start) != Some(k) && !(m.dm < 0 && step(m)) && !m.is_repeat() {
+                                push(&mut out, "7th-res", true, v, j, "the chord's seventh resolves down by step".into());
+                            }
+                        }
+                    }
+                    continue;
+                }
+                let prv = if i > 0 && ev[i - 1].kind != Kind::Rest { ev[i - 1].p } else { None };
+                // what follows: None = unknown yet, Some(None) = a rest or the end, Some(Some(n)) = a note
+                let follow: Option<Option<(usize, Note)>> = match nxt {
+                    None => Some(None),
+                    Some(j) if ev[j].kind == Kind::Rest => Some(None),
+                    Some(j) => ev[j].p.map(|q| Some((j, q))),
+                };
+                if ev[i].kind == Kind::Tie {
+                    // a suspension: held over from a chord tone, resolving down by step
+                    let held_ok = (0..i).rev().find(|&j| ev[j].kind == Kind::Attack).map(|j| in_chord(ev[j].start, pn)).unwrap_or(false);
+                    match follow {
+                        Some(Some((_, nn))) if held_ok && step(mel(pn, nn)) && mel(pn, nn).dm < 0 => {}
+                        None => {}
+                        _ => push(&mut out, "susp", true, v, i, format!("{} is held into a chord it doesn't belong to: a suspension is held from a chord tone and resolves down by step", pn.name())),
+                    }
+                    continue;
+                }
+                let Some(pa) = prv else {
+                    push(&mut out, "nct", true, v, i, format!("{} isn't in the chord: begin (or re-enter) on a chord tone", pn.name()));
+                    continue;
+                };
+                let Some(fol) = follow else { continue };
+                let Some((j, pz)) = fol else {
+                    push(&mut out, "nct", true, v, i, format!("{} isn't in the chord and never resolves", pn.name()));
+                    continue;
+                };
+                let (mp, mn) = (mel(pa, pn), mel(pn, pz));
+                let strong = t % 4 == 0;
+                let passing = step(mp) && step(mn) && mp.dir() == mn.dir();
+                let neighbor = step(mp) && step(mn) && mp.dir() == -mn.dir();
+                // leapt into, left by step onto a chord tone: appoggiatura / incomplete neighbor
+                let appog = step(mn) && in_chord(ev[j].start, pz);
+                let escape = !strong && step(mp) && (2..=3).contains(&mn.dd.abs()) && mp.dir() == -mn.dir() && in_chord(ev[j].start, pz);
+                let anticip = !strong && mn.is_repeat() && chord_ix(ev[j].start) != Some(k) && in_chord(ev[j].start, pz);
+                if !(passing || neighbor || appog || escape || anticip) {
+                    let names: Vec<String> = c.pcs.iter().map(|&q| crate::music::pc_name(q)).collect();
+                    push(&mut out, "nct", true, v, i, format!("{} isn't in the chord ({}) and isn't a passing tone, neighbor, appoggiatura, escape tone, suspension or anticipation", pn.name(), names.join("–")));
+                }
+            }
+        }
+    }
+    // diminution: the frame note sounds on its downbeat (or right after an appoggiatura there)
+    if !cfg.frame.is_empty() && cfg.frame_v < nv {
+        let v = cfg.frame_v;
+        let ev = &evs[v];
+        for f in &cfg.frame {
+            let Some(i) = covering(ev, f.t) else { continue };
+            if ev[i].kind == Kind::Rest {
+                push(&mut out, "frame", true, v, i, format!("the frame's {} belongs on this downbeat", f.n.name()));
+                continue;
+            }
+            let Some(pn) = ev[i].p else { continue };
+            if pc(pn) == pc(f.n) {
+                continue;
+            }
+            // an appoggiatura on the downbeat, resolving by step into the frame note within the half bar
+            let nj = (i + 1..ev.len()).find(|&j| ev[j].kind == Kind::Attack && ev[j].start < f.t + 4);
+            if nj.map(|j| ev[j].p.is_none()).unwrap_or(false) {
+                continue; // not written yet
+            }
+            match nj.and_then(|j| ev[j].p) {
+                Some(q) if pc(q) == pc(f.n) && (mel(pn, q).is_step() || (mel(pn, q).dd == 0 && mel(pn, q).dm.abs() == 1)) => {}
+                _ => push(&mut out, "frame", true, v, i, format!("the frame's {} belongs on this downbeat (or right after an appoggiatura)", f.n.name())),
+            }
+        }
+    }
+    if !cfg.block && !harmonic {
         for v in 0..nv {
             let ev = &evs[v];
             let sp = p.voices[v].species;
@@ -926,7 +1053,7 @@ pub fn solve(p: &Puzzle, rng: &mut Rng, limit: usize) -> Option<Notes> {
     let mut user: Notes = p.voices.iter().map(|pv| vec![None; attacks(&pv.rhythm)]).collect();
     let mut nodes = 0usize;
     // figures tell the solver which pitch classes may sound at each bass attack
-    let figs_at: Option<Vec<(i32, Vec<i32>)>> = if p.cfg.figures.is_empty() {
+    let figs_at: Option<Vec<(i32, Vec<i32>)>> = if p.cfg.figures.is_empty() || !p.cfg.chords.is_empty() {
         None
     } else {
         let bv = p.voices.len() - 1;

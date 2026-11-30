@@ -76,6 +76,11 @@ impl Harm {
 }
 
 /// Melodic interval from `a` to `b`.
+/// A pitch class as a name.
+pub fn pc_name(q: i32) -> String {
+    ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"][q.rem_euclid(12) as usize].to_string()
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Mel {
     pub dd: i32, // signed diatonic steps

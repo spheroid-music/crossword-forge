@@ -7,7 +7,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 IDS = ["s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5",
-       "can8", "can5", "canr", "cani", "cana", "fb", "fb7", "harm", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str",
+       "can8", "can5", "canr", "cani", "cana", "fb", "fb7", "harm", "dim", "hc", "hc7", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str",
        "pedal", "proj"]
 import datetime, os, zoneinfo
 # the ladder serves bank item (dayIdx*7 + j) % N, dayIdx counted from 2026-11-29
@@ -79,7 +79,7 @@ with sync_playwright() as p:
             txt = pg.inner_text('#cp-issues').split('\n')[0] if lid != 'str' else pg.inner_text('#cp-info')
             ok = 'Correct' in txt or (lid == 'str' and 'found' in txt)
             res.append((lid, ok, txt[:60]))
-            if lid in ('s5', '3v5', 'canr', 'cana', 'harm', 'str', 'expo', 'ans', 'link', 'seq', 'modep', 'invep', 'mid', 'pedal', 'proj'):
+            if lid in ('s5', '3v5', 'canr', 'cana', 'harm', 'dim', 'hc', 'hc7', 'str', 'expo', 'ans', 'link', 'seq', 'modep', 'invep', 'mid', 'pedal', 'proj'):
                 pg.screenshot(path=f'work/l_{name}_{lid}.png')
             over = pg.evaluate("document.documentElement.scrollHeight-innerHeight")
             if over > 1:

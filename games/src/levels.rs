@@ -15,9 +15,9 @@ use crate::poly::{self, Answer, Cfg, Chord, Copy, Notes, PVoice, Puzzle};
 use crate::rng::Rng;
 use serde_json::{json, Value};
 
-pub const IDS: [&str; 37] = [
+pub const IDS: [&str; 40] = [
     "s1", "s2", "s3", "s4", "s5", "inv8", "inv10", "inv12", "3v1", "3v2", "3v3", "3v4", "3v5", "4v1", "4v2", "4v3", "4v4", "4v5", "can8", "can5", "canr", "cani", "cana",
-    "fb", "fb7", "harm", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str", "pedal", "proj",
+    "fb", "fb7", "harm", "dim", "hc", "hc7", "ans", "cs", "expo", "link", "seq", "modep", "invep", "mid", "str", "pedal", "proj",
 ];
 
 use Kind::{Attack as A, Rest as R};
@@ -49,6 +49,9 @@ pub fn make(id: &str, rng: &mut Rng) -> Value {
             "fb" => chorale(0, rng),
             "fb7" => chorale(1, rng),
             "harm" => chorale(2, rng),
+            "dim" => toward_bach(0, rng),
+            "hc" => toward_bach(1, rng),
+            "hc7" => toward_bach(2, rng),
             "ans" => answer_level(rng),
             "cs" => countersubject(rng),
             "str" => stretto_level(rng),
@@ -446,21 +449,15 @@ fn figure(cfg: &Cfg, c: Ch) -> String {
     }
     lines.join("/")
 }
-fn chorale(kind: u8, rng: &mut Rng) -> Option<Value> {
-    let mut cfg = random_key(rng, 35);
-    cfg.block = true;
-    cfg.start = true;
-    cfg.end = true;
-    cfg.satb = true;
-    let bars = 4 + rng.below(2);
-    let n = 2 * (bars - 1) + 1;
-    let prog = progression(n, kind == 1, cfg.minor, rng);
-    let mut r: Rhythm = bars_of(vec![(4, A), (4, A)], bars - 1);
-    r.push(vec![(8, A)]);
-    // bass line: nearest octave, with an occasional octave leap
+fn chord_of(cfg: &Cfg, c: Ch) -> Chord {
+    let pcs = (0..if c.sev { 4 } else { 3 }).map(|k| { let (l, a) = tone(cfg, c, k); (LETTER_SEMIS[l] + a).rem_euclid(12) }).collect();
+    Chord { pcs, degree: c.deg, fig: figure(cfg, c) }
+}
+/// A progression's bass: the inversion's tone in the nearest octave, with an occasional octave leap.
+fn bass_for(cfg: &Cfg, prog: &[Ch], rng: &mut Rng) -> Option<Vec<Note>> {
     let mut bass: Vec<Note> = vec![];
     for (i, &c) in prog.iter().enumerate() {
-        let (l, a) = tone(&cfg, c, c.inv);
+        let (l, a) = tone(cfg, c, c.inv);
         let cands: Vec<i32> = (16..=28i32).filter(|d| d.rem_euclid(7) as usize == l).collect();
         let d = match bass.last() {
             None => *cands.iter().find(|&&d| d >= 19).unwrap_or(&cands[0]),
@@ -475,13 +472,21 @@ fn chorale(kind: u8, rng: &mut Rng) -> Option<Value> {
     if (bass.last().unwrap().d - 21).abs() > 5 {
         return None;
     }
-    let figs: Vec<Option<Chord>> = prog
-        .iter()
-        .map(|&c| {
-            let pcs = (0..if c.sev { 4 } else { 3 }).map(|k| { let (l, a) = tone(&cfg, c, k); (LETTER_SEMIS[l] + a).rem_euclid(12) }).collect();
-            Some(Chord { pcs, degree: c.deg, fig: figure(&cfg, c) })
-        })
-        .collect();
+    Some(bass)
+}
+fn chorale(kind: u8, rng: &mut Rng) -> Option<Value> {
+    let mut cfg = random_key(rng, 35);
+    cfg.block = true;
+    cfg.start = true;
+    cfg.end = true;
+    cfg.satb = true;
+    let bars = 4 + rng.below(2);
+    let n = 2 * (bars - 1) + 1;
+    let prog = progression(n, kind == 1, cfg.minor, rng);
+    let mut r: Rhythm = bars_of(vec![(4, A), (4, A)], bars - 1);
+    r.push(vec![(8, A)]);
+    let bass = bass_for(&cfg, &prog, rng)?;
+    let figs: Vec<Option<Chord>> = prog.iter().map(|&c| Some(chord_of(&cfg, c))).collect();
     cfg.figures = figs.clone();
     let mk = |name: &str, lo: i32, hi: i32| voice(name, r.clone(), lo, hi);
     let mut b = mk("Bass", 16, 28);
@@ -502,6 +507,191 @@ fn chorale(kind: u8, rng: &mut Rng) -> Option<Value> {
     let model: Notes = vec![vec![None; n], full[1].clone(), full[2].clone(), full[3].clone()];
     let sub = format!("{} · write alto, tenor and bass under the melody", key_name(&q.cfg));
     finish(q, model, grand(), "Harmonize a chorale melody", sub)
+}
+
+// ---------------------------------------------------------------- toward Bach: diminution, harmonic counterpoint
+/// Bar figures for a florid line over a slow bass: eighths anywhere, dotted values.
+const DIM: [&[(i32, Kind)]; 12] = [
+    &[(2, A), (2, A), (2, A), (2, A)],
+    &[(1, A), (1, A), (1, A), (1, A), (2, A), (2, A)],
+    &[(2, A), (2, A), (1, A), (1, A), (1, A), (1, A)],
+    &[(1, A), (1, A), (1, A), (1, A), (1, A), (1, A), (1, A), (1, A)],
+    &[(2, A), (1, A), (1, A), (2, A), (1, A), (1, A)],
+    &[(3, A), (1, A), (2, A), (2, A)],
+    &[(4, A), (1, A), (1, A), (1, A), (1, A)],
+    &[(1, A), (1, A), (2, A), (1, A), (1, A), (2, A)],
+    &[(2, A), (1, A), (1, A), (4, A)],
+    &[(3, A), (1, A), (3, A), (1, A)],
+    &[(4, A), (2, A), (2, A)],
+    &[(2, A), (2, A), (4, A)],
+];
+/// After a half note on beat 3: held into the next bar (a suspension when the harmony moves).
+const DIM_TIES: [&[(i32, Kind)]; 3] = [&[(4, T), (2, A), (2, A)], &[(4, T), (1, A), (1, A), (2, A)], &[(4, T), (2, A), (1, A), (1, A)]];
+fn dim_rhythm(bars: usize, ties: bool, rng: &mut Rng) -> Rhythm {
+    let mut r: Rhythm = vec![];
+    for b in 0..bars {
+        if b == bars - 1 {
+            r.push(vec![(8, A)]);
+            break;
+        }
+        let after_half = r.last().map(|p| *p.last().unwrap() == (4, A)).unwrap_or(false);
+        if ties && after_half && rng.below(2) == 0 {
+            r.push(DIM_TIES[rng.below(DIM_TIES.len())].to_vec());
+        } else {
+            r.push(DIM[rng.below(DIM.len())].to_vec());
+        }
+    }
+    r
+}
+/// 0: diminution of a chord-tone frame; 1: harmonic counterpoint, one triad a bar;
+/// 2: two chords a bar with sevenths.
+fn toward_bach(kind: u8, rng: &mut Rng) -> Option<Value> {
+    let mut cfg = random_key(rng, 35);
+    let bars = 4 + rng.below(2);
+    let per = if kind == 2 { 2 } else { 1 };
+    let n = per * (bars - 1) + 1;
+    let prog = progression(n, kind == 2, cfg.minor, rng);
+    let bass = bass_for(&cfg, &prog, rng)?;
+    let step_t = BAR / per as i32;
+    cfg.chords = prog.iter().enumerate().map(|(i, &c)| poly::ChordAt { t: i as i32 * step_t, chord: chord_of(&cfg, c) }).collect();
+    cfg.figures = prog.iter().map(|&c| Some(chord_of(&cfg, c))).collect();
+    cfg.arrive = vec![region(poly::home(&cfg), (bars as i32 - 1) * BAR)];
+    let br: Rhythm = if per == 2 {
+        let mut r = bars_of(vec![(4, A), (4, A)], bars - 1);
+        r.push(vec![(8, A)]);
+        r
+    } else {
+        whole(bars)
+    };
+    let (lo, hi) = (29, 38);
+    let mut b = voice("Bass", br, 16, 28);
+    b.given = bass.iter().map(|&n| Some(n)).collect();
+    let staves = json!([{"clef": "treble", "voices": [0]}, {"clef": "bass", "voices": [1]}]);
+    let key = key_name(&cfg);
+    // the frame: a chord tone per bar, moving mostly by step or third, closing by step on the tonic
+    let mut frame: Vec<Note> = vec![];
+    if kind == 0 {
+        let ton = poly::tonic_pc(&poly::home(&cfg));
+        let ok = |q: &Puzzle| poly::errors(&poly::check(q, &poly::assemble(q, &vec![vec![], vec![]]), true)) == 0;
+        for _ in 0..200 {
+            frame.clear();
+            for bi in 0..bars {
+                let c = &cfg.chords[bi].chord;
+                let cands: Vec<Note> = (lo + 1..=hi - 1).flat_map(|d| (-1..=1).map(move |a| Note::new(d, a))).filter(|&nn| c.pcs.contains(&pcn(nn)) && nn.a == poly::key_acc(&poly::home(&cfg), nn.d.rem_euclid(7) as usize) + if cfg.minor && pcn(nn) == (ton + 11) % 12 { 1 } else { 0 }).collect();
+                let pick: Vec<Note> = match frame.last() {
+                    None => cands.iter().copied().filter(|nn| (31..=35).contains(&nn.d)).collect(),
+                    Some(p) if bi == bars - 1 => cands.iter().copied().filter(|nn| pcn(*nn) == ton && (nn.d - p.d).abs() == 1).collect(),
+                    Some(p) => {
+                        // a repeated frame note now and then, never twice running
+                        let rep_ok = frame.len() < 2 || frame[frame.len() - 2].d != p.d;
+                        let r = rep_ok && rng.below(6) == 0;
+                        cands.iter().copied().filter(|nn| (1..=2).contains(&(nn.d - p.d).abs()) || (nn.d == p.d && r)).collect()
+                    }
+                };
+                if pick.is_empty() {
+                    break;
+                }
+                frame.push(pick[rng.below(pick.len())]);
+            }
+            if frame.len() < bars {
+                continue;
+            }
+            let mut f = voice("Melody", whole(bars), lo, hi);
+            f.given = frame.iter().map(|&n| Some(n)).collect();
+            if ok(&Puzzle { cfg: cfg.clone(), voices: vec![f, b.clone()] }) {
+                break;
+            }
+            frame.clear();
+        }
+        if frame.len() != bars {
+            return None;
+        }
+        cfg.frame = frame.iter().enumerate().map(|(i, &nn)| poly::FrameAt { t: i as i32 * BAR, n: nn }).collect();
+        cfg.frame_v = 0;
+    }
+    // the model: a florid line, frame notes on the downbeats; the solver fills the rest
+    let mr = dim_rhythm(bars, kind > 0, rng);
+    let mut m = voice("Melody", mr.clone(), lo, hi);
+    if kind == 0 {
+        let mut k = 0;
+        for (bi, bar) in mr.iter().enumerate() {
+            m.given[k] = Some(frame[bi]);
+            k += bar.iter().filter(|e| e.1 == A).count();
+        }
+    }
+    let mp = Puzzle { cfg: cfg.clone(), voices: vec![m, b.clone()] };
+    // keep the most shapely of several solutions
+    let mut best: Option<(i32, Notes)> = None;
+    for _ in 0..14 {
+        let Some(sol) = poly::solve(&mp, rng, 60_000) else { continue };
+        let full = poly::assemble(&mp, &sol);
+        let is = poly::check(&mp, &full, true);
+        if poly::errors(&is) > 0 {
+            continue;
+        }
+        let sc = 4 * is.len() as i32 + line_shape(&cfg, &mr, &full[0]);
+        if best.as_ref().map(|b| sc < b.0).unwrap_or(true) {
+            best = Some((sc, full));
+        }
+    }
+    let full = best?.1;
+    let mut u = voice("Melody", mr, lo, hi);
+    u.free = true;
+    let p = Puzzle { cfg, voices: vec![u, b] };
+    let model: Notes = vec![full[0].clone(), vec![None; bass.len()]];
+    let (title, sub) = match kind {
+        0 => ("Diminution: decorate a frame", format!("{key} · keep each grey frame note on its downbeat and fill the bar around it")),
+        1 => ("Harmonic counterpoint: a chord a bar", format!("{key} · a florid line over a figured bass: dissonance is judged against the chord")),
+        _ => ("Harmonic counterpoint: two chords a bar", format!("{key} · sevenths resolve down; suspensions, anticipations and escape tones welcome")),
+    };
+    finish(p, model, staves, title, sub)
+}
+/// Lower is better: a florid line with direction, a few leaps, some non-chord tones and no noodling.
+fn line_shape(cfg: &Cfg, r: &Rhythm, line: &[Option<Note>]) -> i32 {
+    let mut starts = vec![];
+    let mut t = 0;
+    for bar in r {
+        for &(d, k) in bar {
+            if k == A {
+                starts.push(t);
+            }
+            t += d;
+        }
+    }
+    let ns: Vec<(i32, Note)> = starts.iter().zip(line).filter_map(|(&t, n)| n.map(|n| (t, n))).collect();
+    let mut sc = 0;
+    let (mut leaps, mut nct) = (0, 0);
+    for w in ns.windows(3) {
+        let (a, b, c) = (w[0].1, w[1].1, w[2].1);
+        if a.d == c.d && b.d != a.d {
+            sc += 4; // there and back again
+        }
+    }
+    for w in ns.windows(2) {
+        let dd = (w[1].1.d - w[0].1.d).abs();
+        if dd == 0 {
+            sc += 5;
+        }
+        if dd >= 2 {
+            leaps += 1;
+        }
+    }
+    for &(t, n) in &ns {
+        if let Some(c) = cfg.chords.iter().rev().find(|c| c.t <= t) {
+            if !c.chord.pcs.contains(&pcn(n)) {
+                nct += 1;
+            }
+        }
+    }
+    let m = ns.len().max(1) as i32;
+    let lo = ns.iter().map(|x| x.1.d).min().unwrap_or(0);
+    let hi = ns.iter().map(|x| x.1.d).max().unwrap_or(0);
+    // aim for roughly a quarter leaps, a third non-chord tones, and at least a sixth of range
+    sc += (4 * leaps - m).abs() + (3 * nct - m).abs() + 4 * (5 - (hi - lo)).max(0);
+    sc
+}
+fn pcn(n: Note) -> i32 {
+    n.midi().rem_euclid(12)
 }
 
 // ---------------------------------------------------------------- fugue subjects
