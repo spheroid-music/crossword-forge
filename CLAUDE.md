@@ -103,7 +103,6 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   (~2 MB, ~6 min; s2 and inv12 are the slow ones). The app shows bank item
   `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
-- Fux style note `oscillate` (a-b-a-b) exempts the suspension cadence (x y | y⌒ x | y ending the line), per Izzy.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
 - Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
   nothing reflows while editing) and note spacing fixed per exercise.

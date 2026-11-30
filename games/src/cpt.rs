@@ -281,9 +281,7 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
 
     for w in att.windows(4) {
         let ps: Vec<Option<Note>> = w.iter().map(|&i| ev[i].p).collect();
-        // the suspension cadence (7-6-8 above, 2-3-1 below) sounds x y | y⌒ x | y: not a wobble
-        let cadence = Some(&w[3]) == att.last() && ev.get(w[1] + 1).map(|e| e.kind == Kind::Tie).unwrap_or(false);
-        if ps.iter().all(|p| p.is_some()) && ps[0] == ps[2] && ps[1] == ps[3] && ps[0] != ps[1] && !cadence {
+        if ps.iter().all(|p| p.is_some()) && ps[0] == ps[2] && ps[1] == ps[3] && ps[0] != ps[1] {
             push(&mut out, "oscillate", false, w[3], "the line wobbles back and forth between two notes".into());
         }
     }

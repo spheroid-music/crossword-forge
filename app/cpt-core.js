@@ -145,9 +145,7 @@ const CPT = (() => {
     }
     for (let w = 0; w + 3 < att.length; w++) {
       const ps = [0, 1, 2, 3].map(k => ev[att[w + k]].p);
-      // the suspension cadence (7-6-8 above, 2-3-1 below) sounds x y | y⌒ x | y: not a wobble
-      const cadence = w + 3 === att.length - 1 && !!ev[att[w + 1] + 1] && ev[att[w + 1] + 1].kind === 't';
-      if (ps.every(Boolean) && same(ps[0], ps[2]) && same(ps[1], ps[3]) && !same(ps[0], ps[1]) && !cadence) push('oscillate', false, att[w + 3], 'the line wobbles back and forth between two notes');
+      if (ps.every(Boolean) && same(ps[0], ps[2]) && same(ps[1], ps[3]) && !same(ps[0], ps[1])) push('oscillate', false, att[w + 3], 'the line wobbles back and forth between two notes');
     }
 
     const nxt = i => sounding.find(j => j > i);
