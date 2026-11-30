@@ -9,16 +9,20 @@
 // ---------------------------------------------------------------- audio
 const AU = {
   ctx: null,
-  // everything goes through a master gain into a compressor, so playback can be loud
-  // without clipping when several voices sound at once
+  // everything goes through a pre-gain, a hard compressor and a make-up gain: loud, but four
+  // voices at once still don't clip
   get() {
     if (!this.ctx) {
       try {
         const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         const comp = c.createDynamicsCompressor();
-        comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
-        this.out = c.createGain(); this.out.gain.value = 2.6;
-        this.out.connect(comp); comp.connect(c.destination);
+        comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
+        this.out = c.createGain(); this.out.gain.value = 3.6;
+        const post = c.createGain(); post.gain.value = 2.0;
+        this.out.connect(comp); comp.connect(post); post.connect(c.destination);
+        // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
+        const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
+        this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9) };
       } catch (e) { }
     }
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
@@ -27,7 +31,10 @@ const AU = {
   tone(m, t, dur, type = 'triangle', vol = 0.16) {
     const c = this.get(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), f = 440 * Math.pow(2, (m - 69) / 12);
-    o.type = type; o.frequency.value = f; o.connect(g); g.connect(this.out || c.destination);
+    // 'triangle' (your notes) and 'sine' (given notes) use the custom timbres
+    const w = this.waves && (type === 'triangle' ? this.waves.bright : type === 'sine' ? this.waves.warm : null);
+    if (w) o.setPeriodicWave(w); else o.type = type;
+    o.frequency.value = f; o.connect(g); g.connect(this.out || c.destination);
     const t0 = c.currentTime + t;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
     g.gain.setTargetAtTime(vol * 0.55, t0 + 0.05, 0.25); g.gain.setTargetAtTime(0, t0 + Math.max(0.05, dur - 0.06), 0.03);
