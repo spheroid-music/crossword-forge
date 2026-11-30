@@ -46,6 +46,9 @@ pub struct Cfg {
     pub frame: Vec<FrameAt>,
     #[serde(default)]
     pub frame_v: usize,
+    /// Rhythmic independence: [your voice, the subject's voice]; bars in lockstep cost a style note.
+    #[serde(default)]
+    pub indep: Option<[usize; 2]>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -449,6 +452,20 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 run.push((a, m.dir()));
             } else {
                 run.clear();
+            }
+        }
+    }
+
+    // --- rhythmic independence (countersubject): not the subject's rhythm, bar for bar
+    if let Some([u, sv]) = cfg.indep {
+        if u < nv && sv < nv {
+            let at = |v: usize, b: i32| -> Vec<i32> { evs[v].iter().filter(|e| e.kind == Kind::Attack && e.start / BAR == b).map(|e| e.start).collect() };
+            for b in 0..(end_t + BAR - 1) / BAR {
+                let (a, x) = (at(u, b), at(sv, b));
+                if a.len() >= 3 && a == x {
+                    let i = evs[u].iter().position(|e| e.kind == Kind::Attack && e.start / BAR == b).unwrap();
+                    push(&mut out, "lockstep", false, u, i, "your rhythm moves in lockstep with the subject here: move while it holds, hold while it moves".into());
+                }
             }
         }
     }

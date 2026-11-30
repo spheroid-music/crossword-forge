@@ -871,7 +871,7 @@ const PLV = (() => {
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
-    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic });
+    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic || !!D.dots });
   }
   function setDur(d) {
     dur = d;
@@ -1363,7 +1363,7 @@ const LAD = (() => {
 
 **Fugue**
 - The answer is the subject a fifth higher, in the dominant key (real), except in the head: if the subject opens on 5̂, or leaps between 1̂ and 5̂ at the start, those opening 5̂s are answered by 1̂ (and 1̂s by 5̂). That's the tonal answer. Everything from the first other note on is real, so the mutation always falls on a leap: 5̂ up to 1̂ becomes 1̂ up to 5̂, a fourth becomes a fifth.
-- An invertible countersubject must also work an octave lower, under the subject.
+- An invertible countersubject must also work an octave lower, under the subject. Its rhythm is yours: move while the subject holds and hold while it moves. A bar of three or more notes in exactly the subject's rhythm costs a style note (lockstep).
 - Links and episodes **arrive**: on the new key's tonic chord, reached from its dominant (the leading tone rising, or the bass falling 5 to 1).
 - Sequences: purple notes copy your model bar a step (or a third) further each time. The joins between steps are checked like any other notes, so the model bar has to lead smoothly into its own copy.
 - A pedal point may clash with anything; above it, the lowest moving voice counts as the bass.

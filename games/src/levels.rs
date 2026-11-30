@@ -1191,14 +1191,19 @@ fn countersubject(rng: &mut Rng) -> Option<Value> {
     let cr = complement(&sr, s.offset > 0 || rng.below(2) == 0, rng);
     let mut cfg = s.cfg.clone();
     cfg.inv = Some(-7);
-    let cs = voice("Soprano (countersubject)", cr, s.td + 2, s.td + 12);
+    cfg.indep = Some([0, 1]);
+    // the model keeps its complementary rhythm; yours is free
+    let mut cs = voice("Soprano (countersubject)", cr, s.td + 2, s.td + 12);
+    cs.free = true;
     let mut alto = voice("Alto (subject)", sr, s.td - 4, s.td + 9);
     alto.given = sg;
     let p = Puzzle { cfg, voices: vec![cs, alto] };
     let sol = poly::solve_best(&p, rng, 4, 60_000)?;
-    let sub = format!("{} · it must also work an octave lower, under the subject{}", key_name(&p.cfg), s.label());
+    let sub = format!("{} · your rhythm: move while the subject holds · it must also work an octave lower{}", key_name(&p.cfg), s.label());
     let staves = staves_each(&p);
-    finish(p, sol, staves, "Fugue · invertible countersubject", sub)
+    let mut v = finish(p, sol, staves, "Fugue · invertible countersubject", sub)?;
+    v["dots"] = json!(true);
+    Some(v)
 }
 /// Every clean (delay, interval) for a stretto of `s`.
 fn stretto_table(s: &Subject) -> (Vec<i32>, Vec<Vec<bool>>) {

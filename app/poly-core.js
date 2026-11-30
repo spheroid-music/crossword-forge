@@ -201,6 +201,21 @@ const POLY = (() => {
       }
     }
 
+    // --- rhythmic independence (countersubject): not the subject's rhythm, bar for bar
+    if (cfg.indep) {
+      const [u, sv] = cfg.indep;
+      if (u < nv && sv < nv) {
+        const at = (v, b) => evs[v].filter(e => e.kind === 'a' && Math.floor(e.start / BAR) === b).map(e => e.start);
+        for (let b = 0; b < Math.floor((endT + BAR - 1) / BAR); b++) {
+          const a = at(u, b), x = at(sv, b);
+          if (a.length >= 3 && a.length === x.length && a.every((t, k) => t === x[k])) {
+            const i = evs[u].findIndex(e => e.kind === 'a' && Math.floor(e.start / BAR) === b);
+            push('lockstep', false, u, i, 'your rhythm moves in lockstep with the subject here: move while it holds, hold while it moves');
+          }
+        }
+      }
+    }
+
     // --- crossing, spacing, ranges
     const RNG = [[60, 79], [55, 74], [48, 67], [40, 62]];
     for (const t of times) {

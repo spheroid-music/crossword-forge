@@ -362,6 +362,18 @@ fn parity_poly(out: &str, per: usize) {
                 let f = k % 3 != 1;
                 cases.push(json!({"puzzle": p, "user": u, "notes": full, "full": f, "issues": poly::check(&p, &full, f)}));
             }
+            // a free countersubject written in the subject's own rhythm (a third above it)
+            if let Some([uv, sv]) = p.cfg.indep {
+                let mut q = p.clone();
+                q.voices[uv].rhythm = q.voices[sv].rhythm.clone();
+                let sub: Vec<Option<Note>> = q.voices[sv].given.clone();
+                q.voices[uv].given = vec![None; sub.len()];
+                let mut u: poly::Notes = vec![vec![]; q.voices.len()];
+                u[uv] = sub.iter().map(|n| n.map(|n| poly::shift(n, 2, 4))).collect();
+                u[sv] = vec![None; sub.len()];
+                let full = poly::assemble(&q, &u);
+                cases.push(json!({"puzzle": q, "user": u, "notes": full, "full": true, "issues": poly::check(&q, &full, true)}));
+            }
             }
         }
     }
