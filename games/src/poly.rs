@@ -641,7 +641,8 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
 
     // --- counterpoint: opening and close
     if !cfg.block && cfg.start {
-        if let Some(&t) = times.iter().find(|&&t| (0..nv).filter(|&v| sound(v, t).is_some()).count() >= 2) {
+        let scheduled = |v: usize, t: i32| covering(&evs[v], t).map(|i| evs[v][i].kind != Kind::Rest).unwrap_or(false);
+        if let Some(&t) = times.iter().find(|&&t| (0..nv).filter(|&v| scheduled(v, t)).count() >= 2) {
             if (0..nv).all(|v| settled(v, t)) {
                 let bass = bass_at(t).unwrap();
                 let bn = sound(bass, t).unwrap().1;

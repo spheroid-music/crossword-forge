@@ -354,7 +354,8 @@ const POLY = (() => {
 
     // --- counterpoint: opening and close
     if (!cfg.block && cfg.start) {
-      const t = times.find(t => { let c = 0; for (let v = 0; v < nv; v++) if (sound(v, t)) c++; return c >= 2 });
+      const scheduled = (v, t) => { const i = covering(evs[v], t); return i !== null && evs[v][i].kind !== 'r' };
+      const t = times.find(t => { let c = 0; for (let v = 0; v < nv; v++) if (scheduled(v, t)) c++; return c >= 2 });
       if (t !== undefined) {
         let ok = true; for (let v = 0; v < nv; v++) if (!settled(v, t)) ok = false;
         if (ok) {

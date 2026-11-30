@@ -62,7 +62,19 @@ const ICON = (() => {
     erestPath: 'M15.4 8.2 10.6 21.4M15.4 8.2c-2.4 2.6-5.4 2.6-6.4.2',
   };
 })();
+// the Check toggle: when on, mistakes show live (remembered across levels and visits)
+const CHK = { on: !!store.get('xw-cp-check', false), set(v) { this.on = v; store.set('xw-cp-check', v) } };
 const starsFor = warns => warns === 0 ? 3 : warns <= 2 ? 2 : 1;
+// judge a line: returns the verdict; on a first clean solve calls onFirst()
+function judgeLine(issues, missing, s, onSolved, onFirst) {
+  const errs = issues.filter(i => i.err).length, warns = issues.length - errs;
+  if (missing) return { ok: false, text: `${missing} note${missing > 1 ? 's' : ''} to go · ${errs ? `${errs} error${errs === 1 ? '' : 's'} so far` : 'no errors so far'}` };
+  if (errs) return { ok: false, text: `${errs} error${errs === 1 ? '' : 's'} to fix${warns ? `, ${warns} style note${warns === 1 ? '' : 's'}` : ''}` };
+  const stars = starsFor(warns), first = !s.solved, better = stars > (s.stars || 0);
+  s.solved = true; s.stars = Math.max(s.stars || 0, stars);
+  if (first || better) { onSolved(s.stars, first); if (first) onFirst() }
+  return { ok: true, text: `Correct! ${'★'.repeat(stars)}${warns ? ` · ${warns} style note${warns === 1 ? '' : 's'} (fix them for more stars)` : ' Flawless.'}` };
+}
 const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(--ink2);stroke-width:1}.bl{stroke:var(--ink2);stroke-width:1}
   .fill{fill:var(--ink)}.open{fill:none;stroke:var(--ink);stroke-width:1.6}.stem{stroke:var(--ink);stroke-width:1.3;fill:none}.acc{fill:var(--ink)}
   .cf.fill,.gv.fill{fill:var(--ink2)}.cf.open,.gv.open{stroke:var(--ink2)}.stem.cf,.stem.gv{stroke:var(--ink2)}.acc.cf,.acc.gv{fill:var(--ink2)}
@@ -325,9 +337,16 @@ const CPV = (() => {
     } else issues = C.check(ch(), rhythm(), flat(), full);
   }
   function refresh() {
-    if (live || verdict || showModel || flip) evaluate(!!verdict || showModel); else issues = [];
+    if (showModel || flip) { evaluate(showModel); verdict = null }
+    else if (CHK.on) {
+      const fl = flat(), missing = fl.filter(x => !x).length;
+      issues = C.check(c, rhythm(), fl, missing === 0);
+      const was = s.solved;
+      verdict = judgeLine(issues, missing, s, solvedCb, () => play(true));
+      if (s.solved !== was) save();
+    } else { issues = []; verdict = null }
     $('cp-rhythm').style.display = 'none';
-    draw(); issueList(); rhythmKeys(); LAD.buttons({ live, model: showModel });
+    draw(); issueList(); rhythmKeys(); LAD.buttons({ live: CHK.on, model: showModel });
   }
 
   // --- fifth species: note values chosen as you go (like notation software)
@@ -437,9 +456,9 @@ const CPV = (() => {
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (flip) head = `<div class="verdict">Your line moved ${({ 7: 'an octave', 9: 'a tenth', 11: 'a twelfth' })[c.inv]} to the other side of the cantus (read only). The last two bars are free.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!live) head = c.species === 5
+    else if (!CHK.on) head = c.species === 5
       ? `<div class="cp-info">Pick a note value, then tap note names: each note takes the chosen value and the cursor moves past it. A value key also reshapes the selected note. Rests only at the start; ties from a half note into the next bar.</div>`
-      : `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Press Check when you're done, or turn on Hints.</div>`;
+      : `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Turn on Check to see mistakes as you write.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}"><i></i><b>bar ${Math.floor(ev[i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
@@ -477,22 +496,11 @@ const CPV = (() => {
   function octave(k) { const n = curNote(); if (n) setNote({ d: n.d + 7 * k, a: n.a }) }
   function step(dd) { const n = curNote() || defaultNote(); setNote({ d: n.d + (curNote() ? dd : 0), a: 0 }) }
   function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
+  // Check is a toggle: on = mistakes marked live
   function check() {
-    if (readonly()) return;
-    const fl = flat();
-    s.checks = (s.checks || 0) + 1;
-    issues = C.check(c, rhythm(), fl, true);
-    const errs = issues.filter(i => i.err).length, warns = issues.length - errs, missing = fl.filter(x => !x).length;
-    if (missing) verdict = { ok: false, text: `${missing} note${missing > 1 ? 's' : ''} still empty · ${errs} error${errs === 1 ? '' : 's'} so far` };
-    else if (errs) verdict = { ok: false, text: `${errs} error${errs === 1 ? '' : 's'} to fix${warns ? `, ${warns} style note${warns === 1 ? '' : 's'}` : ''}` };
-    else {
-      const stars = starsFor(warns), first = !s.solved;
-      s.solved = true; s.stars = Math.max(s.stars || 0, stars);
-      verdict = { ok: true, text: `Correct! ${'★'.repeat(stars)}${warns ? ` · ${warns} style note${warns === 1 ? '' : 's'} (fix them for more stars)` : ' Flawless.'}` };
-      if (first) play(true);
-      solvedCb(s.stars, first);
-    }
-    save(); draw(); issueList();
+    CHK.set(!CHK.on);
+    if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
+    refresh();
   }
   function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶ Play' }
   // plays from the start of the highlighted bar (or from the top)
@@ -524,7 +532,6 @@ const CPV = (() => {
     else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
     else if (k === 'play') play();
-    else if (k === 'live') { live = !live; refresh() }
     else if (k === 'check') check();
     else if (k === 'model') {
       if (!showModel && !s.solved) confirmBox('Show the model answer?', 'You can still solve it yourself afterwards.').then(y => { if (y) { showModel = true; refresh() } });
@@ -599,9 +606,19 @@ const PLV = (() => {
   }
   function evaluate(full) { if (!ro) issues = P.check(p, notes(), full) }
   function refresh() {
-    if (!ro) { if (live || verdict || showModel) evaluate(!!verdict || showModel); else issues = [] }
+    if (!ro) {
+      if (showModel) { evaluate(true); verdict = null }
+      else if (CHK.on) {
+        const n = notes(); let missing = 0;
+        ed.forEach((r, v) => r.forEach((e, k) => { if (e && !n[v][k]) missing++ }));
+        issues = P.check(p, n, missing === 0);
+        const was = s.solved;
+        verdict = judgeLine(issues, missing, s, solvedCb, () => play(true));
+        if (s.solved !== was) save();
+      } else { issues = []; verdict = null }
+    }
     $('cp-rhythm').style.display = 'none';
-    draw(); issueList(); if (!ro) LAD.buttons({ live, model: showModel });
+    draw(); issueList(); if (!ro) LAD.buttons({ live: CHK.on, model: showModel });
   }
   function signature() { if (!hk.tonal) return 0; let n = 0; for (let l = 0; l < 7; l++) n += P.keyAcc(hk, l); return n }
   function accSym(n) { const k = P.keyAcc(hk, C.mod(n.d, 7)); return n.a === k ? '' : n.a === 1 ? '♯' : n.a === -1 ? '♭' : '♮' }
@@ -640,7 +657,7 @@ const PLV = (() => {
     let head = '';
     if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
-    else if (!live) head = `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
+    else if (!CHK.on) head = `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}" data-v="${i.v}"><i></i><b>${esc(p.voices[i.v].name.split(' ')[0])} · bar ${Math.floor(evs[i.v][i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
 
@@ -675,23 +692,12 @@ const PLV = (() => {
     setNote({ d, a: natural(d, sl.start) });
   }
   function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
+  // Check is a toggle: on = mistakes marked live
   function check() {
-    if (readonly()) return;
-    const n = notes();
-    s.checks = (s.checks || 0) + 1;
-    issues = P.check(p, n, true);
-    let missing = 0; ed.forEach((r, v) => r.forEach((e, k) => { if (e && !n[v][k]) missing++ }));
-    const errs = issues.filter(i => i.err).length, warns = issues.length - errs;
-    if (missing) verdict = { ok: false, text: `${missing} note${missing > 1 ? 's' : ''} still empty · ${errs} error${errs === 1 ? '' : 's'} so far` };
-    else if (errs) verdict = { ok: false, text: `${errs} error${errs === 1 ? '' : 's'} to fix${warns ? `, ${warns} style note${warns === 1 ? '' : 's'}` : ''}` };
-    else {
-      const stars = starsFor(warns), first = !s.solved;
-      s.solved = true; s.stars = Math.max(s.stars || 0, stars);
-      verdict = { ok: true, text: `Correct! ${'★'.repeat(stars)}${warns ? ` · ${warns} style note${warns === 1 ? '' : 's'} (fix them for more stars)` : ' Flawless.'}` };
-      if (first) play(true);
-      solvedCb(s.stars, first);
-    }
-    save(); draw(); issueList();
+    if (ro) return;
+    CHK.set(!CHK.on);
+    if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
+    refresh();
   }
   function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶ Play' }
   // plays from the start of the highlighted bar (or from the top)
@@ -723,7 +729,6 @@ const PLV = (() => {
     else if (k === 'up') step(1); else if (k === 'down') step(-1); else if (k === 'prev') move(-1); else if (k === 'next') move(1);
     else if (k === 'del') setNote(null);
     else if (k === 'play') play();
-    else if (k === 'live') { live = !live; refresh() }
     else if (k === 'check') check();
     else if (k === 'model') {
       if (!showModel && !s.solved) confirmBox('Show the model answer?', 'You can still solve it yourself afterwards.').then(y => { if (y) { showModel = true; refresh() } });
@@ -966,11 +971,11 @@ const LAD = (() => {
   function buttons(o) {
     const hunt = !!o.hunt;
     document.querySelectorAll('#view-cpt .cp-edit').forEach(e => e.hidden = hunt);
-    $('cp-live').hidden = hunt;
     $('cp-check').textContent = hunt ? 'It works!' : 'Check';
+    $('cp-check').setAttribute('aria-pressed', hunt ? 'true' : String(!!o.live));
     $('cp-model').textContent = hunt ? 'Reveal' : 'Model';
     if (hunt) $('cp-info').textContent = `${st.pz.ch.key} · found ${o.found} of ${o.total}. Tap a cell to hear that entry, then decide.`;
-    else { $('cp-live').setAttribute('aria-pressed', !!o.live); $('cp-model').setAttribute('aria-pressed', !!o.model) }
+    else $('cp-model').setAttribute('aria-pressed', !!o.model);
   }
   function levels() {
     const s = stats(), lad = getLad();

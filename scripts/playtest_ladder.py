@@ -54,7 +54,9 @@ with sync_playwright() as p:
         for i, lid in enumerate(IDS):
             pg.click(f'#cp-chips .lchip[data-i="{i}"]')
             pg.wait_for_timeout(350)
-            pg.click('#cp-check')
+            # Check is a toggle (remembered across levels): only switch it on if it's off
+            if lid == 'str' or pg.get_attribute('#cp-check', 'aria-pressed') != 'true':
+                pg.click('#cp-check')
             pg.wait_for_timeout(200)
             txt = pg.inner_text('#cp-issues').split('\n')[0] if lid != 'str' else pg.inner_text('#cp-info')
             ok = 'Correct' in txt or (lid == 'str' and 'found' in txt)
