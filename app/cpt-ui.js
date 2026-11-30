@@ -21,6 +21,26 @@ const AU = {
     return o;
   },
 };
+// hand-drawn keypad icons (24x24, currentColor)
+const ICON = (() => {
+  const svg = b => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${b}</svg>`;
+  const head = fill => `<ellipse cx="9" cy="17.5" rx="4.6" ry="3.3" transform="rotate(-22 9 17.5)" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.9"'}/>`;
+  const stem = '<path d="M13.2 16.4V3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
+  return {
+    half: svg(head(false) + stem),
+    quarter: svg(head(true) + stem),
+    eighth: svg(head(true) + stem + '<path d="M13.2 3.2c.4 3 4.8 4.4 4.6 8.6-.1 1.4-.6 2.4-1.2 3.2.4-3.4-1.6-5.4-3.4-6" fill="currentColor"/>'),
+    halfRest: svg('<path d="M4 13.5h16" stroke="currentColor" stroke-width="1.2" opacity=".55"/><rect x="7.2" y="9.4" width="9.6" height="4.1" rx=".6" fill="currentColor"/>'),
+    quarterRest: svg('<path d="M10.2 2.6l5.3 5.6-3.4 3.9 4.4 5.1c-2.9-1.2-5.3-.3-3.3 3.9-3.9-2.3-4.6-6.4-.3-5.9L8.3 10l3.4-3.6z" fill="currentColor"/>'),
+    tie: svg('<path d="M3 9.5c4 7 14 7 18 0-4.6 4.6-13.4 4.6-18 0z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>'),
+    sharp: svg('<path d="M9.6 2.5v19M14.4 2.5v19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 9.6 18.5 7v3.1L5.5 12.7zM5.5 15.6 18.5 13v3.1L5.5 18.7z" fill="currentColor"/>'),
+    flat: svg('<path d="M8.4 2v19.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.4 21.4c3.6-1.9 7.6-4.6 7.4-8-.2-2.9-3.9-3.1-7.4-.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
+    natural: svg('<path d="M8.6 2v14.6M15.4 7.4V22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.6 8.6 15.4 7v3.2l-6.8 1.6zM8.6 14.8l6.8-1.6v3.2l-6.8 1.6z" fill="currentColor"/>'),
+    // staff rests, in staff spaces (the path is drawn on the same 24 grid)
+    qrestPath: 'M10.2 2.6l5.3 5.6-3.4 3.9 4.4 5.1c-2.9-1.2-5.3-.3-3.3 3.9-3.9-2.3-4.6-6.4-.3-5.9L8.3 10l3.4-3.6z',
+    erestPath: 'M15.4 8.2 10.6 21.4M15.4 8.2c-2.4 2.6-5.4 2.6-6.4.2',
+  };
+})();
 const starsFor = warns => warns === 0 ? 3 : warns <= 2 ? 2 : 1;
 const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(--ink2);stroke-width:1}.bl{stroke:var(--ink2);stroke-width:1}
   .fill{fill:var(--ink)}.open{fill:none;stroke:var(--ink);stroke-width:1.6}.stem{stroke:var(--ink);stroke-width:1.3;fill:none}.acc{fill:var(--ink)}
@@ -97,7 +117,8 @@ const SCORE = (() => {
       const xx = x + t * g.ppe;
       if (piece === 8) h += `<rect x="${xx - ls * 0.6}" y="${top + ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
       else if (piece === 4) h += `<rect x="${xx - ls * 0.6}" y="${top + 1.5 * ls + off}" width="${ls * 1.2}" height="${ls * 0.5}" class="rest"/>`;
-      else h += `<text x="${xx - ls * 0.45}" y="${top + 2.9 * ls + off}" class="rest clef" font-size="${ls * 3}">${piece === 2 ? '𝄽' : '𝄾'}</text>`;
+      else if (piece === 2) h += `<path d="${ICON.qrestPath}" class="rest" transform="translate(${xx - ls * 0.95} ${top + 0.35 * ls + off}) scale(${ls / 6.8})"/>`;
+      else h += `<g transform="translate(${xx - ls * 0.95} ${top + 0.6 * ls + off}) scale(${ls / 7.5})"><circle cx="9.2" cy="8.6" r="2.3" class="rest"/><path d="${ICON.erestPath}" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-linecap="round"/></g>`;
       t += piece;
     }
     return h;
@@ -254,7 +275,8 @@ const CPV = (() => {
     stop(); c = ch; s = state; save = saveFn; solvedCb = onSolved;
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
     if (!s.bars) s.bars = emptyBars(s.rhythm);
-    sel = 0; showModel = false; flip = false; verdict = null; dur = 4;
+    showModel = false; flip = false; verdict = null; dur = 4;
+    sel = Math.max(0, slots().findIndex(z => !z.rest));
     tools(); refresh();
   }
   function tools() {
@@ -271,7 +293,7 @@ const CPV = (() => {
   const readonly = () => showModel || flip;
   function slots() {
     const out = []; let t = 0;
-    rhythm().forEach((bar, b) => { let k = 0; for (const [dur, kind] of bar) { if (kind === 'a') { out.push({ b, k, start: t, dur }); k++ } t += dur } });
+    rhythm().forEach((bar, b) => { let k = 0; for (const [dur, kind] of bar) { if (kind === 'a') { out.push({ b, k, start: t, dur }); k++ } else if (kind === 'r' && c.species === 5) out.push({ b, start: t, dur, rest: true }); t += dur } });
     return out;
   }
   function evaluate(full) {
@@ -326,10 +348,10 @@ const CPV = (() => {
     const tieOn = cu && cu.b + 1 < s.rhythm.length && s.rhythm[cu.b + 1][0][1] === 't';
     const canTie = cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < s.rhythm.length - 2;
     const canRest = cu && cu.sl.start === 0 && dur >= 2;
-    const keys = [[4, '𝅗𝅥', 'half note'], [2, '♩', 'quarter note'], [1, '♪', 'eighth note']].map(([d, g, nm]) =>
+    const keys = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
       `<button class="nk rk" data-d="${d}" aria-pressed="${dur === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
-      + `<button class="nk rk" data-k="rest" aria-label="rest" ${canRest ? '' : 'disabled'}>𝄽</button>`
-      + `<button class="nk rk" data-k="tie" aria-pressed="${!!(canTie && tieOn)}" aria-label="tie into the next bar" ${canTie ? '' : 'disabled'}>⁀</button>`;
+      + `<button class="nk rk" data-k="rest" aria-label="${dur >= 4 ? 'half' : 'quarter'} rest" ${canRest ? '' : 'disabled'}>${dur >= 4 ? ICON.halfRest : ICON.quarterRest}</button>`
+      + `<button class="nk rk" data-k="tie" aria-pressed="${!!(canTie && tieOn)}" aria-label="tie into the next bar" ${canTie ? '' : 'disabled'}>${ICON.tie}</button>`;
     el.innerHTML = keys;
     el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => setDur(+k.dataset.d));
     el.querySelector('[data-k=rest]').onclick = rest;
@@ -400,22 +422,29 @@ const CPV = (() => {
   }
 
   // --- editing
-  function curNote() { const sl = slots()[sel]; return sl ? s.bars[sl.b][sl.k] : null }
+  function curNote() { const sl = slots()[sel]; return sl && !sl.rest ? s.bars[sl.b][sl.k] : null }
   function setNote(n) {
     if (readonly()) return false;
     const sl = slots()[sel]; if (!sl) return false;
     if (n && (n.d < c.lo - 4 || n.d > c.hi + 4)) { toast('That’s out of range for this line'); return false }
-    s.bars[sl.b][sl.k] = n; verdict = null; save();
+    if (sl.rest) write(sl.b, sl.start % 8, sl.dur, 'a', n); // a rest becomes a note (or an empty spot)
+    else s.bars[sl.b][sl.k] = n;
+    verdict = null; save();
     if (n) AU.tone(C.midi(n), 0, 0.5);
     refresh(); return true;
   }
+  // the last written note before the cursor
+  function prevFilled() {
+    const sl = slots()[sel]; if (!sl) return null;
+    let p = null; for (const e of C.build(s.rhythm, s.bars.flat())) { if (e.start >= sl.start) break; if (e.kind === 'a' && e.p) p = e.p }
+    return p;
+  }
   function defaultNote() {
-    const sl = slots()[sel];
-    const prevFilled = s.bars.flat().slice(0, sel).filter(Boolean).pop();
-    if (prevFilled) return { d: prevFilled.d, a: 0 };
+    const sl = slots()[sel], pf = prevFilled();
+    if (pf) return { d: pf.d, a: 0 };
     return { d: c.cf[sl.b].d + (c.above ? 4 : -7), a: 0 };
   }
-  function refNote() { const p = s.bars.flat().slice(0, sel).filter(Boolean).pop(); return p || curNote() || defaultNote() }
+  function refNote() { return prevFilled() || curNote() || defaultNote() }
   function letter(L) {
     if (readonly() || !slots()[sel]) return;
     const d = SCORE.nearest(L, refNote().d, c.lo, c.hi);
@@ -490,8 +519,8 @@ const CPV = (() => {
   function issueClick(at) {
     if (readonly()) return;
     const evs = C.build(rhythm(), flat());
-    let a = at; while (a > 0 && evs[a].kind !== 'a') a--;
-    sel = evs.slice(0, a).filter(e => e.kind === 'a').length; refresh();
+    let a = at; while (a > 0 && evs[a].kind === 't') a--;
+    const i = slots().findIndex(z => z.start === evs[a].start); if (i >= 0) sel = i; refresh();
   }
   function key(ev) {
     const k = ev.key;
@@ -969,6 +998,7 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
 
   // wiring (once)
   $('cp-chips').addEventListener('click', ev => { const b = ev.target.closest('.lchip'); if (b) select(+b.dataset.i) });
+  for (const [k, ic] of [['flat', ICON.flat], ['nat', ICON.natural], ['sharp', ICON.sharp]]) { const b = document.querySelector(`#view-cpt [data-c=${k}]`); if (b) b.innerHTML = ic }
   $('cp-levels').onclick = levels;
   $('cp-rules').onclick = rules;
   $('cp-next').onclick = next;
