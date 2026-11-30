@@ -11,7 +11,10 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
 - Tabs: Daily (15x15) · Mini · Fux (the 29-level counterpoint ladder) · Steel (voicing hunt) · Archive.
-  Progress is per-device localStorage (Izzy chose no sync).
+  Progress is per-device localStorage (Izzy chose no sync), mirrored to IndexedDB (`MIRROR`,
+  `guard()` restores whichever copy survives) plus a backup code in Settings (`xwf1.` + base64url
+  gzip JSON of all `xw-*` keys). Account sync via the `db` capability needs public sharing off,
+  and Izzy keeps the app public so she can open it on her work tablet (2026-11-30).
 - Preferences: themed 15x15 at **Thursday-ish** difficulty (tricky theme: rebus, letter play,
   hidden words, etc.). "Seasoned" personal mix: themes often nod to Izzy's world
   (jazz, guitar and pedal steel, Monk/Mingus/Frisell, Ligeti/Stravinsky/Ives, Linux/Hyprland,

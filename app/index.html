@@ -97,6 +97,11 @@ main{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;a
 .notes p{margin:.6em 0}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bg2);font-size:15px}
 .opt input{width:22px;height:22px;accent-color:#d79921}
+.bk{margin-top:18px;padding-top:14px;border-top:1px solid var(--bg3)}
+.bk h3{margin:0 0 4px;font-size:17px}.bk p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+.bk textarea{width:100%;min-height:64px;font:13px/1.35 ui-monospace,monospace;border:1px solid var(--bg3);border-radius:8px;background:var(--bg1);color:var(--ink);padding:8px;resize:vertical;word-break:break-all}
+.bk .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#b-settings{position:relative}#b-settings.due::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .keys{font-size:14px;color:var(--ink2);margin-top:12px;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
 kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;padding:1px 6px}
 .archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px 0}
@@ -327,16 +332,24 @@ body.touch .ptitle h1{font-size:16px}}
 </div>
 
 <div class="modal" id="m-done"><div class="sheet"><h2 id="done-h">Solved!</h2><p id="done-p"></p><div class="notes" id="done-notes"></div><div class="acts"><button class="btn" id="done-close">Close</button></div></div></div>
-<div class="modal" id="m-confirm"><div class="sheet"><h2 id="cf-h">Are you sure?</h2><p id="cf-p"></p><div class="acts"><button class="btn" id="cf-no">Cancel</button><button class="btn" id="cf-yes" aria-pressed="true">Yes</button></div></div></div>
 <div class="modal" id="m-settings"><div class="sheet"><h2>Settings</h2>
   <label class="opt">Skip filled squares while typing<input type="checkbox" id="o-skip"></label>
   <label class="opt">Jump to next clue at end of a word<input type="checkbox" id="o-jump"></label>
   <label class="opt">Arrow across a word turns direction first<input type="checkbox" id="o-arrow"></label>
   <label class="opt">Show timer<input type="checkbox" id="o-timer"></label>
   <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
+  <div class="bk"><h3>Backup</h3>
+    <p>Progress is saved on this device only, and phones sometimes clear it. Copy a backup code now and then and keep it in a note; pasting it back restores everything. It also moves your progress to another device.</p>
+    <p id="bk-last"></p>
+    <div class="row"><button class="btn" id="bk-copy">Copy backup code</button></div>
+    <textarea id="bk-out" readonly hidden aria-label="Backup code"></textarea>
+    <textarea id="bk-in" placeholder="Paste a backup code here to restore" aria-label="Backup code to restore"></textarea>
+    <div class="row"><button class="btn" id="bk-restore">Restore from code</button></div>
+  </div>
   <div class="keys"><kbd>Space</kbd><span>switch direction</span><kbd>Tab</kbd> <span>next clue (<kbd>Shift</kbd> for previous)</span><kbd>Esc</kbd><span>rebus: type several letters, <kbd>Enter</kbd> to commit</span><kbd>`</kbd><span>pencil on/off</span><kbd>Backspace</kbd><span>delete, then step back</span></div>
   <div class="acts"><button class="btn" id="set-close">Done</button></div></div></div>
 <div class="modal" id="m-info"><div class="sheet"><h2 id="info-h"></h2><div class="notes" id="info-b"></div><div class="acts"><button class="btn" id="info-close">Close</button></div></div></div>
+<div class="modal" id="m-confirm"><div class="sheet"><h2 id="cf-h">Are you sure?</h2><p id="cf-p"></p><div class="acts"><button class="btn" id="cf-no">Cancel</button><button class="btn" id="cf-yes" aria-pressed="true">Yes</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -347,7 +360,37 @@ body.touch .ptitle h1{font-size:16px}}
 {
 const $=id=>document.getElementById(id);
 const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// ---------- storage
+// Progress lives in localStorage, mirrored to IndexedDB. Phones sometimes purge a framed page's
+// storage; if one copy survives, guard() puts the other back before the app starts. The backup
+// code (Settings) is the safety net for when both go.
+const MIRROR=(()=>{
+  let dbp=null;const pending=new Map();let tm=null;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('xw-mirror',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  async function flush(){
+    if(!pending.size)return;const items=[...pending];pending.clear();
+    try{const db=await open();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite'),os=tx.objectStore('kv');for(const[k,v]of items)os.put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}catch(e){}
+  }
+  const put=(k,v)=>{pending.set(k,v);clearTimeout(tm);tm=setTimeout(flush,300)};
+  async function all(){const db=await open();return new Promise((res,rej)=>{const out={},rq=db.transaction('kv','readonly').objectStore('kv').openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){out[c.key]=c.value;c.continue()}else res(out)};rq.onerror=()=>rej(rq.error)})}
+  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+  return {put,flush,all};
+})();
+const lsKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('xw-'))o.push(k)}}catch(e){}return o};
+let saveWarned=false;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){const s=JSON.stringify(v);try{localStorage.setItem(k,s)}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>toast('This browser isn’t letting the app save right now'),0)}}MIRROR.put(k,s);if(k!=='xw-backup-at'&&window.bkDue)bkDue()}};
+async function guard(){
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+  let saved;
+  try{saved=await Promise.race([MIRROR.all(),new Promise((_,rej)=>setTimeout(()=>rej('slow'),1500))])}catch(e){return}
+  const have=new Set(lsKeys()),missing=Object.keys(saved).filter(k=>k.startsWith('xw-')&&!have.has(k));
+  let again=false;try{again=sessionStorage.getItem('xw-restored')==='1'}catch(e){}
+  if(missing.length&&!again){
+    try{for(const k of missing)localStorage.setItem(k,saved[k]);sessionStorage.setItem('xw-restored','1');location.reload();return 'reload'}catch(e){}
+  }
+  for(const k of have){let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v!==null&&saved[k]!==v)MIRROR.put(k,v)}
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=s=>{const L=esc(s).split('\n');let h='',ul=false;for(const l of L){const t=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');if(/^- /.test(l)){if(!ul){h+='<ul>';ul=true}h+='<li>'+t.slice(2)+'</li>'}else{if(ul){h+='</ul>';ul=false}if(l.trim())h+='<p>'+t+'</p>'}}return h+(ul?'</ul>':'')};
 const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
@@ -583,7 +626,45 @@ const info=(h,html)=>{$('info-h').textContent=h;$('info-b').innerHTML=html;$('m-
 $('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
 const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
 for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
-$('b-settings').onclick=()=>$('m-settings').classList.add('on');$('set-close').onclick=()=>$('m-settings').classList.remove('on');
+// ---------- backup code: xwf1.<base64url gzip JSON> (xwf0 = uncompressed, for browsers without streams)
+const B64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const UNB64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'==='.slice((t.length+3)%4));const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
+async function pipe(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
+async function makeBackup(){
+  const d={};for(const k of lsKeys())if(k!=='xw-backup-at'){try{d[k]=localStorage.getItem(k)}catch(e){}}
+  const raw=new TextEncoder().encode(JSON.stringify({v:1,t:Date.now(),d}));
+  if(window.CompressionStream){try{return 'xwf1.'+B64(await pipe(raw,new CompressionStream('gzip')))}catch(e){}}
+  return 'xwf0.'+B64(raw);
+}
+async function readBackup(code){
+  code=code.replace(/\s+/g,'');const m=/^xwf([01])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)throw new Error('That doesn’t look like a backup code');
+  let b=UNB64(m[2]);if(m[1]==='1'){if(!window.DecompressionStream)throw new Error('This browser can’t open compressed codes');b=await pipe(b,new DecompressionStream('gzip'))}
+  const o=JSON.parse(new TextDecoder().decode(b));if(!o||o.v!==1||typeof o.d!=='object')throw new Error('Unknown backup format');return o;
+}
+const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+function bkDue(){const t=store.get('xw-backup-at',0),has=lsKeys().some(k=>/^xw-(\d|lv-|ladder-)/.test(k));$('b-settings').classList.toggle('due',has&&Date.now()-t>7*864e5);$('bk-last').textContent=t?'Last backup copied '+ago(t)+'.':'No backup copied yet.'}
+window.bkDue=bkDue;
+let bkCode=null;
+async function prepBackup(){bkCode=null;try{await MIRROR.flush();bkCode=await makeBackup()}catch(e){}}
+$('bk-copy').onclick=async()=>{
+  if(!bkCode)await prepBackup();if(!bkCode)return toast('Couldn’t make a backup code');
+  const out=$('bk-out');out.value=bkCode;out.hidden=false;
+  let ok=false;try{await navigator.clipboard.writeText(bkCode);ok=true}catch(e){}
+  if(!ok){out.focus();out.select()}
+  store.set('xw-backup-at',Date.now());bkDue();
+  toast(ok?'Backup code copied. Paste it somewhere safe.':'Select the code below and copy it.',3000);
+};
+$('bk-restore').onclick=async()=>{
+  const code=$('bk-in').value.trim();if(!code)return toast('Paste a backup code first');
+  let o;try{o=await readBackup(code)}catch(e){return toast(e.message||'That code didn’t work',3000)}
+  const n=Object.keys(o.d).length;
+  if(!await confirmBox('Restore progress?',`This code is from ${new Date(o.t).toLocaleDateString()} and holds ${n} saved item${n===1?'':'s'}. They replace the matching progress on this device; everything else stays.`))return;
+  try{for(const[k,v]of Object.entries(o.d))if(k.startsWith('xw-')){localStorage.setItem(k,v);MIRROR.put(k,v)}}catch(e){return toast('This browser wouldn’t save the restored progress',3000)}
+  await MIRROR.flush();try{sessionStorage.setItem('xw-restored','1')}catch(e){}
+  location.reload();
+};
+bkDue();
+$('b-settings').onclick=()=>{$('m-settings').classList.add('on');$('bk-out').hidden=true;bkDue();prepBackup()};$('set-close').onclick=()=>$('m-settings').classList.remove('on');
 for(const m of document.querySelectorAll('.modal'))m.addEventListener('click',ev=>{if(ev.target===m&&m.id!=='m-confirm')m.classList.remove('on')});
 
 // ---------- archive
@@ -600,7 +681,7 @@ function showArchive(){
 $('archive').addEventListener('click',ev=>{const c=ev.target.closest('.card');if(c)location.hash='p-'+c.dataset.id});
 
 /*__GAMES__*/
-boot();
+guard().then(r=>{if(r!=='reload')boot()});
 }
 </script>
 </body>
