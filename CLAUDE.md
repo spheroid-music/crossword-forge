@@ -27,13 +27,20 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
 ```
 
 ## Making a daily (target: under 30 minutes)
+**Build silently.** Izzy reads the chat while you work: never write theme ideas, themer entries,
+fill words or the mechanism in chat or progress messages (tool calls are fine). Say only
+"picking a theme", "filling", "clueing" and so on. Spoiling one costs the whole theme.
+
 1. **Theme.** Pick or invent one (see `docs/theme-ideas.md`; strike it when used). Check
    `data/used_entries.txt` so themers don't repeat. Find entries with
    `engine/target/release/xwf search 'PATTERN?'`.
 2. **Layout lessons** (learned the hard way on #1):
    - Themers on 0-indexed rows 3/7/11 (12-13 long) or 2/4/7/10/12 can work. Five long
      themers on alternating rows (3,5,7,9,11) is usually unfillable.
-   - A theme row next to the edge (rows 1-2) forces 2-letter runs at its blacks.
+   - A theme row next to the edge (rows 1-2) forces 2-letter runs at its blacks. In practice
+     10-letter themers on rows 2/12 came out unviable every time (2026-11-30).
+   - Leave at least 3 open squares (or fill with `#`) after a themer: `RAISETHEHAIR#--` makes a
+     2-letter slot and `design` silently reports 0 viable. Use `###` padding instead.
    - Rebus squares need friendly crossings: put them where the crossing slot is free of
      other theme letters (edge columns, corners). Use `xwf domains` to see tight slots.
 3. **Design the black squares:** write the theme into `work/<id>_base.txt` (grid format in
@@ -55,7 +62,8 @@ scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
    clue; cross-references as "17-Across".
 7. **Build:** `python3 -m forge.puzzle build puzzles/src/<id>.json` (validates, writes app
    JSON plus `.ipuz`, updates the index and used-entries list).
-8. **Verify:** `scripts/playtest.py` Playwright run (serve the repo root on :8765 first), or at least open the JSON
+8. **Verify:** `python3 scripts/playtest.py <id> <id>-mini` (Playwright; types every answer and expects
+   the Solved modal; serve the repo root on :8765 first), or at least open the JSON
    and check every answer against its clue for facts.
 9. **Publish** (patch) and commit/push to `main`.
 

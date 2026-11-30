@@ -1,0 +1,845 @@
+{
+ "version": "http://ipuz.org/v2",
+ "kind": [
+  "http://ipuz.org/crossword#1"
+ ],
+ "title": "Trading Fours",
+ "author": "Claude",
+ "date": "2026-11-30",
+ "dimensions": {
+  "width": 15,
+  "height": 15
+ },
+ "puzzle": [
+  [
+   1,
+   2,
+   3,
+   4,
+   5,
+   "#",
+   6,
+   7,
+   8,
+   "#",
+   9,
+   10,
+   11,
+   12,
+   "#"
+  ],
+  [
+   13,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   14,
+   0,
+   0,
+   "#",
+   15,
+   0,
+   0,
+   0,
+   16
+  ],
+  [
+   17,
+   0,
+   0,
+   0,
+   0,
+   18,
+   0,
+   0,
+   0,
+   "#",
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   20,
+   0,
+   0,
+   0,
+   0,
+   0,
+   21,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   22,
+   23,
+   24,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   25,
+   0,
+   0,
+   "#",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   26,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   27,
+   28,
+   0,
+   0,
+   "#",
+   29,
+   30,
+   31,
+   32
+  ],
+  [
+   33,
+   0,
+   0,
+   "#",
+   34,
+   35,
+   0,
+   0,
+   "#",
+   36,
+   37,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   38,
+   0,
+   0,
+   39,
+   0,
+   0,
+   0,
+   0,
+   40,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   41,
+   0,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   42,
+   0,
+   0,
+   0,
+   "#",
+   43,
+   0,
+   0
+  ],
+  [
+   44,
+   0,
+   0,
+   0,
+   "#",
+   45,
+   46,
+   0,
+   0,
+   "#",
+   "#",
+   47,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "#",
+   48,
+   0,
+   0,
+   "#",
+   "#",
+   49,
+   50,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   51,
+   52,
+   53,
+   54,
+   0,
+   0,
+   0,
+   55,
+   56,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   57,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   58,
+   0,
+   0,
+   0,
+   0,
+   0,
+   59,
+   60,
+   61
+  ],
+  [
+   62,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   63,
+   0,
+   0,
+   "#",
+   64,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   "#",
+   65,
+   0,
+   0,
+   0,
+   "#",
+   66,
+   0,
+   0,
+   "#",
+   67,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "solution": [
+  [
+   "D",
+   "I",
+   "A",
+   "N",
+   "A",
+   "#",
+   "A",
+   "M",
+   "C",
+   "#",
+   "B",
+   "U",
+   "S",
+   "Y",
+   "#"
+  ],
+  [
+   "R",
+   "O",
+   "R",
+   "E",
+   "M",
+   "#",
+   "C",
+   "E",
+   "O",
+   "#",
+   "C",
+   "H",
+   "A",
+   "O",
+   "S"
+  ],
+  [
+   "E",
+   "N",
+   "C",
+   "U",
+   "M",
+   "B",
+   "E",
+   "R",
+   "S",
+   "#",
+   "C",
+   "O",
+   "R",
+   "G",
+   "I"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "R",
+   "A",
+   "I",
+   "S",
+   "E",
+   "T",
+   "H",
+   "E",
+   "H",
+   "A",
+   "I",
+   "R"
+  ],
+  [
+   "O",
+   "B",
+   "L",
+   "O",
+   "N",
+   "G",
+   "#",
+   "#",
+   "A",
+   "I",
+   "D",
+   "#",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "C",
+   "O",
+   "I",
+   "N",
+   "#",
+   "#",
+   "P",
+   "S",
+   "S",
+   "T",
+   "#",
+   "F",
+   "O",
+   "R",
+   "D"
+  ],
+  [
+   "E",
+   "L",
+   "S",
+   "#",
+   "B",
+   "A",
+   "I",
+   "T",
+   "#",
+   "S",
+   "O",
+   "O",
+   "T",
+   "H",
+   "E"
+  ],
+  [
+   "L",
+   "E",
+   "T",
+   "D",
+   "O",
+   "W",
+   "N",
+   "Y",
+   "O",
+   "U",
+   "R",
+   "R",
+   "O",
+   "O",
+   "F"
+  ],
+  [
+   "O",
+   "R",
+   "E",
+   "I",
+   "D",
+   "A",
+   "#",
+   "L",
+   "O",
+   "P",
+   "E",
+   "#",
+   "O",
+   "N",
+   "E"
+  ],
+  [
+   "T",
+   "O",
+   "N",
+   "S",
+   "#",
+   "K",
+   "E",
+   "E",
+   "P",
+   "#",
+   "#",
+   "A",
+   "L",
+   "D",
+   "A"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "#",
+   "P",
+   "E",
+   "I",
+   "#",
+   "#",
+   "N",
+   "O",
+   "M",
+   "E",
+   "A",
+   "T"
+  ],
+  [
+   "T",
+   "R",
+   "A",
+   "D",
+   "I",
+   "N",
+   "G",
+   "F",
+   "O",
+   "U",
+   "R",
+   "S",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "S",
+   "A",
+   "G",
+   "A",
+   "N",
+   "#",
+   "H",
+   "O",
+   "B",
+   "B",
+   "I",
+   "T",
+   "S",
+   "E",
+   "S"
+  ],
+  [
+   "A",
+   "V",
+   "E",
+   "R",
+   "T",
+   "#",
+   "T",
+   "I",
+   "E",
+   "#",
+   "N",
+   "E",
+   "H",
+   "R",
+   "U"
+  ],
+  [
+   "#",
+   "E",
+   "D",
+   "N",
+   "A",
+   "#",
+   "H",
+   "E",
+   "Y",
+   "#",
+   "G",
+   "L",
+   "E",
+   "A",
+   "M"
+  ]
+ ],
+ "clues": {
+  "Across": [
+   [
+    1,
+    "Roman goddess of the hunt"
+   ],
+   [
+    6,
+    "Network that aired \"Mad Men\""
+   ],
+   [
+    9,
+    "Engaged, as a phone line"
+   ],
+   [
+    13,
+    "Ned who won a Pulitzer for \"Air Music\""
+   ],
+   [
+    14,
+    "One with a corner office, maybe"
+   ],
+   [
+    15,
+    "Theory with a famous butterfly"
+   ],
+   [
+    17,
+    "Weighs down"
+   ],
+   [
+    19,
+    "Short-legged breed beloved by Elizabeth II"
+   ],
+   [
+    20,
+    "Give a bouffant some lift?"
+   ],
+   [
+    22,
+    "Shaped like a stick of gum"
+   ],
+   [
+    25,
+    "Lend a hand"
+   ],
+   [
+    26,
+    "Item with a head and a tail?"
+   ],
+   [
+    27,
+    "Covert attention-getter"
+   ],
+   [
+    29,
+    "Model T maker"
+   ],
+   [
+    33,
+    "Raised lines?"
+   ],
+   [
+    34,
+    "Worm on a hook, e.g."
+   ],
+   [
+    36,
+    "Calm, as a crying baby"
+   ],
+   [
+    38,
+    "Advice to a convertible owner on a sunny day?"
+   ],
+   [
+    41,
+    "Tater Tots brand"
+   ],
+   [
+    42,
+    "Easy gait"
+   ],
+   [
+    43,
+    "The downbeat, in a count-off"
+   ],
+   [
+    44,
+    "Heavy loads"
+   ],
+   [
+    45,
+    "Castle stronghold"
+   ],
+   [
+    47,
+    "Alan of \"M*A*S*H\""
+   ],
+   [
+    48,
+    "I. M. who designed the Louvre Pyramid"
+   ],
+   [
+    49,
+    "Vegetarian's request"
+   ],
+   [
+    51,
+    "Swapping solos at a jam session, as 20- and 38-Across have done with their last words"
+   ],
+   [
+    57,
+    "\"Cosmos\" host Carl"
+   ],
+   [
+    58,
+    "Bagginses, to Gollum"
+   ],
+   [
+    62,
+    "Head off"
+   ],
+   [
+    63,
+    "Curve joining two notes of the same pitch"
+   ],
+   [
+    64,
+    "Collarless jacket named for a prime minister"
+   ],
+   [
+    65,
+    "Poet St. Vincent Millay"
+   ],
+   [
+    66,
+    "\"___ Jude\""
+   ],
+   [
+    67,
+    "Twinkle"
+   ]
+  ],
+  "Down": [
+   [
+    1,
+    "Dr. ___ (Beats co-founder)"
+   ],
+   [
+    2,
+    "Charged particle"
+   ],
+   [
+    3,
+    "Character's development path"
+   ],
+   [
+    4,
+    "Brain cell"
+   ],
+   [
+    5,
+    "Jordan's capital"
+   ],
+   [
+    6,
+    "Serves that go untouched"
+   ],
+   [
+    7,
+    "Nothing more than"
+   ],
+   [
+    8,
+    "Longtime Olympics host Bob"
+   ],
+   [
+    9,
+    "Copied without anyone knowing?"
+   ],
+   [
+    10,
+    "\"This can't be good\""
+   ],
+   [
+    11,
+    "Bareilles of \"Waitress\""
+   ],
+   [
+    12,
+    "Jellystone bear"
+   ],
+   [
+    16,
+    "Knight's title"
+   ],
+   [
+    18,
+    "Hanks film with a giant floor piano"
+   ],
+   [
+    21,
+    "Asks for money, informally"
+   ],
+   [
+    22,
+    "Revolver ___ (Metal Gear gunslinger)"
+   ],
+   [
+    23,
+    "Ravel piece built over a relentless snare rhythm"
+   ],
+   [
+    24,
+    "Pay attention"
+   ],
+   [
+    27,
+    "Bowling target"
+   ],
+   [
+    28,
+    "Flair"
+   ],
+   [
+    29,
+    "In favor of"
+   ],
+   [
+    30,
+    "Peter of \"Lawrence of Arabia\""
+   ],
+   [
+    31,
+    "\"Help Me, ___\" (Beach Boys hit)"
+   ],
+   [
+    32,
+    "Loss"
+   ],
+   [
+    34,
+    "Physique, slangily"
+   ],
+   [
+    35,
+    "Rouse"
+   ],
+   [
+    37,
+    "What a Dwarf Fortress miner strikes"
+   ],
+   [
+    39,
+    "Throw shade at"
+   ],
+   [
+    40,
+    "Alley-___"
+   ],
+   [
+    46,
+    "Note with a single flag"
+   ],
+   [
+    47,
+    "Dutch beer named for a river"
+   ],
+   [
+    48,
+    "Ni\u00f1a's sister ship"
+   ],
+   [
+    49,
+    "Crux"
+   ],
+   [
+    50,
+    "Seal that failed on the Challenger"
+   ],
+   [
+    51,
+    "Org. that might confiscate your shampoo?"
+   ],
+   [
+    52,
+    "Glowing review"
+   ],
+   [
+    53,
+    "Like a sharp cheddar"
+   ],
+   [
+    54,
+    "Mend, as socks"
+   ],
+   [
+    55,
+    "___ gras"
+   ],
+   [
+    56,
+    "Do as told"
+   ],
+   [
+    59,
+    "Traditional pronoun for a ship"
+   ],
+   [
+    60,
+    "Bronze Age, e.g."
+   ],
+   [
+    61,
+    "Total"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,420 @@
+{
+ "id": "2026-11-30-mini",
+ "kind": "mini",
+ "title": "Mini",
+ "author": "Claude",
+ "difficulty": "Mini",
+ "date": "2026-11-30",
+ "rows": 5,
+ "cols": 5,
+ "solution": [
+  [
+   "A",
+   "S",
+   "I",
+   "A",
+   "N"
+  ],
+  [
+   "C",
+   "O",
+   "M",
+   "B",
+   "O"
+  ],
+  [
+   "R",
+   "U",
+   "B",
+   "O",
+   "N"
+  ],
+  [
+   "E",
+   "T",
+   "U",
+   "D",
+   "E"
+  ],
+  [
+   "S",
+   "H",
+   "E",
+   "E",
+   "T"
+  ]
+ ],
+ "numbers": [
+  [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  [
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   9,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "___ elephant (the smaller-eared kind)",
+   "answer": "ASIAN",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "A",
+   "clue": "Small jazz group",
+   "answer": "COMBO",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "A",
+   "clue": "Apply, as sunscreen",
+   "answer": "RUBON",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "A",
+   "clue": "Chopin's \"Revolutionary,\" for one",
+   "answer": "ETUDE",
+   "cells": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "A",
+   "clue": "___ music",
+   "answer": "SHEET",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "Farm measures",
+   "answer": "ACRES",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "Down, on most maps",
+   "answer": "SOUTH",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "Infuse",
+   "answer": "IMBUE",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "Humble home",
+   "answer": "ABODE",
+   "cells": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Nine-piece band, like the one on Miles Davis's \"Birth of the Cool\"",
+   "answer": "NONET",
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  }
+ ],
+ "notes": "**5-Down:** Miles Davis's *Birth of the Cool* sessions (1949\u201350) used a nonet with French horn and tuba, arranged by Gil Evans, Gerry Mulligan and John Lewis. Its light, arranged sound helped launch cool jazz.\n\n**8-Across:** an *\u00e9tude* is a study piece built around one technical problem. Chopin's \"Revolutionary\" \u00c9tude (Op. 10 No. 12) is a left-hand workout, written in 1831 as news arrived of the failed Polish uprising.",
+ "stats": {
+  "size": "5x5",
+  "words": 10,
+  "blacks": 0,
+  "avg_len": 5.0,
+  "threes": 0,
+  "longest": 5
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "ASIAN"
+  },
+  {
+   "id": "6A",
+   "answer": "COMBO"
+  },
+  {
+   "id": "7A",
+   "answer": "RUBON"
+  },
+  {
+   "id": "8A",
+   "answer": "ETUDE"
+  },
+  {
+   "id": "9A",
+   "answer": "SHEET"
+  },
+  {
+   "id": "1D",
+   "answer": "ACRES"
+  },
+  {
+   "id": "2D",
+   "answer": "SOUTH"
+  },
+  {
+   "id": "3D",
+   "answer": "IMBUE"
+  },
+  {
+   "id": "4D",
+   "answer": "ABODE"
+  },
+  {
+   "id": "5D",
+   "answer": "NONET"
+  }
+ ]
+}

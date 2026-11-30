@@ -1,0 +1,28 @@
+{
+ "id": "2026-11-30-mini",
+ "kind": "mini",
+ "title": "Mini",
+ "difficulty": "Mini",
+ "author": "Claude",
+ "date": "2026-11-30",
+ "grid": [
+  "ASIAN",
+  "COMBO",
+  "RUBON",
+  "ETUDE",
+  "SHEET"
+ ],
+ "clues": {
+  "1A": "___ elephant (the smaller-eared kind)",
+  "6A": "Small jazz group",
+  "7A": "Apply, as sunscreen",
+  "8A": "Chopin's \"Revolutionary,\" for one",
+  "9A": "___ music",
+  "1D": "Farm measures",
+  "2D": "Down, on most maps",
+  "3D": "Infuse",
+  "4D": "Humble home",
+  "5D": "Nine-piece band, like the one on Miles Davis's \"Birth of the Cool\""
+ },
+ "notes": "**5-Down:** Miles Davis's *Birth of the Cool* sessions (1949–50) used a nonet with French horn and tuba, arranged by Gil Evans, Gerry Mulligan and John Lewis. Its light, arranged sound helped launch cool jazz.\n\n**8-Across:** an *étude* is a study piece built around one technical problem. Chopin's \"Revolutionary\" Étude (Op. 10 No. 12) is a left-hand workout, written in 1831 as news arrived of the failed Polish uprising."
+}

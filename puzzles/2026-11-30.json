@@ -1,0 +1,2956 @@
+{
+ "id": "2026-11-30",
+ "kind": "daily",
+ "title": "Trading Fours",
+ "author": "Claude",
+ "difficulty": "Thursday-ish",
+ "date": "2026-11-30",
+ "rows": 15,
+ "cols": 15,
+ "solution": [
+  [
+   "D",
+   "I",
+   "A",
+   "N",
+   "A",
+   "#",
+   "A",
+   "M",
+   "C",
+   "#",
+   "B",
+   "U",
+   "S",
+   "Y",
+   "#"
+  ],
+  [
+   "R",
+   "O",
+   "R",
+   "E",
+   "M",
+   "#",
+   "C",
+   "E",
+   "O",
+   "#",
+   "C",
+   "H",
+   "A",
+   "O",
+   "S"
+  ],
+  [
+   "E",
+   "N",
+   "C",
+   "U",
+   "M",
+   "B",
+   "E",
+   "R",
+   "S",
+   "#",
+   "C",
+   "O",
+   "R",
+   "G",
+   "I"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "R",
+   "A",
+   "I",
+   "S",
+   "E",
+   "T",
+   "H",
+   "E",
+   "H",
+   "A",
+   "I",
+   "R"
+  ],
+  [
+   "O",
+   "B",
+   "L",
+   "O",
+   "N",
+   "G",
+   "#",
+   "#",
+   "A",
+   "I",
+   "D",
+   "#",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "C",
+   "O",
+   "I",
+   "N",
+   "#",
+   "#",
+   "P",
+   "S",
+   "S",
+   "T",
+   "#",
+   "F",
+   "O",
+   "R",
+   "D"
+  ],
+  [
+   "E",
+   "L",
+   "S",
+   "#",
+   "B",
+   "A",
+   "I",
+   "T",
+   "#",
+   "S",
+   "O",
+   "O",
+   "T",
+   "H",
+   "E"
+  ],
+  [
+   "L",
+   "E",
+   "T",
+   "D",
+   "O",
+   "W",
+   "N",
+   "Y",
+   "O",
+   "U",
+   "R",
+   "R",
+   "O",
+   "O",
+   "F"
+  ],
+  [
+   "O",
+   "R",
+   "E",
+   "I",
+   "D",
+   "A",
+   "#",
+   "L",
+   "O",
+   "P",
+   "E",
+   "#",
+   "O",
+   "N",
+   "E"
+  ],
+  [
+   "T",
+   "O",
+   "N",
+   "S",
+   "#",
+   "K",
+   "E",
+   "E",
+   "P",
+   "#",
+   "#",
+   "A",
+   "L",
+   "D",
+   "A"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "#",
+   "P",
+   "E",
+   "I",
+   "#",
+   "#",
+   "N",
+   "O",
+   "M",
+   "E",
+   "A",
+   "T"
+  ],
+  [
+   "T",
+   "R",
+   "A",
+   "D",
+   "I",
+   "N",
+   "G",
+   "F",
+   "O",
+   "U",
+   "R",
+   "S",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "S",
+   "A",
+   "G",
+   "A",
+   "N",
+   "#",
+   "H",
+   "O",
+   "B",
+   "B",
+   "I",
+   "T",
+   "S",
+   "E",
+   "S"
+  ],
+  [
+   "A",
+   "V",
+   "E",
+   "R",
+   "T",
+   "#",
+   "T",
+   "I",
+   "E",
+   "#",
+   "N",
+   "E",
+   "H",
+   "R",
+   "U"
+  ],
+  [
+   "#",
+   "E",
+   "D",
+   "N",
+   "A",
+   "#",
+   "H",
+   "E",
+   "Y",
+   "#",
+   "G",
+   "L",
+   "E",
+   "A",
+   "M"
+  ]
+ ],
+ "numbers": [
+  [
+   1,
+   2,
+   3,
+   4,
+   5,
+   0,
+   6,
+   7,
+   8,
+   0,
+   9,
+   10,
+   11,
+   12,
+   0
+  ],
+  [
+   13,
+   0,
+   0,
+   0,
+   0,
+   0,
+   14,
+   0,
+   0,
+   0,
+   15,
+   0,
+   0,
+   0,
+   16
+  ],
+  [
+   17,
+   0,
+   0,
+   0,
+   0,
+   18,
+   0,
+   0,
+   0,
+   0,
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   20,
+   0,
+   0,
+   0,
+   0,
+   0,
+   21,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   22,
+   23,
+   24,
+   0,
+   0,
+   0,
+   0,
+   0,
+   25,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   26,
+   0,
+   0,
+   0,
+   0,
+   0,
+   27,
+   28,
+   0,
+   0,
+   0,
+   29,
+   30,
+   31,
+   32
+  ],
+  [
+   33,
+   0,
+   0,
+   0,
+   34,
+   35,
+   0,
+   0,
+   0,
+   36,
+   37,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   38,
+   0,
+   0,
+   39,
+   0,
+   0,
+   0,
+   0,
+   40,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   41,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   42,
+   0,
+   0,
+   0,
+   0,
+   43,
+   0,
+   0
+  ],
+  [
+   44,
+   0,
+   0,
+   0,
+   0,
+   45,
+   46,
+   0,
+   0,
+   0,
+   0,
+   47,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   48,
+   0,
+   0,
+   0,
+   0,
+   49,
+   50,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   51,
+   52,
+   53,
+   54,
+   0,
+   0,
+   0,
+   55,
+   56,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   57,
+   0,
+   0,
+   0,
+   0,
+   0,
+   58,
+   0,
+   0,
+   0,
+   0,
+   0,
+   59,
+   60,
+   61
+  ],
+  [
+   62,
+   0,
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   64,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   65,
+   0,
+   0,
+   0,
+   0,
+   66,
+   0,
+   0,
+   0,
+   67,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "Roman goddess of the hunt",
+   "answer": "DIANA",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "A",
+   "clue": "Network that aired \"Mad Men\"",
+   "answer": "AMC",
+   "cells": [
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "A",
+   "clue": "Engaged, as a phone line",
+   "answer": "BUSY",
+   "cells": [
+    [
+     0,
+     10
+    ],
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     12
+    ],
+    [
+     0,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 13,
+   "dir": "A",
+   "clue": "Ned who won a Pulitzer for \"Air Music\"",
+   "answer": "ROREM",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 14,
+   "dir": "A",
+   "clue": "One with a corner office, maybe",
+   "answer": "CEO",
+   "cells": [
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     1,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 15,
+   "dir": "A",
+   "clue": "Theory with a famous butterfly",
+   "answer": "CHAOS",
+   "cells": [
+    [
+     1,
+     10
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     1,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 17,
+   "dir": "A",
+   "clue": "Weighs down",
+   "answer": "ENCUMBERS",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     2,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 19,
+   "dir": "A",
+   "clue": "Short-legged breed beloved by Elizabeth II",
+   "answer": "CORGI",
+   "cells": [
+    [
+     2,
+     10
+    ],
+    [
+     2,
+     11
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     2,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 20,
+   "dir": "A",
+   "clue": "Give a bouffant some lift?",
+   "answer": "RAISETHEHAIR",
+   "cells": [
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     3,
+     9
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     3,
+     11
+    ],
+    [
+     3,
+     12
+    ],
+    [
+     3,
+     13
+    ],
+    [
+     3,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 22,
+   "dir": "A",
+   "clue": "Shaped like a stick of gum",
+   "answer": "OBLONG",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 25,
+   "dir": "A",
+   "clue": "Lend a hand",
+   "answer": "AID",
+   "cells": [
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     4,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 26,
+   "dir": "A",
+   "clue": "Item with a head and a tail?",
+   "answer": "COIN",
+   "cells": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     5,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 27,
+   "dir": "A",
+   "clue": "Covert attention-getter",
+   "answer": "PSST",
+   "cells": [
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     5,
+     8
+    ],
+    [
+     5,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 29,
+   "dir": "A",
+   "clue": "Model T maker",
+   "answer": "FORD",
+   "cells": [
+    [
+     5,
+     11
+    ],
+    [
+     5,
+     12
+    ],
+    [
+     5,
+     13
+    ],
+    [
+     5,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 33,
+   "dir": "A",
+   "clue": "Raised lines?",
+   "answer": "ELS",
+   "cells": [
+    [
+     6,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 34,
+   "dir": "A",
+   "clue": "Worm on a hook, e.g.",
+   "answer": "BAIT",
+   "cells": [
+    [
+     6,
+     4
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 36,
+   "dir": "A",
+   "clue": "Calm, as a crying baby",
+   "answer": "SOOTHE",
+   "cells": [
+    [
+     6,
+     9
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     6,
+     12
+    ],
+    [
+     6,
+     13
+    ],
+    [
+     6,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 38,
+   "dir": "A",
+   "clue": "Advice to a convertible owner on a sunny day?",
+   "answer": "LETDOWNYOURROOF",
+   "cells": [
+    [
+     7,
+     0
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     7,
+     3
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     7,
+     10
+    ],
+    [
+     7,
+     11
+    ],
+    [
+     7,
+     12
+    ],
+    [
+     7,
+     13
+    ],
+    [
+     7,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 41,
+   "dir": "A",
+   "clue": "Tater Tots brand",
+   "answer": "OREIDA",
+   "cells": [
+    [
+     8,
+     0
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 42,
+   "dir": "A",
+   "clue": "Easy gait",
+   "answer": "LOPE",
+   "cells": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     8,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 43,
+   "dir": "A",
+   "clue": "The downbeat, in a count-off",
+   "answer": "ONE",
+   "cells": [
+    [
+     8,
+     12
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     8,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 44,
+   "dir": "A",
+   "clue": "Heavy loads",
+   "answer": "TONS",
+   "cells": [
+    [
+     9,
+     0
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 45,
+   "dir": "A",
+   "clue": "Castle stronghold",
+   "answer": "KEEP",
+   "cells": [
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     6
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     9,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 47,
+   "dir": "A",
+   "clue": "Alan of \"M*A*S*H\"",
+   "answer": "ALDA",
+   "cells": [
+    [
+     9,
+     11
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     9,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 48,
+   "dir": "A",
+   "clue": "I. M. who designed the Louvre Pyramid",
+   "answer": "PEI",
+   "cells": [
+    [
+     10,
+     4
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 49,
+   "dir": "A",
+   "clue": "Vegetarian's request",
+   "answer": "NOMEAT",
+   "cells": [
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     10,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 51,
+   "dir": "A",
+   "clue": "Swapping solos at a jam session, as 20- and 38-Across have done with their last words",
+   "answer": "TRADINGFOURS",
+   "cells": [
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     11,
+     2
+    ],
+    [
+     11,
+     3
+    ],
+    [
+     11,
+     4
+    ],
+    [
+     11,
+     5
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     11,
+     7
+    ],
+    [
+     11,
+     8
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     11,
+     10
+    ],
+    [
+     11,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 57,
+   "dir": "A",
+   "clue": "\"Cosmos\" host Carl",
+   "answer": "SAGAN",
+   "cells": [
+    [
+     12,
+     0
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     12,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 58,
+   "dir": "A",
+   "clue": "Bagginses, to Gollum",
+   "answer": "HOBBITSES",
+   "cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     12,
+     11
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     12,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 62,
+   "dir": "A",
+   "clue": "Head off",
+   "answer": "AVERT",
+   "cells": [
+    [
+     13,
+     0
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     13,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 63,
+   "dir": "A",
+   "clue": "Curve joining two notes of the same pitch",
+   "answer": "TIE",
+   "cells": [
+    [
+     13,
+     6
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     13,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 64,
+   "dir": "A",
+   "clue": "Collarless jacket named for a prime minister",
+   "answer": "NEHRU",
+   "cells": [
+    [
+     13,
+     10
+    ],
+    [
+     13,
+     11
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 65,
+   "dir": "A",
+   "clue": "Poet St. Vincent Millay",
+   "answer": "EDNA",
+   "cells": [
+    [
+     14,
+     1
+    ],
+    [
+     14,
+     2
+    ],
+    [
+     14,
+     3
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 66,
+   "dir": "A",
+   "clue": "\"___ Jude\"",
+   "answer": "HEY",
+   "cells": [
+    [
+     14,
+     6
+    ],
+    [
+     14,
+     7
+    ],
+    [
+     14,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 67,
+   "dir": "A",
+   "clue": "Twinkle",
+   "answer": "GLEAM",
+   "cells": [
+    [
+     14,
+     10
+    ],
+    [
+     14,
+     11
+    ],
+    [
+     14,
+     12
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "Dr. ___ (Beats co-founder)",
+   "answer": "DRE",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "Charged particle",
+   "answer": "ION",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "Character's development path",
+   "answer": "ARC",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "Brain cell",
+   "answer": "NEURON",
+   "cells": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Jordan's capital",
+   "answer": "AMMAN",
+   "cells": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "D",
+   "clue": "Serves that go untouched",
+   "answer": "ACES",
+   "cells": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     3,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "D",
+   "clue": "Nothing more than",
+   "answer": "MERE",
+   "cells": [
+    [
+     0,
+     7
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     3,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "D",
+   "clue": "Longtime Olympics host Bob",
+   "answer": "COSTAS",
+   "cells": [
+    [
+     0,
+     8
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "D",
+   "clue": "Copied without anyone knowing?",
+   "answer": "BCCED",
+   "cells": [
+    [
+     0,
+     10
+    ],
+    [
+     1,
+     10
+    ],
+    [
+     2,
+     10
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     4,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 10,
+   "dir": "D",
+   "clue": "\"This can't be good\"",
+   "answer": "UHOH",
+   "cells": [
+    [
+     0,
+     11
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     2,
+     11
+    ],
+    [
+     3,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 11,
+   "dir": "D",
+   "clue": "Bareilles of \"Waitress\"",
+   "answer": "SARA",
+   "cells": [
+    [
+     0,
+     12
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     3,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 12,
+   "dir": "D",
+   "clue": "Jellystone bear",
+   "answer": "YOGI",
+   "cells": [
+    [
+     0,
+     13
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     3,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 16,
+   "dir": "D",
+   "clue": "Knight's title",
+   "answer": "SIR",
+   "cells": [
+    [
+     1,
+     14
+    ],
+    [
+     2,
+     14
+    ],
+    [
+     3,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 18,
+   "dir": "D",
+   "clue": "Hanks film with a giant floor piano",
+   "answer": "BIG",
+   "cells": [
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 21,
+   "dir": "D",
+   "clue": "Asks for money, informally",
+   "answer": "HITSUP",
+   "cells": [
+    [
+     3,
+     9
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     5,
+     9
+    ],
+    [
+     6,
+     9
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     8,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 22,
+   "dir": "D",
+   "clue": "Revolver ___ (Metal Gear gunslinger)",
+   "answer": "OCELOT",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 23,
+   "dir": "D",
+   "clue": "Ravel piece built over a relentless snare rhythm",
+   "answer": "BOLERO",
+   "cells": [
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     9,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 24,
+   "dir": "D",
+   "clue": "Pay attention",
+   "answer": "LISTEN",
+   "cells": [
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     9,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 27,
+   "dir": "D",
+   "clue": "Bowling target",
+   "answer": "PIN",
+   "cells": [
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 28,
+   "dir": "D",
+   "clue": "Flair",
+   "answer": "STYLE",
+   "cells": [
+    [
+     5,
+     7
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     9,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 29,
+   "dir": "D",
+   "clue": "In favor of",
+   "answer": "FOR",
+   "cells": [
+    [
+     5,
+     11
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     7,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 30,
+   "dir": "D",
+   "clue": "Peter of \"Lawrence of Arabia\"",
+   "answer": "OTOOLE",
+   "cells": [
+    [
+     5,
+     12
+    ],
+    [
+     6,
+     12
+    ],
+    [
+     7,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     10,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 31,
+   "dir": "D",
+   "clue": "\"Help Me, ___\" (Beach Boys hit)",
+   "answer": "RHONDA",
+   "cells": [
+    [
+     5,
+     13
+    ],
+    [
+     6,
+     13
+    ],
+    [
+     7,
+     13
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     10,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 32,
+   "dir": "D",
+   "clue": "Loss",
+   "answer": "DEFEAT",
+   "cells": [
+    [
+     5,
+     14
+    ],
+    [
+     6,
+     14
+    ],
+    [
+     7,
+     14
+    ],
+    [
+     8,
+     14
+    ],
+    [
+     9,
+     14
+    ],
+    [
+     10,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 34,
+   "dir": "D",
+   "clue": "Physique, slangily",
+   "answer": "BOD",
+   "cells": [
+    [
+     6,
+     4
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     8,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 35,
+   "dir": "D",
+   "clue": "Rouse",
+   "answer": "AWAKEN",
+   "cells": [
+    [
+     6,
+     5
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     11,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 37,
+   "dir": "D",
+   "clue": "What a Dwarf Fortress miner strikes",
+   "answer": "ORE",
+   "cells": [
+    [
+     6,
+     10
+    ],
+    [
+     7,
+     10
+    ],
+    [
+     8,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 39,
+   "dir": "D",
+   "clue": "Throw shade at",
+   "answer": "DIS",
+   "cells": [
+    [
+     7,
+     3
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 40,
+   "dir": "D",
+   "clue": "Alley-___",
+   "answer": "OOP",
+   "cells": [
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 46,
+   "dir": "D",
+   "clue": "Note with a single flag",
+   "answer": "EIGHTH",
+   "cells": [
+    [
+     9,
+     6
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     14,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 47,
+   "dir": "D",
+   "clue": "Dutch beer named for a river",
+   "answer": "AMSTEL",
+   "cells": [
+    [
+     9,
+     11
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     11,
+     11
+    ],
+    [
+     12,
+     11
+    ],
+    [
+     13,
+     11
+    ],
+    [
+     14,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 48,
+   "dir": "D",
+   "clue": "Ni\u00f1a's sister ship",
+   "answer": "PINTA",
+   "cells": [
+    [
+     10,
+     4
+    ],
+    [
+     11,
+     4
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     13,
+     4
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 49,
+   "dir": "D",
+   "clue": "Crux",
+   "answer": "NUB",
+   "cells": [
+    [
+     10,
+     9
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     12,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 50,
+   "dir": "D",
+   "clue": "Seal that failed on the Challenger",
+   "answer": "ORING",
+   "cells": [
+    [
+     10,
+     10
+    ],
+    [
+     11,
+     10
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     13,
+     10
+    ],
+    [
+     14,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 51,
+   "dir": "D",
+   "clue": "Org. that might confiscate your shampoo?",
+   "answer": "TSA",
+   "cells": [
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 52,
+   "dir": "D",
+   "clue": "Glowing review",
+   "answer": "RAVE",
+   "cells": [
+    [
+     11,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     14,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 53,
+   "dir": "D",
+   "clue": "Like a sharp cheddar",
+   "answer": "AGED",
+   "cells": [
+    [
+     11,
+     2
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     14,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 54,
+   "dir": "D",
+   "clue": "Mend, as socks",
+   "answer": "DARN",
+   "cells": [
+    [
+     11,
+     3
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     14,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 55,
+   "dir": "D",
+   "clue": "___ gras",
+   "answer": "FOIE",
+   "cells": [
+    [
+     11,
+     7
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     14,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 56,
+   "dir": "D",
+   "clue": "Do as told",
+   "answer": "OBEY",
+   "cells": [
+    [
+     11,
+     8
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     14,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 59,
+   "dir": "D",
+   "clue": "Traditional pronoun for a ship",
+   "answer": "SHE",
+   "cells": [
+    [
+     12,
+     12
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 60,
+   "dir": "D",
+   "clue": "Bronze Age, e.g.",
+   "answer": "ERA",
+   "cells": [
+    [
+     12,
+     13
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 61,
+   "dir": "D",
+   "clue": "Total",
+   "answer": "SUM",
+   "cells": [
+    [
+     12,
+     14
+    ],
+    [
+     13,
+     14
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  }
+ ],
+ "notes": "**The theme.** In jazz, *trading fours* means soloists taking turns, four bars each. Here two idioms traded their last words: RAISE THE ROOF and LET DOWN YOUR HAIR swapped to become **RAISE THE HAIR** (a bouffant lift) and **LET DOWN YOUR ROOF** (convertible weather). Two four-letter words, traded: fours, literally.\n\n**Things worth knowing**\n- **Ned Rorem** (13-Across) won the 1976 Pulitzer for *Air Music*, but he was at least as famous for his diaries, which are frank about 1950s Paris and New York artistic life. He wrote hundreds of art songs and is often called America's great song composer.\n- **Ore-Ida** (41-Across) is a portmanteau: the company started in Ontario, Oregon, right on the Idaho border, so it's ORE(gon) + IDA(ho).\n- **Ravel's *Bol\u00e9ro*** (23-Down) is one long crescendo over a snare ostinato, repeated about 169 times. Ravel called it an experiment in orchestration with almost no musical development, and was famously surprised by its popularity.\n- The Challenger **O-ring** (50-Down): at the 1986 inquiry, Richard Feynman dropped a piece of the seal material into a glass of ice water on live TV to show it lost its springiness in the cold.\n- **Chaos theory's butterfly** (15-Across) comes from meteorologist Edward Lorenz, whose 1972 talk asked whether a butterfly flapping in Brazil could set off a tornado in Texas.",
+ "stats": {
+  "size": "15x15",
+  "words": 78,
+  "blacks": 40,
+  "avg_len": 4.74,
+  "threes": 24,
+  "longest": 15
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "DIANA"
+  },
+  {
+   "id": "6A",
+   "answer": "AMC"
+  },
+  {
+   "id": "9A",
+   "answer": "BUSY"
+  },
+  {
+   "id": "13A",
+   "answer": "ROREM"
+  },
+  {
+   "id": "14A",
+   "answer": "CEO"
+  },
+  {
+   "id": "15A",
+   "answer": "CHAOS"
+  },
+  {
+   "id": "17A",
+   "answer": "ENCUMBERS"
+  },
+  {
+   "id": "19A",
+   "answer": "CORGI"
+  },
+  {
+   "id": "20A",
+   "answer": "RAISETHEHAIR"
+  },
+  {
+   "id": "22A",
+   "answer": "OBLONG"
+  },
+  {
+   "id": "25A",
+   "answer": "AID"
+  },
+  {
+   "id": "26A",
+   "answer": "COIN"
+  },
+  {
+   "id": "27A",
+   "answer": "PSST"
+  },
+  {
+   "id": "29A",
+   "answer": "FORD"
+  },
+  {
+   "id": "33A",
+   "answer": "ELS"
+  },
+  {
+   "id": "34A",
+   "answer": "BAIT"
+  },
+  {
+   "id": "36A",
+   "answer": "SOOTHE"
+  },
+  {
+   "id": "38A",
+   "answer": "LETDOWNYOURROOF"
+  },
+  {
+   "id": "41A",
+   "answer": "OREIDA"
+  },
+  {
+   "id": "42A",
+   "answer": "LOPE"
+  },
+  {
+   "id": "43A",
+   "answer": "ONE"
+  },
+  {
+   "id": "44A",
+   "answer": "TONS"
+  },
+  {
+   "id": "45A",
+   "answer": "KEEP"
+  },
+  {
+   "id": "47A",
+   "answer": "ALDA"
+  },
+  {
+   "id": "48A",
+   "answer": "PEI"
+  },
+  {
+   "id": "49A",
+   "answer": "NOMEAT"
+  },
+  {
+   "id": "51A",
+   "answer": "TRADINGFOURS"
+  },
+  {
+   "id": "57A",
+   "answer": "SAGAN"
+  },
+  {
+   "id": "58A",
+   "answer": "HOBBITSES"
+  },
+  {
+   "id": "62A",
+   "answer": "AVERT"
+  },
+  {
+   "id": "63A",
+   "answer": "TIE"
+  },
+  {
+   "id": "64A",
+   "answer": "NEHRU"
+  },
+  {
+   "id": "65A",
+   "answer": "EDNA"
+  },
+  {
+   "id": "66A",
+   "answer": "HEY"
+  },
+  {
+   "id": "67A",
+   "answer": "GLEAM"
+  },
+  {
+   "id": "1D",
+   "answer": "DRE"
+  },
+  {
+   "id": "2D",
+   "answer": "ION"
+  },
+  {
+   "id": "3D",
+   "answer": "ARC"
+  },
+  {
+   "id": "4D",
+   "answer": "NEURON"
+  },
+  {
+   "id": "5D",
+   "answer": "AMMAN"
+  },
+  {
+   "id": "6D",
+   "answer": "ACES"
+  },
+  {
+   "id": "7D",
+   "answer": "MERE"
+  },
+  {
+   "id": "8D",
+   "answer": "COSTAS"
+  },
+  {
+   "id": "9D",
+   "answer": "BCCED"
+  },
+  {
+   "id": "10D",
+   "answer": "UHOH"
+  },
+  {
+   "id": "11D",
+   "answer": "SARA"
+  },
+  {
+   "id": "12D",
+   "answer": "YOGI"
+  },
+  {
+   "id": "16D",
+   "answer": "SIR"
+  },
+  {
+   "id": "18D",
+   "answer": "BIG"
+  },
+  {
+   "id": "21D",
+   "answer": "HITSUP"
+  },
+  {
+   "id": "22D",
+   "answer": "OCELOT"
+  },
+  {
+   "id": "23D",
+   "answer": "BOLERO"
+  },
+  {
+   "id": "24D",
+   "answer": "LISTEN"
+  },
+  {
+   "id": "27D",
+   "answer": "PIN"
+  },
+  {
+   "id": "28D",
+   "answer": "STYLE"
+  },
+  {
+   "id": "29D",
+   "answer": "FOR"
+  },
+  {
+   "id": "30D",
+   "answer": "OTOOLE"
+  },
+  {
+   "id": "31D",
+   "answer": "RHONDA"
+  },
+  {
+   "id": "32D",
+   "answer": "DEFEAT"
+  },
+  {
+   "id": "34D",
+   "answer": "BOD"
+  },
+  {
+   "id": "35D",
+   "answer": "AWAKEN"
+  },
+  {
+   "id": "37D",
+   "answer": "ORE"
+  },
+  {
+   "id": "39D",
+   "answer": "DIS"
+  },
+  {
+   "id": "40D",
+   "answer": "OOP"
+  },
+  {
+   "id": "46D",
+   "answer": "EIGHTH"
+  },
+  {
+   "id": "47D",
+   "answer": "AMSTEL"
+  },
+  {
+   "id": "48D",
+   "answer": "PINTA"
+  },
+  {
+   "id": "49D",
+   "answer": "NUB"
+  },
+  {
+   "id": "50D",
+   "answer": "ORING"
+  },
+  {
+   "id": "51D",
+   "answer": "TSA"
+  },
+  {
+   "id": "52D",
+   "answer": "RAVE"
+  },
+  {
+   "id": "53D",
+   "answer": "AGED"
+  },
+  {
+   "id": "54D",
+   "answer": "DARN"
+  },
+  {
+   "id": "55D",
+   "answer": "FOIE"
+  },
+  {
+   "id": "56D",
+   "answer": "OBEY"
+  },
+  {
+   "id": "59D",
+   "answer": "SHE"
+  },
+  {
+   "id": "60D",
+   "answer": "ERA"
+  },
+  {
+   "id": "61D",
+   "answer": "SUM"
+  }
+ ]
+}
