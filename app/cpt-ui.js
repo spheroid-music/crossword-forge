@@ -9,11 +9,25 @@
 // ---------------------------------------------------------------- audio
 const AU = {
   ctx: null,
-  get() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx },
+  // everything goes through a master gain into a compressor, so playback can be loud
+  // without clipping when several voices sound at once
+  get() {
+    if (!this.ctx) {
+      try {
+        const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const comp = c.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
+        this.out = c.createGain(); this.out.gain.value = 2.6;
+        this.out.connect(comp); comp.connect(c.destination);
+      } catch (e) { }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
   tone(m, t, dur, type = 'triangle', vol = 0.16) {
     const c = this.get(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), f = 440 * Math.pow(2, (m - 69) / 12);
-    o.type = type; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+    o.type = type; o.frequency.value = f; o.connect(g); g.connect(this.out || c.destination);
     const t0 = c.currentTime + t;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
     g.gain.setTargetAtTime(vol * 0.55, t0 + 0.05, 0.25); g.gain.setTargetAtTime(0, t0 + Math.max(0.05, dur - 0.06), 0.03);
