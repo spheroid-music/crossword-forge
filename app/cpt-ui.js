@@ -489,26 +489,28 @@ const CPV = (() => {
       const stars = starsFor(warns), first = !s.solved;
       s.solved = true; s.stars = Math.max(s.stars || 0, stars);
       verdict = { ok: true, text: `Correct! ${'★'.repeat(stars)}${warns ? ` · ${warns} style note${warns === 1 ? '' : 's'} (fix them for more stars)` : ' Flawless.'}` };
-      if (first) play();
+      if (first) play(true);
       solvedCb(s.stars, first);
     }
     save(); draw(); issueList();
   }
   function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶ Play' }
-  function play() {
+  // plays from the start of the highlighted bar (or from the top)
+  function play(fromTop) {
     if (playing.length) { stop(); return }
+    const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8;
     const ev = C.build(rhythm(), flat()), e8 = 0.21;
-    ch().cf.forEach((n, b) => playing.push(AU.tone(C.midi(n), b * 8 * e8, 8 * e8 * 0.98, 'sine', 0.12)));
+    ch().cf.forEach((n, b) => { if (b * 8 >= s0) playing.push(AU.tone(C.midi(n), (b * 8 - s0) * e8, 8 * e8 * 0.98, 'sine', 0.12)) });
     ev.forEach((e, i) => {
-      if (e.kind !== 'a' || !e.p) return;
+      if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; const nx = ev[i + 1]; if (nx && nx.kind === 't') dur += nx.dur;
-      playing.push(AU.tone(C.midi(e.p), e.start * e8, dur * e8 * 0.95, 'triangle', 0.15));
+      playing.push(AU.tone(C.midi(e.p), (e.start - s0) * e8, dur * e8 * 0.95, 'triangle', 0.15));
     });
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now(), total = c.cf.length * 8;
     playTimer = setInterval(() => {
-      const t = (performance.now() - t0) / 1000 / e8;
+      const t = s0 + (performance.now() - t0) / 1000 / e8;
       if (t > total + 1.5) { stop(); return }
       const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
@@ -686,28 +688,30 @@ const PLV = (() => {
       const stars = starsFor(warns), first = !s.solved;
       s.solved = true; s.stars = Math.max(s.stars || 0, stars);
       verdict = { ok: true, text: `Correct! ${'★'.repeat(stars)}${warns ? ` · ${warns} style note${warns === 1 ? '' : 's'} (fix them for more stars)` : ' Flawless.'}` };
-      if (first) play();
+      if (first) play(true);
       solvedCb(s.stars, first);
     }
     save(); draw(); issueList();
   }
   function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶ Play' }
-  function play() {
+  // plays from the start of the highlighted bar (or from the top)
+  function play(fromTop) {
     if (playing.length) { stop(); return }
+    const sl = slots()[sel], s0 = fromTop === true || readonly() || !sl ? 0 : Math.floor(sl.start / 8) * 8;
     const evs = events(), e8 = p.cfg.block ? 0.26 : 0.21;
     let end = 0;
     evs.forEach((ev, v) => ev.forEach((e, i) => {
       end = Math.max(end, e.start + e.dur);
-      if (e.kind !== 'a' || !e.p) return;
+      if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; for (let j = i + 1; j < ev.length && ev[j].kind === 't'; j++) dur += ev[j].dur;
-      const r = role(v, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1);
-      playing.push(AU.tone(C.midi(e.p), e.start * e8, dur * e8 * 0.95, r === 'us' ? 'triangle' : 'sine', r === 'us' ? 0.13 : 0.1));
+      const r = role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
+      playing.push(AU.tone(C.midi(e.p), (e.start - s0) * e8, dur * e8 * 0.95, r === 'us' ? 'triangle' : 'sine', r === 'us' ? 0.13 : 0.1));
     }));
     playing = playing.filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now();
     playTimer = setInterval(() => {
-      const t = (performance.now() - t0) / 1000 / e8;
+      const t = s0 + (performance.now() - t0) / 1000 / e8;
       if (t > end + 1.5) { stop(); return }
       const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
