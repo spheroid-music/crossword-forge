@@ -103,6 +103,8 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   (~2 MB, ~6 min; s2 and inv12 are the slow ones). The app shows bank item
   `(dayIdx*7 + j) % N` (dayIdx from 2026-11-29); species levels use the day's `-cpt.json` for j=0.
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
+- Fourth species (two voices): the tie key unties a beat-3 note (Fux's broken ligature); that bar follows
+  second species and each break is a `lig` style note. No downbeat-start option: Fux always opens with a half rest.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
 - Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
   nothing reflows while editing) and note spacing fixed per exercise.

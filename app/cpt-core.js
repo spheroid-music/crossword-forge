@@ -178,7 +178,9 @@ const CPT = (() => {
         continue;
       }
       if (downbeat) { push('diss', true, i, 'dissonance on the downbeat'); continue; }
-      if (sp === 4) { push('upbeat-diss', true, i, 'in fourth species the attacks must be consonant'); continue; }
+      // a bar where the chain of ties is broken follows second species (Fux)
+      const broken = sp === 4 && ev[i].start >= BAR && ev.some(e => e.start === fdiv(ev[i].start, BAR) * BAR && e.kind === 'a');
+      if (sp === 4 && !broken) { push('upbeat-diss', true, i, 'in fourth species the attacks must be consonant'); continue; }
       const a = prv(i), n = nxt(i);
       if (a === undefined || n === undefined) continue;
       const pa = ev[a].p, pn = ev[n].p;
@@ -209,6 +211,11 @@ const CPT = (() => {
       const sameKind = hx.perfect && hy.perfect && hx.fifth === hy.fifth;
       if (sameKind && !pm.repeat) push('par', true, y, `consecutive ${hy.fifth ? 'fifths' : 'octaves'}`);
       else if (hy.perfect && !pm.repeat && pm.dir === cm.dir) push('hidden', sp === 1, y, 'similar motion into a perfect consonance (hidden fifth/octave)');
+    }
+    // fourth species: each break in the chain of ties is a style note
+    if (sp === 4) for (let b = 1; b < bars - 1; b++) {
+      const y = firstIn(b);
+      if (y !== undefined && ev[y].kind === 'a') push('lig', false, y, 'the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works');
     }
     if (sp >= 2) {
       for (let b = 1; b < bars; b++) {

@@ -246,7 +246,15 @@ fn parity(n: usize, out: &str) {
         let cf = cpt::cantus(mode, if above { fin3 } else { fin3 + 7 }, len, &mut rng);
         let (lo, hi) = if above { (fin3 + 2, fin3 + 14) } else { (fin3 - 3, fin3 + 9) };
         let ch = Challenge { species, mode, above, cf, lo, hi, inv };
-        let r = if species == 5 { random_rhythm5(len, &mut rng) } else { cpt::fixed_rhythm(species, len, rng.below(2) == 0) };
+        let mut r = if species == 5 { random_rhythm5(len, &mut rng) } else { cpt::fixed_rhythm(species, len, rng.below(2) == 0) };
+        if species == 4 {
+            // break the chain of ties here and there
+            for b in 1..len - 1 {
+                if rng.below(4) == 0 {
+                    r[b] = vec![(4, cpt::Kind::Attack), (4, cpt::Kind::Attack)];
+                }
+            }
+        }
         let na = cpt::attack_count(&r);
         // half the cases are near-solutions (solver output with mutations)
         let mut pitches: Vec<Option<Note>> = if k % 2 == 0 {

@@ -340,7 +340,9 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             push(&mut out, "diss", true, i, "dissonance on the downbeat".into());
             continue;
         }
-        if sp == 4 {
+        // a bar where the chain of ties is broken follows second species (Fux)
+        let broken = sp == 4 && ev[i].start >= BAR && ev.iter().any(|e| e.start == ev[i].start / BAR * BAR && e.kind == Kind::Attack);
+        if sp == 4 && !broken {
             push(&mut out, "upbeat-diss", true, i, "in fourth species the attacks must be consonant".into());
             continue;
         }
@@ -384,6 +386,16 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             push(&mut out, "par", true, y, format!("consecutive {}", if hy.fifth() { "fifths" } else { "octaves" }));
         } else if hy.perfect() && !pm.is_repeat() && pm.dir() == cm.dir() {
             push(&mut out, "hidden", sp == 1, y, "similar motion into a perfect consonance (hidden fifth/octave)".into());
+        }
+    }
+    // fourth species: each break in the chain of ties is a style note
+    if sp == 4 {
+        for b in 1..bars.saturating_sub(1) {
+            if let Some(y) = first_in(b) {
+                if ev[y].kind == Kind::Attack {
+                    push(&mut out, "lig", false, y, "the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works".into());
+                }
+            }
         }
     }
     // downbeat-to-downbeat perfects (species 2, 3, 5) and attack-to-attack (species 4)

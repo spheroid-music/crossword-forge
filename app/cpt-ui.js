@@ -470,6 +470,15 @@ const CPV = (() => {
   const durOk = RHY.durOk;
   function rhythmKeys() {
     const el = $('cp-rhy');
+    if (c.species === 4 && !readonly()) {
+      // fourth species: the chain of ties, which Fux lets you break when no tie works
+      const cu = cursor(), ct = RHY.canTie(s.rhythm, cu), on = ct && s.rhythm[cu.b + 1][0][1] === 't';
+      el.hidden = false;
+      el.innerHTML = `<button class="nk rk" data-k="tie" aria-pressed="${on}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`
+        + `<span class="rk-note">${!ct ? 'Select a note on beat 3 to tie or untie it.' : on ? 'Tied over the barline. Tap to break the chain here.' : 'Chain broken: the next bar is second species. Tap to tie again.'}</span>`;
+      el.querySelector('[data-k=tie]').onclick = tie;
+      return;
+    }
     if (c.species !== 5 || readonly()) { el.hidden = true; el.innerHTML = ''; return }
     RHY.keys(el, s.rhythm, cursor(), dur, { dur: setDur, rest, tie });
   }
@@ -1376,12 +1385,12 @@ const LAD = (() => {
 - **1st species:** consonances only; hidden fifths/octaves are errors.
 - **2nd:** downbeats consonant; weak halves consonant or passing. Fifths/octaves on successive downbeats only if the line leaps a 4th or more between them.
 - **3rd:** first quarter consonant; dissonances as passing tones or the nota cambiata.
-- **4th:** attacks consonant; dissonant ties prepared and resolved down by step: 7–6 or 4–3 above, 2–3 below.
+- **4th:** attacks consonant; dissonant ties prepared and resolved down by step: 7–6 or 4–3 above, 2–3 below. When no tie works, Fux lets you break the chain: select a beat-3 note and tap the tie key. That bar follows second species; return to ties as soon as you can (each break costs a style note).
 - **5th:** each note follows its species' rule by rhythm; eighths only in pairs on the 2nd/4th quarter.
 - **Invertible:** the same line, moved an octave/tenth/twelfth to the other side of the cantus, must also pass the harmonic rules (dissonance, parallels, crossing), up to the cadence. Use **⇅ Inverted** to look at it.
 
 **Style notes (cost stars, not the solve)**
-Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices more than a twelfth apart, more than three parallel 3rds/6ths, hidden perfects (2nd–5th species), neighbor tones, 9–8 suspensions, wobbling between two notes, three identical rhythms in a row.`));
+Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices more than a twelfth apart, more than three parallel 3rds/6ths, hidden perfects (2nd–5th species), neighbor tones, a broken chain of ties (4th), 9–8 suspensions, wobbling between two notes, three identical rhythms in a row.`));
     } else info('Rules for this level', md(RULES.poly));
   }
 
