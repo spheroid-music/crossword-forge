@@ -1362,7 +1362,7 @@ const LAD = (() => {
 - The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.
 
 **Fugue**
-- The answer is the subject a fifth higher, in the dominant key, except in the head: a 5̂ near the start is answered by 1̂ (tonal answer).
+- The answer is the subject a fifth higher, in the dominant key (real), except in the head: if the subject opens on 5̂, or leaps between 1̂ and 5̂ at the start, those opening 5̂s are answered by 1̂ (and 1̂s by 5̂). That's the tonal answer. Everything from the first other note on is real, so the mutation always falls on a leap: 5̂ up to 1̂ becomes 1̂ up to 5̂, a fourth becomes a fifth.
 - An invertible countersubject must also work an octave lower, under the subject.
 - Links and episodes **arrive**: on the new key's tonic chord, reached from its dominant (the leading tone rising, or the bass falling 5 to 1).
 - Sequences: purple notes copy your model bar a step (or a third) further each time. The joins between steps are checked like any other notes, so the model bar has to lead smoothly into its own copy.

@@ -95,6 +95,8 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   `real_subject()` (Bach WTC, duple meter, from `games/data/subjects.json`, built by
   `scripts/import_subjects.py` from bjvanderweij/wtc-fugue-subjects). Real subjects only go where the
   user doesn't write the answer (cs, episodes, mid, str, pedal): my tonal-answer rule can differ from Bach's.
+- Tonal answers: `clean_mutation` keeps only subjects whose mutation falls on a leap (a step would collapse
+  to a unison or move the mutation, which textbooks disagree on). Used by `ans` and `expo_build` (so `expo`, `proj`).
 - Rules added for fugue: `Cfg.arrive` (tonic chord of a key at time t, reached from its dominant) and
   pedal windows. `DEBUG_PROJ=1` prints why a weekly fugue or pedal puzzle failed.
 - Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the

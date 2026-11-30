@@ -932,6 +932,16 @@ pub fn tonal_answer(s: &Subject) -> (Vec<Note>, Vec<bool>) {
     }
     (out, tonal)
 }
+/// A tonal answer's mutation has to fall on a leap (5-1 answered 1-5, 5-3 answered 1-7): on a
+/// step it would collapse to a unison or drift later, and textbooks disagree about where.
+fn clean_mutation(s: &Subject, ans: &[Note], tonal: &[bool]) -> bool {
+    let Some(m) = tonal.iter().rposition(|&x| x) else { return true };
+    if m + 1 >= s.notes.len() {
+        return true;
+    }
+    let (sd, ad) = (s.notes[m + 1].d - s.notes[m].d, ans[m + 1].d - ans[m].d);
+    !(sd.abs() <= 1 || ad == 0 || sd.signum() != ad.signum() || !mel(ans[m], ans[m + 1]).allowed())
+}
 fn dom_region(cfg: &Cfg, t: i32) -> poly::Region {
     let d = poly::dominant(poly::home(cfg));
     poly::Region { t, fin: d.fin, tacc: d.tacc, minor: d.minor }
@@ -1151,6 +1161,9 @@ fn three_staves() -> Value {
 fn answer_level(rng: &mut Rng) -> Option<Value> {
     let s = subject(rng)?;
     let (ans, tonal) = tonal_answer(&s);
+    if !clean_mutation(&s, &ans, &tonal) {
+        return None;
+    }
     let l = s.bars();
     let (sr, sg) = s.placed(0, 2 * l);
     let (ar, _) = place(&s.durs, &ans, l as i32 * BAR + s.offset, 2 * l);
@@ -1225,6 +1238,9 @@ struct Expo {
 /// Alto subject | soprano answer over the countersubject | bass subject under it.
 fn expo_build(s: &Subject, rng: &mut Rng) -> Option<Expo> {
     let (ans, tonal) = tonal_answer(s);
+    if !clean_mutation(s, &ans, &tonal) {
+        return None;
+    }
     let l = s.bars();
     let sa = s.notes.len();
     let (sub_r, sub_g) = s.placed(0, l);
