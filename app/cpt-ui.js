@@ -359,6 +359,10 @@ const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWi
 // Bars always add up: unwritten time is filled with empty attacks. Ties only start a bar after a
 // half note; rests only at the very start; the last bar is a whole note.
 const RHY = (() => {
+  // free8: eighths anywhere, not just in pairs on the 2nd/4th quarter (Fux).
+  // lead: Bach-style lines: any run of opening rests (half, quarter, eighth) and ties from any note
+  // that ends at the barline. Fux keeps one opening half/quarter rest and ties from a half on beat 3.
+  let free8 = false, lead = false;
   const barEvents = (R, B, b) => { let x = 0, k = 0; return R[b].map(([d, kind]) => { const e = { x, dur: d, kind, p: kind === 'a' ? B[b][k++] : null }; x += d; return e }) };
   const setBar = (R, B, b, evs) => { R[b] = evs.map(e => [e.dur, e.kind]); B[b] = evs.filter(e => e.kind === 'a').map(e => e.p || null) };
   function pieces(from, to, first) {
@@ -382,20 +386,17 @@ const RHY = (() => {
     for (let k = 1; k < R.length; k++) {
       if (R[k][0][1] !== 't') continue;
       const pv = R[k - 1][R[k - 1].length - 1];
-      if (!(pv[0] === 4 && pv[1] !== 'r')) { const ev = barEvents(R, B, k); ev[0].kind = 'a'; ev[0].p = null; setBar(R, B, k, ev) }
+      if (!(pv[1] !== 'r' && (lead || pv[0] === 4))) { const ev = barEvents(R, B, k); ev[0].kind = 'a'; ev[0].p = null; setBar(R, B, k, ev) }
     }
   }
   const fresh = bars => Array.from({ length: bars }, (_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === bars - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   const toBars = (R, flat) => { let k = 0; return R.map(bar => bar.filter(x => x[1] === 'a').map(() => flat[k++] || null)) };
   // cu = { sl, b, x, last } for the selected slot
-  // free8: eighths anywhere (harmonic counterpoint), not just in pairs on the 2nd/4th quarter (Fux)
-  let free8 = false;
   const setFree8 = b => { free8 = !!b };
   const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? free8 || [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
-  const canTie = (R, cu) => cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < R.length - 2;
-  // lead: Bach-style openings, any run of rests (half, quarter, eighth) before the first note;
-  // otherwise Fux's single half or quarter rest at the very start
-  let lead = false;
+  const canTie = (R, cu) => !!cu && !cu.sl.rest && cu.b < R.length - 2 && (lead ? cu.x + cu.sl.dur === 8 : cu.x === 4 && cu.sl.dur === 4);
+  // how long the tied-over part is: Fux a half note, Bach-style the same value as the note
+  const tieLen = cu => lead ? cu.sl.dur : 4;
   const setLead = b => { lead = !!b };
   const restLen = d => lead ? (d === 6 ? 4 : d === 3 ? 2 : d) : (d >= 4 ? 4 : 2);
   const canRest = (cu, dur, R) => {
@@ -407,9 +408,13 @@ const RHY = (() => {
     return true;
   };
   // opts.dots: offer dotted halves and quarters (canons; Fux's florid line has none)
+  // the note a tie applies to: the selected one, or the one just written before the cursor
+  // (when the cursor is the first note of the bar after it), so "type, then tie" works
+  const tieTarget = (R, cu, prev) => canTie(R, cu) ? cu : prev && cu && prev.b + 1 === cu.b && !prev.sl.rest && canTie(R, prev) ? prev : null;
   function keys(el, R, cu, dur, on, opts = {}) {
-    const tieOn = cu && cu.b + 1 < R.length && R[cu.b + 1][0][1] === 't';
-    const ct = canTie(R, cu), dotted = dur === 6 || dur === 3, base = dotted ? dur / 1.5 : dur;
+    const tt = tieTarget(R, cu, opts.prev);
+    const tieOn = !!tt && R[tt.b + 1][0][1] === 't';
+    const ct = !!tt, dotted = dur === 6 || dur === 3, base = dotted ? dur / 1.5 : dur;
     el.hidden = false;
     el.innerHTML = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
       `<button class="nk rk" data-d="${d}" aria-pressed="${base === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
@@ -422,7 +427,7 @@ const RHY = (() => {
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
-  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, restLen, keys, setFree8, setLead };
+  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, tieTarget, tieLen, canRest, restLen, keys, setFree8, setLead };
 })();
 
 const CPV = (() => {
@@ -481,7 +486,7 @@ const CPV = (() => {
   // --- fifth species: note values chosen as you go (like notation software); see RHY
   let dur = 4;
   const write = (b, x, d, kind, p) => RHY.write(s.rhythm, s.bars, b, x, d, kind, p);
-  function cursor() { const sl = slots()[sel]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.rhythm.length - 1 } : null }
+  function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.rhythm.length - 1 } : null }
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   const durOk = RHY.durOk;
   function rhythmKeys() {
@@ -496,7 +501,7 @@ const CPV = (() => {
       return;
     }
     if (c.species !== 5 || readonly()) { el.hidden = true; el.innerHTML = ''; return }
-    RHY.keys(el, s.rhythm, cursor(), dur, { dur: setDur, rest, tie });
+    RHY.keys(el, s.rhythm, cursor(), dur, { dur: setDur, rest, tie }, { prev: sel > 0 ? cursor(sel - 1) : null });
   }
   // a note-value key sets the value for the next notes and reshapes the selected one (keeping its pitch)
   function setDur(d) {
@@ -513,7 +518,7 @@ const CPV = (() => {
     write(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
   }
   function tie() {
-    const cu = cursor(); if (!RHY.canTie(s.rhythm, cu)) return;
+    const cu = RHY.tieTarget(s.rhythm, cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
     const on = s.rhythm[cu.b + 1][0][1] === 't';
     write(cu.b + 1, 0, 4, on ? 'a' : 't', null);
     if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
@@ -888,12 +893,12 @@ const PLV = (() => {
     RHY.write(s.fr[av], B, b, x, d, kind, n);
     s.user[av] = B.flat();
   }
-  function cursor() { const sl = slots()[sel]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1 } : null }
+  function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1 } : null }
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   function rhythmKeys() {
     const el = $('cp-rhy');
     if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
-    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic || !!D.dots });
+    RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic || !!D.dots, prev: sel > 0 ? cursor(sel - 1) : null });
   }
   function setDur(d) {
     dur = d;
@@ -910,10 +915,10 @@ const PLV = (() => {
     writeFree(0, x, d, 'r', null); selectAt(x + d); verdict = null; save(); refresh();
   }
   function tie() {
-    const cu = cursor(); if (!free[av] || !RHY.canTie(s.fr[av], cu)) return;
-    const on = s.fr[av][cu.b + 1][0][1] === 't';
-    writeFree(cu.b + 1, 0, 4, on ? 'a' : 't', null);
-    if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
+    const cu = free[av] && RHY.tieTarget(s.fr[av], cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
+    const nb = s.fr[av][cu.b + 1], on = nb[0][1] === 't', len = on ? nb[0][0] : RHY.tieLen(cu);
+    writeFree(cu.b + 1, 0, len, on ? 'a' : 't', null);
+    if (!on) selectAt((cu.b + 1) * 8 + len); // carry on after the tied note
     verdict = null; save(); refresh();
   }
   // a pitch with the chosen value at the cursor, then move past it
