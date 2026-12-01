@@ -211,9 +211,15 @@ fn pc(n: Note) -> i32 {
     n.midi().rem_euclid(12)
 }
 /// Diatonic transposition inside the key; a raised 6th/7th stays raised.
+/// Diatonic transposition within a key (sequences, inversion at the 10th/12th). A raised note
+/// stays raised (leading tones in a chain of applied dominants); a lowered one doesn't (the
+/// seventh of C7 a step up is the C of D7, not C♭). By whole octaves it's exact.
 pub fn transpose(cfg: &Key, n: Note, dd: i32) -> Note {
-    let raised = (n.a - key_acc(cfg, n.letter())).clamp(0, 1);
     let d = n.d + dd;
+    if dd.rem_euclid(7) == 0 {
+        return Note::new(d, n.a);
+    }
+    let raised = (n.a - key_acc(cfg, n.letter())).clamp(0, 1);
     Note::new(d, key_acc(cfg, d.rem_euclid(7) as usize) + raised)
 }
 /// Exact transposition: `dd` letters and `semis` semitones.

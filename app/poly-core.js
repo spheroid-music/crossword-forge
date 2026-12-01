@@ -28,9 +28,13 @@ const POLY = (() => {
   const tonicPc = k => mod(LS[k.fin] + (k.tonal ? k.tacc : 0), 12);
   const keyLabel = k => 'CDEFGAB'[k.fin] + (k.tacc === 1 ? '♯' : k.tacc === -1 ? '♭' : '') + (k.minor ? ' minor' : ' major');
   const degree = (k, n) => (letter(n) + 7 - k.fin) % 7;
+  // diatonic transposition within a key (sequences, inversion at the 10th/12th): a raised note stays
+  // raised (leading tones in applied-dominant chains), a lowered one doesn't (C7's B♭ a step up is
+  // D7's C, not C♭); by whole octaves it's exact
   function transpose(k, n, dd) {
-    const raised = Math.max(0, Math.min(1, n.a - keyAcc(k, letter(n))));
     const d = n.d + dd;
+    if (mod(dd, 7) === 0) return { d, a: n.a };
+    const raised = Math.max(0, Math.min(1, n.a - keyAcc(k, letter(n))));
     return { d, a: keyAcc(k, mod(d, 7)) + raised };
   }
   function shift(n, dd, semis) {
