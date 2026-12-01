@@ -82,6 +82,7 @@ const ICON = (() => {
     dot: svg('<ellipse cx="9" cy="17.5" rx="4.6" ry="3.3" transform="rotate(-22 9 17.5)" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="18.2" cy="17" r="2.4" fill="currentColor"/>'),
     eighth: svg(head(true) + stem + '<path d="M13.2 3.2c.4 3 4.8 4.4 4.6 8.6-.1 1.4-.6 2.4-1.2 3.2.4-3.4-1.6-5.4-3.4-6" fill="currentColor"/>'),
     halfRest: svg('<path d="M4 13.5h16" stroke="currentColor" stroke-width="1.2" opacity=".55"/><rect x="7.2" y="9.4" width="9.6" height="4.1" rx=".6" fill="currentColor"/>'),
+    eighthRest: svg('<circle cx="9.2" cy="8.6" r="2.3" fill="currentColor"/><path d="M15.4 8.2 10.6 21.4M15.4 8.2c-2.4 2.6-5.4 2.6-6.4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
     quarterRest: svg('<path d="M10.2 2.6l5.3 5.6-3.4 3.9 4.4 5.1c-2.9-1.2-5.3-.3-3.3 3.9-3.9-2.3-4.6-6.4-.3-5.9L8.3 10l3.4-3.6z" fill="currentColor"/>'),
     tie: svg('<path d="M3 9.5c4 7 14 7 18 0-4.6 4.6-13.4 4.6-18 0z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>'),
     sharp: svg('<path d="M9.6 2.5v19M14.4 2.5v19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 9.6 18.5 7v3.1L5.5 12.7zM5.5 15.6 18.5 13v3.1L5.5 18.7z" fill="currentColor"/>'),
@@ -390,7 +391,19 @@ const RHY = (() => {
   const setFree8 = b => { free8 = !!b };
   const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? free8 || [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
   const canTie = (R, cu) => cu && cu.x === 4 && cu.sl.dur === 4 && cu.b < R.length - 2;
-  const canRest = (cu, dur) => cu && cu.sl.start === 0 && dur >= 2;
+  // lead: Bach-style openings, any run of rests (half, quarter, eighth) before the first note;
+  // otherwise Fux's single half or quarter rest at the very start
+  let lead = false;
+  const setLead = b => { lead = !!b };
+  const restLen = d => lead ? (d === 6 ? 4 : d === 3 ? 2 : d) : (d >= 4 ? 4 : 2);
+  const canRest = (cu, dur, R) => {
+    if (!cu) return false;
+    if (!lead) return cu.sl.start === 0 && dur >= 2;
+    const d = restLen(dur);
+    if (cu.b !== 0 || cu.last || cu.x + d > 8 || (d === 1 && !free8)) return false;
+    let x = 0; for (const [len, k] of R[0]) { if (x >= cu.x) break; if (k !== 'r') return false; x += len }
+    return true;
+  };
   // opts.dots: offer dotted halves and quarters (canons; Fux's florid line has none)
   function keys(el, R, cu, dur, on, opts = {}) {
     const tieOn = cu && cu.b + 1 < R.length && R[cu.b + 1][0][1] === 't';
@@ -399,14 +412,15 @@ const RHY = (() => {
     el.innerHTML = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
       `<button class="nk rk" data-d="${d}" aria-pressed="${base === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
       + (opts.dots ? `<button class="nk rk" data-k="dot" aria-pressed="${dotted}" aria-label="dotted" ${dotted || (base >= 2 && durOk(base * 1.5, cu)) ? '' : 'disabled'}>${ICON.dot}</button>` : '')
-      + `<button class="nk rk" data-k="rest" aria-label="${dur >= 4 ? 'half' : 'quarter'} rest" ${canRest(cu, dur) ? '' : 'disabled'}>${dur >= 4 ? ICON.halfRest : ICON.quarterRest}</button>`
+      + (() => { const rl = restLen(dur), nm = rl >= 4 ? 'half' : rl >= 2 ? 'quarter' : 'eighth';
+        return `<button class="nk rk" data-k="rest" aria-label="${nm} rest" ${canRest(cu, dur, R) ? '' : 'disabled'}>${rl >= 4 ? ICON.halfRest : rl >= 2 ? ICON.quarterRest : ICON.eighthRest}</button>` })()
       + `<button class="nk rk" data-k="tie" aria-pressed="${!!(ct && tieOn)}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`;
     el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(dotted && +k.dataset.d >= 2 && durOk(+k.dataset.d * 1.5, cu) ? +k.dataset.d * 1.5 : +k.dataset.d));
     const dk = el.querySelector('[data-k=dot]'); if (dk) dk.onclick = () => on.dur(dotted ? base : base * 1.5);
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
-  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, keys, setFree8 };
+  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, canRest, restLen, keys, setFree8, setLead };
 })();
 
 const CPV = (() => {
@@ -417,7 +431,7 @@ const CPV = (() => {
   const shiftOf = () => c.above ? -c.inv : c.inv;
 
   function load(ch, state, saveFn, onSolved) {
-    RHY.setFree8(false);
+    RHY.setFree8(false); RHY.setLead(false);
     stop(); c = ch; s = state; save = saveFn; solvedCb = onSolved;
     AU.setKey(c.mode, 0);
     if (!s.rhythm) s.rhythm = c.rhythm || defaultR5(c);
@@ -669,12 +683,14 @@ const PLV = (() => {
   const P = POLY, C = CPT;
   let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
   // florid (fifth-species) voices: you choose the rhythm; it lives in s.fr[v], the pitches in s.user[v]
-  let free = [], dur = 4, harmonic = false;
+  let free = [], dur = 4, harmonic = false, bach = false;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
     stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
-    harmonic = (p.cfg.chords || []).length > 0; RHY.setFree8(harmonic);
+    harmonic = (p.cfg.chords || []).length > 0;
+    // Bach-style lines (harmonic counterpoint, free countersubject): eighths anywhere, any opening rests
+    bach = harmonic || !!p.cfg.indep; RHY.setFree8(bach); RHY.setLead(bach);
     free = p.voices.map((pv, v) => !ro && (pv.free || pv.species === 5) && !(pv.copies || []).length && ed[v].some(Boolean));
     if (free.some(Boolean)) {
       s.fr = s.fr || {};
@@ -841,6 +857,8 @@ const PLV = (() => {
       ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
       : free[av] && harmonic
       ? `<div class="cp-info">${(p.cfg.frame || []).length ? 'Grey whole notes are the frame: each must sound on its downbeat (or right after an appoggiatura). ' : ''}Pick a note value (eighths anywhere, the dot makes it dotted), then tap note names. Chord tones are free; anything else must be a passing tone, neighbor, appoggiatura, escape tone, suspension or anticipation.</div>`
+      : free[av] && bach
+      ? `<div class="cp-info">Pick a note value (eighths anywhere, the dot makes it dotted), then tap note names. To come in late, write rests first: pick a value and tap the rest key (half + eighth puts you on the and of 3).</div>`
       : free[av]
       ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar.</div>`
       : `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
@@ -883,8 +901,9 @@ const PLV = (() => {
     refresh();
   }
   function rest() {
-    const cu = cursor(); if (!free[av] || !RHY.canRest(cu, dur)) return;
-    writeFree(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
+    const cu = cursor(); if (!free[av] || !RHY.canRest(cu, dur, s.fr[av])) return;
+    const d = RHY.restLen(dur), x = bach ? cu.x : 0;
+    writeFree(0, x, d, 'r', null); selectAt(x + d); verdict = null; save(); refresh();
   }
   function tie() {
     const cu = cursor(); if (!free[av] || !RHY.canTie(s.fr[av], cu)) return;

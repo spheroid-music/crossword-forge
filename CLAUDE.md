@@ -99,6 +99,8 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   to a unison or move the mutation, which textbooks disagree on). Used by `ans` and `expo_build` (so `expo`, `proj`).
 - Countersubject level: free rhythm from a blank start (model keeps `complement()`), `Cfg.indep` = [yours, subject]:
   a bar of 3+ attacks identical to the subject's is a `lockstep` style note. Expo/proj countersubjects still fixed.
+- Bach-style free lines (`bach` in PLV: harmonic levels + `Cfg.indep`): eighths anywhere and any run of opening
+  rests (`RHY.setLead`, rest key writes the chosen value at the cursor). Fux levels keep one half/quarter rest.
 - Rules added for fugue: `Cfg.arrive` (tonic chord of a key at time t, reached from its dominant) and
   pedal windows. `DEBUG_PROJ=1` prints why a weekly fugue or pedal puzzle failed.
 - Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the
