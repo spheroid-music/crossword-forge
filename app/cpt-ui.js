@@ -93,6 +93,8 @@ const ICON = (() => {
     erestPath: 'M15.4 8.2 10.6 21.4M15.4 8.2c-2.4 2.6-5.4 2.6-6.4.2',
   };
 })();
+// after a solve, the main Next lights up (the verdict no longer carries its own)
+function glowNext(on) { const b = $('cp-next'); if (b) b.classList.toggle('go', !!on) }
 // the Check toggle: when on, mistakes show live (remembered across levels and visits)
 const CHK = { on: !!store.get('xw-cp-check', false), set(v) { this.on = v; store.set('xw-cp-check', v) } };
 const starsFor = warns => warns === 0 ? 3 : warns <= 2 ? 2 : 1;
@@ -551,9 +553,10 @@ const CPV = (() => {
   function issueList() {
     const el = $('cp-issues'), ev = C.build(rhythm(), flat());
     let head = '';
-    if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
+    glowNext(!showModel && verdict && verdict.ok);
+    if (showModel) head = `<div class="verdict">Model answer (one of many). <button class="btn mini" data-back>Back to yours</button></div>`;
     else if (flip) head = `<div class="verdict">Your line moved ${({ 7: 'an octave', 9: 'a tenth', 11: 'a twelfth' })[c.inv]} to the other side of the cantus (read only). The last two bars are free.</div>`;
-    else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
+    else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}</div>`;
     else if (!CHK.on) head = c.species === 5
       ? `<div class="cp-info">Pick a note value, then tap note names: each note takes the chosen value and the cursor moves past it. A value key also reshapes the selected note. Rests only at the start; ties from a half note into the next bar.</div>`
       : `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Turn on Check to see mistakes as you write.</div>`;
@@ -851,8 +854,9 @@ const PLV = (() => {
     if (ro) return;
     const el = $('cp-issues'), evs = events();
     let head = '';
-    if (showModel) head = `<div class="verdict">Model answer (one of many). Tap Model again to go back to yours.</div>`;
-    else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}${verdict.ok ? ' <button class="btn mini" data-next>Next ›</button>' : ''}</div>`;
+    glowNext(!showModel && verdict && verdict.ok);
+    if (showModel) head = `<div class="verdict">Model answer (one of many). <button class="btn mini" data-back>Back to yours</button></div>`;
+    else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}</div>`;
     else if (!CHK.on) head = free[av] && D.canon
       ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
       : free[av] && harmonic
@@ -1235,18 +1239,25 @@ const LAD = (() => {
     const OLD = ['s1', 's2', 's3', 's4', 's5', 'inv8', 'inv10', 'inv12', '3v1', '3v2', '3v4', '4v1', '4v2', 'can8', 'can5', 'canr', 'cani', 'fb', 'fb7', 'harm', 'ans', 'cs', 'str', 'expo'];
     const id = lad.lid || (Number.isInteger(lad.li) ? OLD[lad.li] : null) || store.get('xw-ladder-last-id', null) || OLD[store.get('xw-ladder-last', 0)];
     li = Math.max(0, LV.findIndex(x => x.id === id));
-    chips(); await select(li);
+    await select(li);
   }
-  function chips() {
-    const lad = getLad();
+  // today's result for a level: stars for the day's puzzle, extra = bonus puzzles solved
+  function res(l, lad = getLad()) {
+    const i = LV.findIndex(x => x.id === l.id), r = { ...(lad.res && lad.res[l.id] || {}) };
     const daily = dayFile && store.get('xw-' + dayFile.id, null);
-    $('cp-chips').innerHTML = GROUPS.map(([g, ls], gi) => `<span class="lgrp" title="${esc(g)}">` + ls.map(l => {
-      const i = LV.findIndex(x => x.id === l.id), r = { ...(lad.res && lad.res[l.id] || {}) };
-      if (!r.stars && i < 5 && daily && daily.ch && daily.ch[i] && daily.ch[i].solved) r.stars = daily.ch[i].stars;
-      return `<button class="chip lchip" data-i="${i}" aria-selected="${i === li}" title="${esc(l.title)}">${esc(l.chip)}${r.stars ? `<span class="stars">${'★'.repeat(r.stars)}</span>` : ''}${r.extra ? `<sup>+${r.extra}</sup>` : ''}</button>`;
-    }).join('') + '</span>').join('');
-    const on = $('cp-chips').querySelector('[aria-selected=true]');
-    if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!r.stars && i < 5 && daily && daily.ch && daily.ch[i] && daily.ch[i].solved) r.stars = daily.ch[i].stars;
+    return r;
+  }
+  const dotsFor = (ls, lad, cur) => ls.map(l => `<i class="${res(l, lad).stars ? 'ok' : ''}${l.id === cur ? ' cur' : ''}"></i>`).join('');
+  // the level bar: ‹ number · title › over the group's progress dots
+  function header() {
+    const lv = LV[li], lad = getLad(), grp = GROUPS.find(([g]) => g === lv.group);
+    $('cp-num').textContent = li + 1;
+    $('cp-title').textContent = lv.title;
+    const past = day && day !== todayStr() ? ' · ' + new Date(day + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    $('cp-group').textContent = lv.group.replace(' · Fux', '').replace(' · SATB', '') + past;
+    $('cp-dots').innerHTML = dotsFor(grp[1], lad, lv.id);
+    $('cp-prevlv').disabled = li === 0; $('cp-nextlv').disabled = li === LV.length - 1;
   }
   async function bank(id) {
     if (!banks[id]) banks[id] = await getJSON('lv/' + id + '.json');
@@ -1281,10 +1292,10 @@ const LAD = (() => {
     const lad = getLad(); lad.li = i; lad.js = lad.js || {};
     if (j === undefined) j = lad.js[lv.id] || 0;
     lad.lid = lv.id; lad.js[lv.id] = j; store.set(ladKey(), lad); store.set('xw-ladder-last-id', lv.id);
-    chips(); CPV.stop(); PLV.stop();
-    $('cp-title').textContent = lv.title;
-    const d = new Date(day + 'T12:00:00');
-    $('cp-meta').textContent = `Level ${i + 1} of ${LV.length} · ${lv.group} · ${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${j ? ` · bonus ${j}` : ''}`;
+    CPV.stop(); PLV.stop(); glowNext(false);
+    header();
+    $('cp-bonus').textContent = j ? `+${j}` : '';
+    $('cp-bonus').title = j ? `bonus puzzle ${j}` : '';
     $('cp-info').textContent = 'Loading…';
     let pz;
     try { pz = await puzzleFor(lv, j) } catch (e) { $('cp-info').textContent = 'Could not load this level.'; return }
@@ -1320,7 +1331,7 @@ const LAD = (() => {
     if (j === 0) r.stars = Math.max(r.stars || 0, stars); else if (first) r.extra = (r.extra || 0) + 1;
     lad.res[lv.id] = r; store.set(ladKey(), lad);
     if (first) { const s = stats(); s[lv.id] = (s[lv.id] || 0) + 1; store.set('xw-lv-stats', s) }
-    chips();
+    header();
   }
   async function next() {
     if (!st) return;
@@ -1342,17 +1353,24 @@ const LAD = (() => {
     $('cp-clear').hidden = hunt;
     $('cp-check').textContent = hunt ? 'It works!' : 'Check';
     $('cp-check').setAttribute('aria-pressed', hunt ? 'true' : String(!!o.live));
-    $('cp-model').textContent = hunt ? 'Reveal' : 'Model';
+    $('cp-model').textContent = hunt ? 'Reveal all' : 'Model answer';
     if (hunt) $('cp-info').textContent = `${st.pz.ch.key} · found ${o.found} of ${o.total}. Tap a cell to hear that entry, then decide.`;
     else $('cp-model').setAttribute('aria-pressed', !!o.model);
   }
+  // the level map: every group with today's progress, the current group open
   function levels() {
-    const s = stats(), lad = getLad();
-    const html = GROUPS.map(([g, ls]) => `<h3 class="lv-h">${esc(g)}</h3>` + ls.map(l => {
-      const i = LV.findIndex(x => x.id === l.id), r = lad.res && lad.res[l.id] || {};
-      return `<button class="lv-row" data-i="${i}"><b>${i + 1}. ${esc(l.title)}</b><span>${esc(l.blurb)}</span><em>${r.stars ? '★'.repeat(r.stars) + ' today · ' : ''}${s[l.id] || 0} solved</em></button>`;
-    }).join('')).join('');
-    info('The counterpoint ladder', `<p>Every level has a fresh puzzle each day, in order from first species to fugue. <b>Next ›</b> keeps serving new ones (60 per level). The weekly fugue adds one section a day.</p>` + html);
+    const s = stats(), lad = getLad(), cur = LV[li];
+    const done = LV.filter(l => res(l, lad).stars).length, stars = LV.reduce((a, l) => a + (res(l, lad).stars || 0), 0);
+    const html = `<div class="lsum"><span><b>${done}</b> of ${LV.length} levels today</span><span><b>${stars}</b> ★</span></div>`
+      + GROUPS.map(([g, ls]) => {
+        const k = ls.filter(l => res(l, lad).stars).length;
+        return `<details class="lmap"${g === cur.group ? ' open' : ''}><summary>${esc(g)}<span class="dots">${dotsFor(ls, lad, cur.id)}</span><small>${k}/${ls.length}</small></summary>`
+          + ls.map(l => {
+            const i = LV.findIndex(x => x.id === l.id), r = res(l, lad);
+            return `<button class="lv-row${i === li ? ' cur' : ''}" data-i="${i}"><b>${i + 1}. ${esc(l.title)}</b><span>${esc(l.blurb)}</span><em>${r.stars ? '★'.repeat(r.stars) + ' today · ' : ''}${s[l.id] || 0} solved</em></button>`;
+          }).join('') + '</details>';
+      }).join('');
+    info('The counterpoint ladder', `<p>A fresh puzzle at every level each day, from first species to fugue. <b>Next ›</b> serves more at the same level; the weekly fugue adds a section a day.</p>` + html);
     document.querySelectorAll('#info-b .lv-row').forEach(b => b.onclick = () => { $('m-info').classList.remove('on'); select(+b.dataset.i) });
   }
   const RULES = {
@@ -1414,9 +1432,12 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   }
 
   // wiring (once)
-  $('cp-chips').addEventListener('click', ev => { const b = ev.target.closest('.lchip'); if (b) select(+b.dataset.i) });
+  $('cp-prevlv').onclick = () => { if (li > 0) select(li - 1) };
+  $('cp-nextlv').onclick = () => { if (li < LV.length - 1) select(li + 1) };
+  $('cp-map').onclick = levels;
+  $('cp-more').onclick = ev => { ev.stopPropagation(); const d = $('cp-drop'), o = d.classList.contains('open'); closeDrops(); if (!o) d.classList.add('open') };
+  $('cp-past').onclick = () => { location.hash = 'archive-cpt' };
   for (const [k, ic] of [['flat', ICON.flat], ['nat', ICON.natural], ['sharp', ICON.sharp]]) { const b = document.querySelector(`#view-cpt [data-c=${k}]`); if (b) b.innerHTML = ic }
-  $('cp-levels').onclick = levels;
   $('cp-rules').onclick = rules;
   $('cp-next').onclick = next;
   $('cp-rhythm').addEventListener('click', ev => { const b = ev.target.closest('.rcell'); if (b && !b.disabled && eng === CPV) CPV.rhythmClick(+b.dataset.b) });
@@ -1424,7 +1445,7 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   $('cp-staff').addEventListener('pointerdown', ev => { if (eng && eng.tap) eng.tap(ev) });
   document.querySelectorAll('#view-cpt [data-c]').forEach(b => b.addEventListener('click', () => { if (eng) eng.cmd(b.dataset.c) }));
   $('cp-issues').addEventListener('click', ev => {
-    if (ev.target.closest('[data-next]')) { next(); return }
+    if (ev.target.closest('[data-back]')) { if (eng) eng.cmd('model'); return }
     const it = ev.target.closest('.iss'); if (it && eng && eng.issueClick && it.dataset.at !== undefined) eng.issueClick(+it.dataset.at, +it.dataset.v);
   });
   document.addEventListener('keydown', ev => {
@@ -1434,6 +1455,6 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   });
   new ResizeObserver(() => { if (eng && !$('view-cpt').hidden && eng.redraw) eng.redraw() }).observe($('cp-wrap'));
   const stop = () => { CPV.stop(); PLV.stop() };
-  return { open, buttons, stop, next };
+  return { open, buttons, stop, next, select };
 })();
 window.CPV = LAD;

@@ -1,7 +1,8 @@
-import json
+import json, os, datetime, zoneinfo
 from playwright.sync_api import sync_playwright
 errs=[]
-C=json.load(open('puzzles/2026-11-29-cpt.json')); S=json.load(open('puzzles/2026-11-29-steel.json'))
+DATE=os.environ.get('LADDER_DATE') or datetime.datetime.now(zoneinfo.ZoneInfo('America/Los_Angeles')).date().isoformat()
+C=json.load(open(f'puzzles/{DATE}-cpt.json')); S=json.load(open(f'puzzles/{DATE}-steel.json'))
 with sync_playwright() as p:
     b=p.chromium.launch()
     for name,vp,touch in [('phone',{'width':393,'height':700},True),('desk',{'width':1280,'height':860},False)]:
@@ -19,14 +20,16 @@ with sync_playwright() as p:
             for bar in r:
                 n=sum(1 for x in bar if x[1]=='a'); bars.append(ps[k:k+n]); k+=n
             st['ch'].append({'rhythm':r,'bars':bars,'solved':False,'stars':0,'checks':0})
-        pg.evaluate(f"localStorage.setItem('xw-2026-11-29-cpt', {json.dumps(json.dumps(st))})")
+        pg.evaluate(f"localStorage.setItem('xw-{DATE}-cpt', {json.dumps(json.dumps(st))})")
         pg.reload(); pg.wait_for_timeout(800)
         res=[]
         for i in range(5):
-            pg.click(f'#cp-chips .chip[data-i="{i}"]'); pg.click('#cp-check'); pg.wait_for_timeout(150)
+            pg.evaluate(f'CPV.select({i})'); pg.wait_for_timeout(200)
+            if pg.get_attribute('#cp-check','aria-pressed')!='true': pg.click('#cp-check')
+            pg.wait_for_timeout(150); pg.wait_for_timeout(150)
             res.append(pg.inner_text('.verdict'))
         print(name,'cpt verdicts:',res)
-        pg.click(f'#cp-chips .chip[data-i="4"]'); pg.wait_for_timeout(100)
+        pg.evaluate('CPV.select(4)'); pg.wait_for_timeout(200)
         pg.screenshot(path=f'work/g_{name}_cpt5.png')
         m=pg.evaluate("document.documentElement.scrollHeight-innerHeight"); print(name,'cpt page overflow',m)
         # steel: play first voicing

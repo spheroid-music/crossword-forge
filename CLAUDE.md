@@ -10,7 +10,10 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
-- Tabs: Daily (15x15) · Mini · Fux (the 37-level counterpoint ladder) · Steel (voicing hunt) · Archive.
+- Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
+  Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;
+  Play · Check · Next + ⋯ menu with Clear / Model answer / Rules / Past days; `CPV.select(i)` jumps levels) ·
+  Steel (calendar → `#archive-steel`). The archive is filtered: `#archive-xw|cpt|steel`. Old hashes still route.
   Progress is per-device localStorage (Izzy chose no sync), mirrored to IndexedDB (`MIRROR`,
   `guard()` restores whichever copy survives) plus a backup code in Settings (`xwf1.` + base64url
   gzip JSON of all `xw-*` keys). Account sync via the `db` capability needs public sharing off,

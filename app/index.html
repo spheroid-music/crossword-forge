@@ -116,6 +116,36 @@ kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;paddi
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .game{max-width:900px;margin:0 auto;width:100%}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:6px}
+/* navigation: segmented switches, icon buttons, the level bar */
+.subbar{display:flex;align-items:center;gap:6px;padding-top:8px}.subbar .seg{margin-right:auto}
+.seg{display:inline-flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;min-height:32px;padding:0 14px;font-weight:700;font-size:14px;color:var(--ink2)}
+.seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .18)}
+.btn.icon{width:40px;padding:0;justify-content:center;font-size:18px}.btn.icon svg{display:block}
+.lvbar{display:flex;align-items:stretch;gap:6px;padding:8px 0 6px}
+.lvstep{flex:none;width:40px;border:1px solid var(--bg3);background:var(--bg1);border-radius:10px;font-size:24px;line-height:1;color:var(--ink);padding:0 0 3px}
+.lvstep:disabled{opacity:.35}
+.lvtitle{flex:1;min-width:0;border:1px solid var(--bg3);background:var(--bg1);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}
+.lvtitle:hover,.lvstep:hover:not(:disabled){background:var(--bg2)}
+.lvt{display:flex;align-items:baseline;gap:7px;max-width:100%;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.lvt b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700;font-size:14px}
+.lvt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvt em{font-style:normal;font-size:12px;font-weight:700;color:var(--green)}.lvt em:empty{display:none}
+.lvg{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--bg3)}
+.dots i.ok{background:var(--green)}.dots i.cur{outline:2px solid var(--ink);outline-offset:1px}
+.drop.up{top:auto;bottom:calc(100% + 6px)}
+#view-archive .bar{flex-wrap:wrap}#view-archive .ptitle{flex-basis:100%}#view-archive .seg{width:100%;max-width:440px}#view-archive .seg button{flex:1;padding:0 8px}
+body.touch #view-archive .bar{flex-wrap:wrap}
+.drop [aria-pressed=true]::after{content:"  ✓";color:var(--green);font-weight:800}
+.cp-act .menu{flex:none}.cp-act .btn.more{flex:none;width:48px;font-size:20px}
+#cp-next.go{background:var(--green);border-color:var(--green);color:var(--bg)}
+.lmap summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:10px 4px;border-bottom:1px solid var(--bg2);font-weight:800;font-size:15px}
+.lmap summary::-webkit-details-marker{display:none}.lmap summary::before{content:"›";color:var(--mute);transition:transform .15s;display:inline-block;width:10px}
+.lmap[open] summary::before{transform:rotate(90deg)}.lmap summary .dots{margin-left:auto}.lmap summary small{color:var(--mute);font-weight:700;font-size:12px;min-width:2.6em;text-align:right}
+.lmap .lv-row.cur{background:var(--bg2)}
+.lsum{display:flex;gap:16px;margin:6px 0 4px;color:var(--ink2);font-size:14px}.lsum b{color:var(--ink);font-size:18px}
+@media (prefers-reduced-motion:reduce){.lmap summary::before{transition:none}}
 .chip{border:1px solid var(--bg3);background:var(--bg1);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;font-size:15px}
 .chip[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip .stars{color:#d79921;margin-left:4px}
@@ -225,7 +255,8 @@ body.touch .tab{min-height:34px;padding:4px 10px}
 body.touch .bar{flex-wrap:nowrap;gap:6px;padding:6px 0}
 body.touch #view-puzzle .ptitle{display:none}body.touch .timer{margin-right:auto!important;text-align:left}
 body.touch .bar>*:not(.ptitle){flex-shrink:0}
-body.touch header{flex-wrap:nowrap;gap:6px}body.touch header .tabs{width:auto;margin-right:auto}body.touch header .tab{flex:none}body.touch header .timer{margin-left:auto}
+body.touch header{flex-wrap:nowrap;gap:6px}body.touch header .tabs{width:100%}body.touch header .tab{flex:1}body.touch header .timer{margin-left:auto}
+body.touch .subbar{padding-top:6px}body.touch .btn.icon{width:38px}body.touch .lvbar{padding:6px 0 4px}
 body.touch .ptitle h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.touch #pmeta{display:none}
 body.touch .btn{min-height:36px;padding:0 10px;font-size:14px}
@@ -253,15 +284,18 @@ body.touch .ptitle h1{font-size:16px}}
   <header>
     <div class="brand">Izzy's Daily Crossword</div>
     <nav class="tabs" role="tablist">
-      <button class="tab" id="tab-daily" role="tab" aria-selected="true">Daily</button>
-      <button class="tab" id="tab-mini" role="tab" aria-selected="false">Mini</button>
-      <button class="tab" id="tab-cpt" role="tab" aria-selected="false">Fux</button>
+      <button class="tab" id="tab-xw" role="tab" aria-selected="true">Crossword</button>
+      <button class="tab" id="tab-cpt" role="tab" aria-selected="false">Counterpoint</button>
       <button class="tab" id="tab-steel" role="tab" aria-selected="false">Steel</button>
-      <button class="tab" id="tab-archive" role="tab" aria-selected="false">Archive</button>
     </nav>
   </header>
 
   <section id="view-puzzle">
+    <div class="subbar">
+      <div class="seg" role="tablist" aria-label="Puzzle size"><button id="seg-daily" role="tab" aria-selected="true">Daily</button><button id="seg-mini" role="tab" aria-selected="false">Mini</button></div>
+      <button class="btn icon" id="b-cal" title="Past puzzles" aria-label="Past puzzles"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.6h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/><circle cx="15.5" cy="14" r="1.3" fill="currentColor"/></svg></button>
+      <button class="btn icon" id="b-settings" title="Settings" aria-label="Settings">⚙</button>
+    </div>
     <div class="bar">
       <div class="ptitle"><h1 id="ptitle">Loading…</h1><p id="pmeta"></p></div>
       <span class="timer" id="timer" aria-live="off">0:00</span>
@@ -276,7 +310,6 @@ body.touch .ptitle h1{font-size:16px}}
           <button data-a="rev-sq">Square</button><button data-a="rev-word">Word</button><button data-a="rev-all">Puzzle</button><hr>
           <button data-a="clear-bad">Clear incorrect</button><button data-a="clear-all">Clear puzzle</button>
         </div></div>
-      <button class="btn" id="b-settings" title="Settings">⚙</button>
     </div>
     <main>
       <div class="board">
@@ -295,9 +328,14 @@ body.touch .ptitle h1{font-size:16px}}
   </section>
 
   <section id="view-cpt" class="game" hidden>
-    <div class="bar"><div class="ptitle"><h1 id="cp-title">Counterpoint</h1><p id="cp-meta"></p></div>
-      <button class="btn" id="cp-levels">Levels</button><button class="btn" id="cp-rules">Rules</button></div>
-    <div class="chips ladder" id="cp-chips"></div>
+    <div class="lvbar">
+      <button class="lvstep" id="cp-prevlv" aria-label="Previous level">‹</button>
+      <button class="lvtitle" id="cp-map" aria-label="All levels" title="All levels">
+        <span class="lvt"><b id="cp-num"></b><span id="cp-title">Counterpoint</span><em id="cp-bonus"></em></span>
+        <span class="lvg"><span id="cp-group"></span><span class="dots" id="cp-dots"></span></span>
+      </button>
+      <button class="lvstep" id="cp-nextlv" aria-label="Next level">›</button>
+    </div>
     <div class="cp-head"><div class="cp-info" id="cp-info"></div><div class="cp-tools" id="cp-tools"></div></div>
     <div class="proj" id="cp-proj" hidden></div>
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
@@ -313,16 +351,22 @@ body.touch .ptitle h1{font-size:16px}}
       <button class="btn oct" data-c="oct-" aria-label="Down an octave">8<sup>vb</sup></button><button class="btn oct" data-c="oct+" aria-label="Up an octave">8<sup>va</sup></button>
       <button class="btn" data-c="del" aria-label="Clear note">⌫</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
     </div>
-    <div class="cp-ctrl">
-      <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="clear" id="cp-clear" aria-label="Clear all your notes">Clear</button><button class="btn" data-c="check" id="cp-check" aria-pressed="false" aria-label="Check: mark mistakes as you write">Check</button><button class="btn" data-c="model" id="cp-model">Model</button>
+    <div class="cp-ctrl cp-act">
+      <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="check" id="cp-check" aria-pressed="false" aria-label="Check: mark mistakes as you write">Check</button>
       <button class="btn" id="cp-next" aria-label="Another puzzle at this level">Next ›</button>
+      <div class="menu"><button class="btn more" id="cp-more" aria-label="More" aria-haspopup="true">⋯</button>
+        <div class="drop up" id="cp-drop">
+          <button data-c="clear" id="cp-clear">Clear my notes</button><button data-c="model" id="cp-model" aria-pressed="false">Model answer</button><hr>
+          <button id="cp-rules">Rules</button><button id="cp-past">Past days</button>
+        </div></div>
     </div>
     <div class="cp-issues" id="cp-issues"></div>
   </section>
 
   <section id="view-steel" class="game" hidden>
     <div class="bar"><div class="ptitle"><h1 id="st-title">Voicing hunt</h1><p id="st-meta"></p></div>
-      <div class="st-count"><b id="st-found">0</b><span>/ <span id="st-total">0</span></span></div></div>
+      <div class="st-count"><b id="st-found">0</b><span>/ <span id="st-total">0</span></span></div>
+      <button class="btn icon" id="st-cal" title="Past days" aria-label="Past days"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.6h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/><circle cx="15.5" cy="14" r="1.3" fill="currentColor"/></svg></button></div>
     <div class="st-prog"><i id="st-bar"></i></div>
     <div class="st-row"><span class="lbl2">Bar</span><button class="btn" id="st-fm" aria-label="Fret down">−</button><b class="st-fret" id="st-fret">0</b><button class="btn" id="st-fp" aria-label="Fret up">+</button>
       <span class="st-inv" id="st-inv"></span></div>
@@ -336,7 +380,8 @@ body.touch .ptitle h1{font-size:16px}}
   </section>
 
   <section id="view-archive" hidden>
-    <div class="bar"><div class="ptitle"><h1>Archive</h1><p>Every puzzle so far. Progress is saved in this browser.</p></div></div>
+    <div class="bar"><div class="ptitle"><h1>Past puzzles</h1><p>Progress is saved in this browser.</p></div>
+      <div class="seg" role="tablist" aria-label="Show"><button data-f="xw" role="tab">Crosswords</button><button data-f="cpt" role="tab">Counterpoint</button><button data-f="steel" role="tab">Steel</button></div></div>
     <div class="archive" id="archive"></div>
   </section>
 </div>
@@ -424,20 +469,24 @@ const VIEWS=['view-puzzle','view-cpt','view-steel','view-archive'];
 function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
 function route(){
   const h=location.hash.slice(1);
-  if(h==='archive')return showArchive();
+  if(h==='archive'||h.startsWith('archive-'))return showArchive(h.slice(8)||'xw');
   let id=h.startsWith('p-')?h.slice(2):null;
-  const map={mini:'mini',fux:'counterpoint',steel:'steel'};
+  const map={daily:'daily',mini:'mini',fux:'counterpoint',counterpoint:'counterpoint',steel:'steel'};
   if(!id&&map[h])id=(latest(map[h])||{}).id;
   if(!id)id=(latest('daily')||avail()[0]||{}).id;
   if(id)openAny(id);
 }
-function setTab(t){for(const k of ['daily','mini','cpt','steel','archive'])$('tab-'+k).setAttribute('aria-selected',k===t)}
+// three tabs: Crossword (Daily | Mini switch, past puzzles behind the calendar), Counterpoint, Steel
+function setTab(t){for(const k of ['xw','cpt','steel'])$('tab-'+k).setAttribute('aria-selected',k===t)}
+const setSeg=k=>{for(const x of ['daily','mini'])$('seg-'+x).setAttribute('aria-selected',x===k)};
 const goKind=(kind,fallback)=>{const d=latest(kind);location.hash=d?'p-'+d.id:fallback};
-$('tab-daily').onclick=()=>goKind('daily','daily');
-$('tab-mini').onclick=()=>goKind('mini','mini');
+$('tab-xw').onclick=()=>{const k=store.get('xw-last-kind','daily');goKind(k,k)};
+$('seg-daily').onclick=()=>goKind('daily','daily');
+$('seg-mini').onclick=()=>goKind('mini','mini');
 $('tab-cpt').onclick=()=>goKind('counterpoint','fux');
 $('tab-steel').onclick=()=>goKind('steel','steel');
-$('tab-archive').onclick=()=>{location.hash='archive'};
+$('b-cal').onclick=()=>{location.hash='archive-xw'};
+$('st-cal').onclick=()=>{location.hash='archive-steel'};
 async function openAny(id){
   let p;try{p=await getJSON(id+'.json')}catch(e){toast('Could not load that puzzle');return}
   if(p.kind==='counterpoint'){showView('view-cpt');setTab('cpt');window.CPV.open(p)}
@@ -447,7 +496,7 @@ async function openAny(id){
 
 function openPuzzle(p){
   stopTimer();
-  P=p;showView('view-puzzle');setTab(p.kind==='mini'?'mini':'daily');
+  P=p;showView('view-puzzle');setTab('xw');{const k=p.kind==='mini'?'mini':'daily';setSeg(k);store.set('xw-last-kind',k)}
   $('ptitle').textContent=p.title||'Crossword';
   const d=new Date(p.date+'T12:00:00');
   $('pmeta').textContent=[d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),p.difficulty,'by '+p.author].filter(Boolean).join(' · ');
@@ -678,10 +727,13 @@ $('b-settings').onclick=()=>{$('m-settings').classList.add('on');$('bk-out').hid
 for(const m of document.querySelectorAll('.modal'))m.addEventListener('click',ev=>{if(ev.target===m&&m.id!=='m-confirm')m.classList.remove('on')});
 
 // ---------- archive
-function showArchive(){
-  showView('view-archive');setTab('archive');
+const ARCH={xw:k=>k==='daily'||k==='mini'||!k,cpt:k=>k==='counterpoint',steel:k=>k==='steel'};
+function showArchive(f){
+  if(!ARCH[f])f='xw';
+  showView('view-archive');setTab(f);
+  for(const b of document.querySelectorAll('#view-archive [data-f]'))b.setAttribute('aria-selected',b.dataset.f===f);
   const label={daily:x=>x.difficulty||'Daily',mini:()=>'Mini',counterpoint:()=>'Counterpoint',steel:()=>'Steel'};
-  $('archive').innerHTML=avail().map(x=>{const s=store.get('xw-'+x.id,null);let st='<span class="st">Not started</span>';
+  $('archive').innerHTML=avail().filter(x=>ARCH[f](x.kind)).map(x=>{const s=store.get('xw-'+x.id,null);let st='<span class="st">Not started</span>';
     if(x.kind==='counterpoint'){if(s&&s.ch){const n=s.ch.filter(c=>c.solved).length,stars=s.ch.reduce((a,c)=>a+(c.stars||0),0);if(n)st=`<span class="st ${n===5?'solved':'prog'}">${n}/5 species · ${stars}★</span>`}}
     else if(x.kind==='steel'){if(s&&s.found&&s.found.length)st=`<span class="st prog">${s.found.length} grips found</span>`}
     else st=s&&s.done?`<span class="st solved">Solved · ${fmt(s.t)}</span>`:s&&s.v&&s.v.some(Boolean)?`<span class="st prog">In progress · ${fmt(s.t)}</span>`:st;
@@ -689,6 +741,7 @@ function showArchive(){
     return `<button class="card" data-id="${esc(x.id)}"><span class="k">${esc(d)} · ${esc((label[x.kind]||label.daily)(x))}${x.size?' · '+esc(x.size):''}</span><span class="t">${esc(x.title)}</span>${st}</button>`}).join('');
 }
 $('archive').addEventListener('click',ev=>{const c=ev.target.closest('.card');if(c)location.hash='p-'+c.dataset.id});
+for(const b of document.querySelectorAll('#view-archive [data-f]'))b.onclick=()=>{location.hash='archive-'+b.dataset.f};
 
 /*__GAMES__*/
 guard().then(r=>{if(r!=='reload')boot()});

@@ -70,7 +70,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(800)
         res = []
         for i, lid in enumerate(IDS):
-            pg.click(f'#cp-chips .lchip[data-i="{i}"]')
+            pg.evaluate(f'CPV.select({i})')
             pg.wait_for_timeout(350)
             # Check is a toggle (remembered across levels): only switch it on if it's off
             if lid == 'str' or pg.get_attribute('#cp-check', 'aria-pressed') != 'true':
@@ -88,14 +88,26 @@ with sync_playwright() as p:
         print(name, f'{len(res) - len(bad)}/{len(res)} ok')
         for r in bad:
             print('  FAIL', r)
-        # bonus puzzle + inverted view
-        pg.click('#cp-chips .lchip[data-i="5"]'); pg.wait_for_timeout(300)
+        # navigation: ‹ › between levels, the map, the ⋯ menu; bonus puzzle + inverted view
+        pg.evaluate('CPV.select(4)'); pg.wait_for_timeout(300)
+        pg.click('#cp-nextlv'); pg.wait_for_timeout(300)
+        print(name, '› ->', pg.inner_text('#cp-num'), pg.inner_text('#cp-title'))
         pg.click('#cp-flip'); pg.wait_for_timeout(200)
         pg.screenshot(path=f'work/l_{name}_inv_flip.png')
         pg.click('#cp-next'); pg.wait_for_timeout(500)
-        print(name, 'next ->', pg.inner_text('#cp-meta'))
-        pg.click('#cp-levels'); pg.wait_for_timeout(200)
+        print(name, 'next ->', pg.inner_text('#cp-title'), pg.inner_text('#cp-bonus'))
+        pg.click('#cp-prevlv'); pg.wait_for_timeout(300)
+        print(name, '‹ ->', pg.inner_text('#cp-num'), pg.inner_text('#cp-title'))
+        pg.click('#cp-more'); pg.wait_for_timeout(150)
+        pg.screenshot(path=f'work/l_{name}_more.png')
+        pg.click('#cp-model'); pg.wait_for_timeout(200)
+        print(name, 'model ->', pg.inner_text('#cp-issues').split('\n')[0][:50])
+        pg.click('[data-back]'); pg.wait_for_timeout(200)
+        pg.click('#cp-map'); pg.wait_for_timeout(200)
         pg.screenshot(path=f'work/l_{name}_levels.png')
+        pg.click('#m-info details:has(.lv-row[data-i="30"]) summary'); pg.wait_for_timeout(200)
+        pg.click('#m-info .lv-row[data-i="30"]'); pg.wait_for_timeout(400)
+        print(name, 'map ->', pg.inner_text('#cp-num'), pg.inner_text('#cp-title'))
         ctx.close()
     b.close()
 print('errors', errs)
