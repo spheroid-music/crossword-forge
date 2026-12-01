@@ -691,10 +691,10 @@ const PLV = (() => {
   const P = POLY, C = CPT;
   let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
   // florid (fifth-species) voices: you choose the rhythm; it lives in s.fr[v], the pitches in s.user[v]
-  let free = [], dur = 4, harmonic = false, bach = false;
+  let free = [], dur = 4, harmonic = false, bach = false, flip = false;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
-    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false;
+    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false; flip = false;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
     harmonic = (p.cfg.chords || []).length > 0;
     // Bach-style lines (harmonic counterpoint, free countersubject): eighths anywhere, any opening rests
@@ -746,7 +746,20 @@ const PLV = (() => {
     return { ...pf, rhythm, given: Array(P.attacks(rhythm)).fill(null), copies: pf.copies.map(cp => ({ ...cp, count })) };
   }
   // the puzzle as written: free voices take your rhythm (the model keeps its own)
-  function cur() {
+  // invertible counterpoint: the first voice moved by cfg.inv to the other side of the second (read only)
+  const canFlip = () => !ro && p.cfg.inv !== null && p.cfg.inv !== undefined && p.voices.length >= 2;
+  function flipped() {
+    const q = base(), n = P.assemble(q, user()), dd = p.cfg.inv;
+    const moved = n[0].map(x => x ? P.transpose(hk, x, dd) : null);
+    const cfg = { ...p.cfg, inv: null, answer: null, start: false, end: false, arrive: [], indep: null };
+    const voices = [{ ...q.voices[1], given: n[1], copies: [] }, { ...q.voices[0], name: 'Inverted ' + q.voices[0].name, given: moved, copies: [], free: false }, ...q.voices.slice(2).map((v, k) => ({ ...v, given: n[k + 2], copies: [] }))];
+    return { cfg, voices };
+  }
+  // clefs for the inverted view: by the notes' register, or the voice's own clef while it's empty
+  const origClef = v => { const st = staves.find(x => x.voices.includes(v)); return st ? st.clef : 'treble' };
+  const flipStaves = q => q.voices.map((v, i) => { const ns = v.given.filter(Boolean), o = i === 0 ? 1 : i === 1 ? 0 : i; return { clef: ns.length ? (ns.reduce((a, x) => a + x.d, 0) / ns.length < 26 ? 'bass' : 'treble') : origClef(o), voices: [i] } });
+  function cur() { return flip ? flipped() : base() }
+  function base() {
     if (showModel || !free.some(Boolean)) return p;
     const voices = p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: lockGiven(v) } : pv);
     if (D.canon && free[D.canon.lead]) voices[D.canon.foll] = follower();
@@ -755,7 +768,7 @@ const PLV = (() => {
   // keep each voice's notes in step with its (possibly changed) rhythm; a canon follower keeps its coda
   function syncUser() {
     if (showModel) return;
-    cur().voices.forEach((pv, v) => {
+    base().voices.forEach((pv, v) => {
       const n = P.attacks(pv.rhythm), u = s.user[v];
       if (u && u.length === n) return;
       if (D.canon && v === D.canon.foll) {
@@ -779,8 +792,10 @@ const PLV = (() => {
   const editVoices = () => ed.map((r, v) => r.some(Boolean) ? v : -1).filter(v => v >= 0);
   function tools() {
     const el = $('cp-tools'), vs = editVoices();
-    el.innerHTML = ro || vs.length < 2 ? '' : vs.map(v => `<button class="vchip" data-v="${v}" aria-pressed="${v === av}">${esc(p.voices[v].name.split(' ')[0])}</button>`).join('');
+    el.innerHTML = (ro || vs.length < 2 || flip ? '' : vs.map(v => `<button class="vchip" data-v="${v}" aria-pressed="${v === av}">${esc(p.voices[v].name.split(' ')[0])}</button>`).join(''))
+      + (canFlip() ? `<button class="vchip" id="pl-flip" aria-pressed="${flip}" title="Your line moved to the other side, as the inversion check hears it">⇅ Inverted</button>` : '');
     el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { setVoice(+b.dataset.v) });
+    const fb = $('pl-flip'); if (fb) fb.onclick = () => { flip = !flip; verdict = null; tools(); refresh() };
   }
   function setVoice(v, t) {
     if (t === undefined) t = (slots()[sel] || {}).start || 0;
@@ -790,8 +805,8 @@ const PLV = (() => {
     sel = best; tools(); refresh();
   }
   const user = () => showModel ? D.model : s.user;
-  const notes = () => P.assemble(cur(), user());
-  const readonly = () => ro || showModel;
+  const notes = () => flip ? P.assemble(cur(), cur().voices.map(() => [])) : P.assemble(cur(), user());
+  const readonly = () => ro || showModel || flip;
   function events() { const n = notes(); return cur().voices.map((v, i) => C.build(v.rhythm, n[i])) }
   function slots(v = av) {
     const out = [], q = cur(), e = P.editable(q)[v], fl = free[v] && !showModel; let t = 0, k = 0;
@@ -804,7 +819,7 @@ const PLV = (() => {
     ed = P.editable(cur());
     if (sel >= slots().length) sel = Math.max(0, slots().length - 1);
     if (!ro) {
-      if (showModel) { evaluate(true); verdict = null }
+      if (showModel || flip) { evaluate(true); verdict = null }
       else if (CHK.on) {
         const n = notes(); let missing = 0;
         ed.forEach((r, v) => r.forEach((e, k) => { if (e && !n[v][k]) missing++ }));
@@ -825,10 +840,10 @@ const PLV = (() => {
     return 'gv';
   }
   function spec() {
-    const evs = events(), nv = p.voices.length;
+    const evs = events(), q = cur(), nv = q.voices.length;
     const voices = evs.map((ev, v) => {
       let k = -1;
-      return { name: p.voices[v].name.split(' ')[0], ev: ev.map(e => { if (e.kind === 'a') k++; return { ...e, cls: role(v, Math.max(0, k)) } }) };
+      return { name: q.voices[v].name.split(' ')[0], ev: ev.map(e => { if (e.kind === 'a') k++; return { ...e, cls: flip ? (v === 1 ? 'us' : 'gv') : role(v, Math.max(0, k)) } }) };
     });
     const figs = [];
     if ((p.cfg.figures || []).some(Boolean)) {
@@ -838,7 +853,7 @@ const PLV = (() => {
     const sl = slots()[sel];
     const pairs = []; for (let v = 0; v + 1 < nv; v++) pairs.push([v, v + 1]);
     return {
-      bars: p.voices[0].rhythm.length, sig: signature(), staves, voices, acc: n => accSym(n), pairs, figs, minDur: fixedMin(),
+      bars: p.voices[0].rhythm.length, sig: signature(), staves: flip ? flipStaves(q) : staves, voices, acc: n => accSym(n), pairs, figs, minDur: fixedMin(),
       ghosts: (p.cfg.frame || []).map(f => ({ v: p.cfg.frame_v || 0, t: f.t, p: f.n })),
       sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: av } : null,
       marks: issues.map(i => ({ v: i.v, i: i.at, err: i.err })), rcells: null,
@@ -861,6 +876,7 @@ const PLV = (() => {
     let head = '';
     glowNext(!showModel && verdict && verdict.ok);
     if (showModel) head = `<div class="verdict">Model answer (one of many). <button class="btn mini" data-back>Back to yours</button></div>`;
+    else if (flip) head = `<div class="verdict">Your line ${({ '-7': 'an octave lower', '-9': 'a tenth lower', '-11': 'a twelfth lower', '7': 'an octave higher' })[p.cfg.inv] || 'moved'}, on the other side of the ${esc(p.voices[1].name.split(' ')[0].toLowerCase())} voice (read only). <button class="btn mini" data-unflip>Back</button></div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}</div>`;
     else if (!CHK.on) head = free[av] && D.canon
       ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
@@ -1051,7 +1067,8 @@ const PLV = (() => {
     else if (/^[a-gA-G]$/.test(k)) { ev.preventDefault(); letter('CDEFGAB'.indexOf(k.toUpperCase())) }
   }
   function redraw() { if (p) draw() }
-  return { load, cmd, tap, key, issueClick, redraw, stop, play };
+  function unflip() { if (flip) { flip = false; tools(); refresh() } }
+  return { load, cmd, tap, key, issueClick, redraw, stop, play, unflip };
 })();
 
 
@@ -1470,6 +1487,7 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   document.querySelectorAll('#view-cpt [data-c]').forEach(b => b.addEventListener('click', () => { if (eng) eng.cmd(b.dataset.c) }));
   $('cp-issues').addEventListener('click', ev => {
     if (ev.target.closest('[data-back]')) { if (eng) eng.cmd('model'); return }
+    if (ev.target.closest('[data-unflip]')) { if (eng && eng.unflip) eng.unflip(); return }
     const it = ev.target.closest('.iss'); if (it && eng && eng.issueClick && it.dataset.at !== undefined) eng.issueClick(+it.dataset.at, +it.dataset.v);
   });
   document.addEventListener('keydown', ev => {
