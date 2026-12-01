@@ -40,7 +40,7 @@ const AU = {
     }
     return c;
   },
-  // Pythagorean tuning: a spelled note sits k pure fifths (3/2) from the final/tonic on the
+  // Pythagorean pitch (the anchor for the bass): a spelled note sits k pure fifths (3/2) from the final/tonic on the
   // line of fifths (F C G D A E B, sharps +7, flats -7), folded into the octave nearest its
   // equal-tempered pitch. So G# and Ab differ, major thirds are 81/64, fifths are pure.
   key: { letter: 0, acc: 0 },
@@ -54,7 +54,40 @@ const AU = {
     const r = Math.pow(3, k), oct = Math.round(Math.log2(ref * r / et));
     return ref * r / Math.pow(2, oct);
   },
-  note(n, t, dur, type, vol) { return this.tone(this.hz(n), t, dur, type, vol, true) },
+  // tuning (Settings): 'just' = adaptive just intonation, 'equal' = equal temperament, 'pyth' = Pythagorean
+  tuning() { return (typeof S !== 'undefined' && S.tuning) || 'just' },
+  // a lone note: equal temperament, or the key's Pythagorean pitch (the anchor just intonation builds on)
+  base(n) { return this.tuning() === 'equal' ? 440 * Math.pow(2, (CPT.midi(n) - 69) / 12) : this.hz(n) },
+  // the pure (5-limit) ratio of the interval from lo up to hi, by its spelling
+  JI: { '0,0': 1, '0,1': 25 / 24, '0,-1': 24 / 25, '1,1': 16 / 15, '1,2': 9 / 8, '1,3': 75 / 64, '2,3': 6 / 5, '2,4': 5 / 4, '3,4': 32 / 25, '3,5': 4 / 3, '3,6': 45 / 32,
+    '4,6': 64 / 45, '4,7': 3 / 2, '4,8': 25 / 16, '5,8': 8 / 5, '5,9': 5 / 3, '6,9': 128 / 75, '6,10': 16 / 9, '6,11': 15 / 8 },
+  ratio(lo, hi) {
+    const dd = hi.d - lo.d, dm = CPT.midi(hi) - CPT.midi(lo);
+    if (dd < 0) return 1 / this.ratio(hi, lo);
+    const oct = Math.floor(dd / 7), r = this.JI[`${dd - 7 * oct},${dm - 12 * oct}`];
+    return (r || Math.pow(2, (dm - 12 * oct) / 12)) * Math.pow(2, oct);
+  },
+  // adaptive just intonation: the bass keeps the key's pure-fifth (Pythagorean) pitch; every other note is
+  // tuned pure against the lowest note sounding when it starts. Held notes keep their pitch. Items:
+  // { n, a, b } = note, onset and end (in eighths).
+  freqs(list) {
+    const f = list.map(x => this.base(x.n));
+    if (this.tuning() !== 'just') return f;
+    const mid = list.map(x => CPT.midi(x.n));
+    const ord = list.map((x, i) => i).sort((i, j) => list[i].a - list[j].a || mid[i] - mid[j]);
+    const done = [];
+    for (const i of ord) {
+      let lo = -1;
+      for (const j of done) if (list[j].a <= list[i].a && list[i].a < list[j].b && (lo < 0 || mid[j] < mid[lo])) lo = j;
+      if (lo >= 0 && mid[lo] <= mid[i]) f[i] = f[lo] * this.ratio(list[lo].n, list[i].n);
+      done.push(i);
+    }
+    return f;
+  },
+  // schedule a whole passage at once, so each note can be tuned against what sounds with it.
+  // Items: { n, a, b, t, dur, type, vol } (t, dur in seconds)
+  play(list) { const f = this.freqs(list); return list.map((x, i) => this.tone(f[i], x.t, x.dur, x.type, x.vol, true)) },
+  note(n, t, dur, type, vol) { return this.tone(this.base(n), t, dur, type, vol, true) },
   tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false) {
     const c = this.get(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), f = isHz ? m : 440 * Math.pow(2, (m - 69) / 12);
@@ -622,14 +655,14 @@ const CPV = (() => {
   function play(fromTop) {
     if (playing.length) { stop(); return }
     const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8;
-    const ev = C.build(rhythm(), flat()), e8 = 0.21;
-    ch().cf.forEach((n, b) => { if (b * 8 >= s0) playing.push(AU.note(n, (b * 8 - s0) * e8, 8 * e8 * 0.98, 'sine', 0.12)) });
+    const ev = C.build(rhythm(), flat()), e8 = 0.21, list = [];
+    ch().cf.forEach((n, b) => { if (b * 8 >= s0) list.push({ n, a: b * 8, b: b * 8 + 8, t: (b * 8 - s0) * e8, dur: 8 * e8 * 0.98, type: 'sine', vol: 0.12 }) });
     ev.forEach((e, i) => {
       if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; const nx = ev[i + 1]; if (nx && nx.kind === 't') dur += nx.dur;
-      playing.push(AU.note(e.p, (e.start - s0) * e8, dur * e8 * 0.95, 'triangle', 0.15));
+      list.push({ n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: 'triangle', vol: 0.15 });
     });
-    playing = playing.filter(Boolean);
+    playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now(), total = c.cf.length * 8;
     playTimer = setInterval(() => {
@@ -995,15 +1028,15 @@ const PLV = (() => {
     // the answer level always plays from the top, so you hear the subject and then your answer
     const sl = slots()[sel], s0 = fromTop === true || readonly() || !sl || D.level === 'ans' ? 0 : Math.floor(sl.start / 8) * 8;
     const evs = events(), e8 = p.cfg.block ? 0.26 : 0.21;
-    let end = 0;
+    let end = 0; const list = [];
     evs.forEach((ev, v) => ev.forEach((e, i) => {
       end = Math.max(end, e.start + e.dur);
       if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
       let dur = e.dur; for (let j = i + 1; j < ev.length && ev[j].kind === 't'; j++) dur += ev[j].dur;
-      const r = role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
-      playing.push(AU.note(e.p, (e.start - s0) * e8, dur * e8 * 0.95, r === 'us' ? 'triangle' : 'sine', r === 'us' ? 0.13 : 0.1));
+      const r = flip ? (v === 1 ? 'us' : 'gv') : role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
+      list.push({ n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: r === 'us' ? 'triangle' : 'sine', vol: r === 'us' ? 0.13 : 0.1 });
     }));
-    playing = playing.filter(Boolean);
+    playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now();
     playTimer = setInterval(() => {
@@ -1211,7 +1244,7 @@ const PROJ = (() => {
     if (playing.length) { stop(); return }
     PLV.stop();
     AU.setKey(D.cfg.fin, D.cfg.tacc);
-    const e8 = 0.2; let off = 0, end = 0;
+    const e8 = 0.2; let off = 0, end = 0; const list = [];
     for (let i = 0; i < unlocked(); i++) {
       const sec = section(i), pz = sec.puzzle, nn = P.assemble(pz, stOf(i).user || []), skip = sec.ctx ? 8 : 0;
       pz.voices.forEach((pv, v) => {
@@ -1219,13 +1252,13 @@ const PROJ = (() => {
         ev.forEach((e, j) => {
           if (e.kind !== 'a' || !e.p || e.start < skip) return;
           let d = e.dur; for (let q = j + 1; q < ev.length && ev[q].kind === 't'; q++) d += ev[q].dur;
-          playing.push(AU.note(e.p, (off + e.start - skip) * e8, d * e8 * 0.95, 'triangle', 0.1));
+          list.push({ n: e.p, a: off + e.start - skip, b: off + e.start - skip + d, t: (off + e.start - skip) * e8, dur: d * e8 * 0.95, type: 'triangle', vol: 0.1 });
         });
       });
       off += pz.voices[0].rhythm.length * 8 - skip;
     }
     end = off * e8;
-    playing = playing.filter(Boolean);
+    playing = AU.play(list).filter(Boolean);
     const b = $('proj-play'); if (b) b.textContent = '■';
     const t0 = performance.now();
     timer = setInterval(() => { if ((performance.now() - t0) / 1000 > end + 1) stop() }, 250);
@@ -1500,3 +1533,4 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   return { open, buttons, stop, next, select };
 })();
 window.CPV = LAD;
+window.AU = AU;

@@ -97,6 +97,7 @@ main{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;a
 .notes p{margin:.6em 0}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bg2);font-size:15px}
 .opt input{width:22px;height:22px;accent-color:#d79921}
+.opt select{font:inherit;font-size:14px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);border-radius:8px;min-height:34px;padding:0 6px;max-width:58%}
 .bk{margin-top:18px;padding-top:14px;border-top:1px solid var(--bg3)}
 .bk h3{margin:0 0 4px;font-size:17px}.bk p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
 .bk textarea{width:100%;min-height:64px;font:13px/1.35 ui-monospace,monospace;border:1px solid var(--bg3);border-radius:8px;background:var(--bg1);color:var(--ink);padding:8px;resize:vertical;word-break:break-all}
@@ -393,6 +394,7 @@ body.touch .ptitle h1{font-size:16px}}
   <label class="opt">Arrow across a word turns direction first<input type="checkbox" id="o-arrow"></label>
   <label class="opt">Show timer<input type="checkbox" id="o-timer"></label>
   <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
+  <label class="opt">Counterpoint tuning<select id="o-tune"><option value="just">Just (pure against the bass)</option><option value="equal">Equal temperament</option><option value="pyth">Pythagorean</option></select></label>
   <div class="bk"><h3>Backup</h3>
     <p>Progress is saved on this device only, and phones sometimes clear it. Copy a backup code now and then and keep it in a note; pasting it back restores everything. It also moves your progress to another device.</p>
     <p id="bk-last"></p>
@@ -684,6 +686,7 @@ $('info-close').onclick=()=>$('m-info').classList.remove('on');
 const info=(h,html)=>{$('info-h').textContent=h;$('info-b').innerHTML=html;$('m-info').classList.add('on')};
 $('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
 const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
+$('o-tune').value=S.tuning||'just';$('o-tune').onchange=()=>{S.tuning=$('o-tune').value;saveS()};
 for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
 // ---------- backup code: xwf1.<base64url gzip JSON> (xwf0 = uncompressed, for browsers without streams)
 const B64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};

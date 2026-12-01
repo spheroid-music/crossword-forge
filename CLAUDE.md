@@ -128,6 +128,9 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
 - Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
   nothing reflows while editing) and note spacing fixed per exercise.
+- Tuning (Settings → Counterpoint tuning, `S.tuning`): default **adaptive just intonation** (`AU.freqs`): the lowest
+  sounding note keeps the key's Pythagorean pitch (`AU.hz`), every other note is pure 5-limit (`AU.JI`) against it at
+  its onset; held notes don't retune. Also `equal` and `pyth`. Playback schedules whole passages via `AU.play(list)`.
 - Audio: `AU.get()` wakes a suspended/interrupted context on every gesture and rebuilds a stuck one
   (Izzy had to reload to get sound back on her phone).
   Playtest: `python3 scripts/playtest_ladder.py` seeds every level (today's bank item; `LADDER_DATE=` to override) with its model and expects Correct.
