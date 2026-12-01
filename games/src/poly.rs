@@ -49,6 +49,28 @@ pub struct Cfg {
     /// Rhythmic independence: [your voice, the subject's voice]; bars in lockstep cost a style note.
     #[serde(default)]
     pub indep: Option<[usize; 2]>,
+    /// Bach's free style (canons, fugue, toward Bach): accented and incidental dissonance,
+    /// diminished leaps, chord outlines and chromatic passing / leading tones.
+    #[serde(default)]
+    pub free: bool,
+}
+
+/// Free style: which leaps Fux forbids but Bach uses. 0 = not special, 1 = fine, 2 = style note.
+fn free_leap(m: Mel) -> u8 {
+    match (m.dd.abs(), m.dm.abs()) {
+        (0, 1) => 1,          // chromatic semitone
+        (5, 8) | (5, 9) => 1, // sixths, either way
+        (3, 4) => 1,          // diminished fourth
+        (4, 6) => 1,          // diminished fifth
+        (6, 9) => 1,          // diminished seventh
+        (6, 10) => 2,         // minor seventh
+        _ => 0,
+    }
+}
+/// Notes whose letters stack in thirds (a triad or seventh chord outline).
+fn tertian(ns: &[Note]) -> bool {
+    let ls: Vec<i32> = ns.iter().map(|n| n.d.rem_euclid(7)).collect();
+    ls.iter().any(|&r| ls.iter().all(|&l| matches!((l - r).rem_euclid(7), 0 | 2 | 4 | 6)))
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -341,6 +363,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     // the lowest voice that counts as the bass (a pedal point doesn't)
     let bass_at = |t: i32| -> Option<usize> { (0..nv).rev().find(|&v| sound(v, t).is_some() && !is_ped(v, t)) };
     let crossing_err = cfg.satb || cfg.inv.is_some();
+    let free = cfg.free && !cfg.block;
     // harmonic counterpoint: the chord in force at t (index into cfg.chords)
     let harmonic = !cfg.chords.is_empty();
     let chord_ix = |t: i32| -> Option<usize> { cfg.chords.iter().rposition(|c| c.t <= t) };
@@ -355,10 +378,25 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
         let pen = if att.len() >= 2 { Some(att[att.len() - 2]) } else { None };
         let ante = if att.len() >= 3 { Some(att[att.len() - 3]) } else { None };
         let last = att.last().copied();
-        for &i in &att {
+        for (w, &i) in att.iter().enumerate() {
             if let Some(n) = ev[i].p {
                 let r6 = !cfg.tonal && Some(i) == ante && crate::cpt::raised6_ok(cfg.fin, n, pen.and_then(|j| ev[j].p));
-                if !r6 && !pitch_ok(&key_at(cfg, ev[i].start), n, Some(i) == pen, Some(i) == last) {
+                let kk = key_at(cfg, ev[i].start);
+                // free style: a chromatic passing tone, or a chromatic leading tone resolving by half step
+                let free_ok = free && {
+                    let prv = if w > 0 { ev[att[w - 1]].p } else { None };
+                    match att.get(w + 1).map(|&j| ev[j].p) {
+                        None => false,
+                        Some(None) => true, // not written yet
+                        Some(Some(nx)) => {
+                            let mn = mel(n, nx);
+                            let sig = key_acc(&kk, n.letter());
+                            let passing = prv.map(|pv| { let mp = mel(pv, n); mp.dm.abs() == 1 && mn.dm.abs() == 1 && mp.dm == mn.dm }).unwrap_or(false);
+                            passing || (n.a > sig && mn.dm == 1 && mn.dd == 1) || (n.a < sig && mn.dm == -1 && mn.dd == -1)
+                        }
+                    }
+                };
+                if !r6 && !free_ok && !pitch_ok(&kk, n, Some(i) == pen, Some(i) == last) {
                     let what = if cfg.tonal { "key (only the raised 6th and 7th of minor are allowed)" } else { "mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)" };
                     push(&mut out, "chromatic", true, v, i, format!("{} is outside the {}", n.name(), what));
                 }
@@ -413,12 +451,16 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 run.clear();
                 continue;
             }
+            let fl = if free { free_leap(m) } else { 0 };
             if m.is_repeat() {
-                if !cfg.block {
+                if !cfg.block && !free {
                     push(&mut out, "repeat", false, v, b, "repeated note".into());
                 }
             } else if !m.allowed() {
-                if cfg.tonal && m.dd.abs() == 5 && (8..=9).contains(&m.dm.abs()) {
+                if fl == 1 {
+                } else if fl == 2 {
+                    push(&mut out, "leap7", false, v, b, "a leap of a minor seventh (Bach uses it inside a chord outline)".into());
+                } else if cfg.tonal && m.dd.abs() == 5 && (8..=9).contains(&m.dm.abs()) {
                     push(&mut out, "leap6", false, v, b, "a leap of a sixth (fine, but use it sparingly)".into());
                 } else {
                     push(&mut out, "melodic", true, v, b, format!("forbidden melodic interval {} → {}", pa.name(), pb.name()));
@@ -438,10 +480,13 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 if let Some(&(pe, pdir)) = run.last() {
                     if pdir == m.dir() {
                         if run.len() >= 2 && run[run.len() - 2].1 == m.dir() {
-                            push(&mut out, "leaps", true, v, b, "three leaps in the same direction".into());
+                            let chord = free && tertian(&[ev[run[run.len() - 2].0].p.unwrap(), ev[pe].p.unwrap(), pa, pb]);
+                            if !chord {
+                                push(&mut out, "leaps", true, v, b, "three leaps in the same direction".into());
+                            }
                         } else {
                             let total = harm(ev[pe].p.unwrap(), pb);
-                            if !total.consonant() || total.dm > 12 {
+                            if (!total.consonant() || total.dm > 12) && !(free && tertian(&[ev[pe].p.unwrap(), pa, pb])) {
                                 push(&mut out, "outline", true, v, b, "two leaps outline a dissonance".into());
                             }
                         }
@@ -670,6 +715,42 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                             }
                         }
                     }
+                    continue;
+                }
+                if free {
+                    // Bach's free style: accented dissonance on the downbeat when short and resolved by
+                    // step; on weaker beats passing, neighbor, cambiata, escape, anticipation, appoggiatura
+                    let stp = |m: Mel| m.is_step() || (m.dd == 0 && m.dm.abs() == 1);
+                    let pa = prv.filter(|&a| !(a + 1..i).any(|k| ev[k].kind == Kind::Rest)).and_then(|a| ev[a].p);
+                    let Some(n) = nxt.filter(|&n| !(i + 1..n).any(|k| ev[k].kind == Kind::Rest)) else {
+                        push(&mut out, "diss", true, v, i, "a dissonance must resolve (here a rest or the end follows it)".into());
+                        continue;
+                    };
+                    let Some(pz) = ev[n].p else { continue };
+                    let mn = mel(pn, pz);
+                    let resolves = stp(mn) && !diss_of(v, n);
+                    if t % BAR == 0 {
+                        if !(ev[i].dur <= 2 && resolves) {
+                            push(&mut out, "diss", true, v, i, "dissonance on the downbeat: a suspension, or a quarter-or-shorter appoggiatura or accented passing tone resolving by step to a consonance".into());
+                        }
+                        continue;
+                    }
+                    if let Some(pa) = pa {
+                        let mp = mel(pa, pn);
+                        if stp(mp) && stp(mn) {
+                            continue; // passing or neighbor
+                        }
+                        if ev[i].dur == 2 && t % BAR == 2 && mp.is_step() && mp.dm < 0 && mn.dd == -2 {
+                            continue; // nota cambiata
+                        }
+                        if stp(mp) && (2..=3).contains(&mn.dd.abs()) && mp.dir() == -mn.dir() && !diss_of(v, n) {
+                            continue; // escape tone
+                        }
+                    }
+                    if ev[i].dur <= 2 && (mn.is_repeat() || resolves) {
+                        continue; // anticipation, appoggiatura
+                    }
+                    push(&mut out, "diss", true, v, i, "dissonance must be a passing tone, neighbor, cambiata, escape tone, anticipation or appoggiatura".into());
                     continue;
                 }
                 if t % BAR == 0 {

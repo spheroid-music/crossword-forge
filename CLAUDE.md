@@ -106,6 +106,13 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   rests (`RHY.setLead`, rest key writes the chosen value at the cursor), and ties from any note ending at the barline
   (tied part = same value). Fux levels keep one half/quarter rest and half-note ties. Tie key also acts on the note
   just before the cursor (`RHY.tieTarget`), so "type, then tie" works.
+- **Styles** (2026-11-30 audit; Izzy chose canons = Bach, accents ≤ quarter, chromatic passing + leading tones):
+  Fux strict (modal: species, invertible, 3v/4v) · Bach chorale (block) · harmonic counterpoint (`Cfg.chords`) ·
+  Bach free style (`Cfg.free`: canons, fugue, Toward Bach; set in `random_key`/`real_subject`). Free style: downbeat
+  dissonance = suspension or appoggiatura/accented passing tone ≤ quarter resolving by step to a consonance; weak
+  beats add escape tones, anticipations, short appoggiaturas, neighbors without penalty; dim 7th/5th/4th and 6ths
+  fine, m7 = `leap7` style note, augmented intervals errors; chord outlines (`tertian`) skip leaps/outline; repeats
+  free; chromatic passing tones and half-step leading tones. Rules sheet picks the sheet by level group.
 - Rules added for fugue: `Cfg.arrive` (tonic chord of a key at time t, reached from its dominant) and
   pedal windows. `DEBUG_PROJ=1` prints why a weekly fugue or pedal puzzle failed.
 - Engine: `games/src/poly.rs` (N-voice checker: copies for canons/entries, key regions so the

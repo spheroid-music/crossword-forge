@@ -1378,43 +1378,54 @@ const LAD = (() => {
     info('The counterpoint ladder', `<p>A fresh puzzle at every level each day, from first species to fugue. <b>Next ›</b> serves more at the same level; the weekly fugue adds a section a day.</p>` + html);
     document.querySelectorAll('#info-b .lv-row').forEach(b => b.onclick = () => { $('m-info').classList.remove('on'); select(+b.dataset.i) });
   }
+  // the rule sheets, by style: Fux strict (modal), Bach chorale, harmonic counterpoint, Bach free style
   const RULES = {
-    poly: `**Melody (every voice)**
+    fuxMel: `**Melody (every voice)**
 - Steps and leaps of a 3rd, 4th, 5th, rising minor 6th or octave. No tritones or sevenths; no augmented 2nd (6̂ to raised 7̂ in minor). In tonal levels a sixth leap is allowed but costs a style note.
 - Recover leaps of a 5th or more by step; no three leaps one way; two leaps in a row must outline a consonance.
-- Minor keys: a raised 6th must rise to the raised 7th (melodic minor); the raised 7th wants to rise to the tonic.
-
-**Between voices (errors)**
-- No parallel (or contrary) fifths or octaves between any pair. In chorales, hidden 5ths/8ves between soprano and bass with a soprano leap.
+- Minor keys: a raised 6th must rise to the raised 7th (melodic minor); the raised 7th wants to rise to the tonic.`,
+    fuxVoices: `**Between voices (errors)**
+- No parallel (or contrary) fifths or octaves between any pair.
 - Dissonance: consonant on the downbeat; on weak beats, passing tones (neighbors and the cambiata are allowed, neighbors cost a star). Ties may suspend a dissonance (7–6, 4–3, 9–8 above the bass; 2–3 in the bass) that resolves down by step. Fourths count as consonant between upper voices.
-- Fux 3–4 voices: begin with the bass on the final (a third above is fine), end on the final with a cadence: one voice steps up to it (raised leading tone), another steps down. A major third in the last chord is allowed.
-- The moving voice follows its species: 3rd species quarters pass (or make a cambiata); 4th species attacks are consonant and every dissonant tie is prepared by a consonance; 5th species eighths go on the 2nd or 4th quarter. Fifths or octaves on successive downbeats around the moving voice cost a style note.
+- Begin with the bass on the final (a third above is fine), end on the final with a cadence: one voice steps up to it (raised leading tone), another steps down. A major third in the last chord is allowed.
+- The moving voice follows its species: 3rd species quarters pass (or make a cambiata); 4th species attacks are consonant and every dissonant tie is prepared by a consonance; 5th species eighths go on the 2nd or 4th quarter. Fifths or octaves on successive downbeats around the moving voice cost a style note.`,
+    chorale: `**Voice leading**
+- Melodic intervals as in strict style: no tritones, sevenths or augmented 2nds; a sixth leap costs a style note.
+- No parallel (or contrary) fifths or octaves; no hidden 5ths/8ves between soprano and bass when the soprano leaps.
 
 **Chorale**
 - Every chord matches its figure (or is a chord of the key), has its third, no doubled leading tone or seventh. Sevenths resolve down by step; the leading tone rises to the tonic in outer voices.
-- Soprano–alto and alto–tenor within an octave; no crossing. End V(7)–I in root position.
-
-**Toward Bach: harmonic counterpoint**
+- Soprano–alto and alto–tenor within an octave; no crossing. End V(7)–I in root position.`,
+    harmonic: `**Toward Bach: harmonic counterpoint**
 - Dissonance is judged against the **chord** (from the figures), not interval by interval, so it may fall on the beat. Chord tones are free, and leaps between tones of the same chord (arpeggios) skip the leap rules.
 - Any other note must be one of: **passing tone** (step in, step on, same direction), **neighbor** (step out and back), **appoggiatura** (any approach, resolving by step onto a chord tone), **escape tone** (off the beat: step in, leap of a 3rd or 4th the other way onto a chord tone), **anticipation** (off the beat: the next chord's tone, repeated as the chord arrives), or **suspension** (a chord tone tied into the next chord, resolving down by step).
 - Begin on a chord tone; a chord's seventh resolves down by step when the harmony moves; end on the tonic chord, reached from the dominant.
 - **Diminution:** each grey frame note sounds on its downbeat (any octave), or right after a downbeat appoggiatura that resolves into it.
 
-**Canon**
-- The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.
+**Melody (Bach)**
+- Diminished 7ths, 5ths and 4ths are fine; a minor 7th costs a style note; augmented intervals (the augmented 2nd, the tritone as an augmented 4th) are still out.
+- Chromatic notes: as chromatic passing tones (F–F♯–G) or as leading tones resolving by half step (a raised 4th rising to the 5th, a lowered 7th falling to the 6th).`,
+    free: `**Melody (Bach)**
+- Steps, leaps up to the octave, sixths either way, and the diminished 7th, 5th and 4th. A minor 7th costs a style note; augmented intervals (the augmented 2nd, the tritone as an augmented 4th) are errors.
+- Leaps that outline one chord (a triad or seventh chord) are free, however many in a row; otherwise no three leaps one way, and two leaps must outline a consonance. Big leaps still want recovering by step (style note). Repeated notes are fine.
+- Chromatic notes: as chromatic passing tones (F–F♯–G) or as leading tones resolving by half step (a raised 4th rising to the 5th, a lowered 7th falling to the 6th). Minor keys: a raised 6th rises to the raised 7th.
 
-**Fugue**
+**Dissonance (free style)**
+- **Downbeat:** a prepared suspension resolving down by step (7–6, 4–3, 9–8 above the bass; 2–3 in the bass), or a short appoggiatura or accented passing tone (a quarter or less, which is an eighth in Bach's values) resolving by step to a consonance.
+- **Other beats:** passing tones (chromatic too), neighbors, the cambiata, escape tones (step in, leap a 3rd or 4th the other way onto a consonance), anticipations, and short appoggiaturas.
+- No parallel (or contrary) fifths or octaves; hidden 5ths/8ves in the outer voices cost a style note.`,
+    canon: `**Canon**
+- The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.`,
+    fugue: `**Fugue**
 - The answer is the subject a fifth higher, in the dominant key (real), except in the head: if the subject opens on 5̂, or leaps between 1̂ and 5̂ at the start, those opening 5̂s are answered by 1̂ (and 1̂s by 5̂). That's the tonal answer. Everything from the first other note on is real, so the mutation always falls on a leap: 5̂ up to 1̂ becomes 1̂ up to 5̂, a fourth becomes a fifth.
 - An invertible countersubject must also work an octave lower, under the subject. Its rhythm is yours: move while the subject holds and hold while it moves. A bar of three or more notes in exactly the subject's rhythm costs a style note (lockstep).
 - Links and episodes **arrive**: on the new key's tonic chord, reached from its dominant (the leading tone rising, or the bass falling 5 to 1).
 - Sequences: purple notes copy your model bar a step (or a third) further each time. The joins between steps are checked like any other notes, so the model bar has to lead smoothly into its own copy.
 - A pedal point may clash with anything; above it, the lowest moving voice counts as the bass.
-- Middle entries in another key use that key's notes (a minor key's raised 6th and 7th included).
-
-**The weekly fugue**
-- Monday's exposition through Sunday's final entry: one section a day. Each section starts with your own last bar from the day before (once you've written it). ▶ All plays everything so far; ‹ › visit earlier weeks.
-
-*Style notes (orange) cost stars, not the solve. Tell me if a rule doesn't match your training and I'll change it.*`,
+- Middle entries in another key use that key's notes (a minor key's raised 6th and 7th included).`,
+    weekly: `**The weekly fugue**
+- Monday's exposition through Sunday's final entry: one section a day. Each section starts with your own last bar from the day before (once you've written it). ▶ All plays everything so far; ‹ › visit earlier weeks.`,
+    foot: `*Style notes (orange) cost stars, not the solve. Tell me if a rule doesn't match your training and I'll change it.*`,
   };
   function rules() {
     const lv = st && st.lv;
@@ -1433,7 +1444,15 @@ const LAD = (() => {
 
 **Style notes (cost stars, not the solve)**
 Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices more than a twelfth apart, more than three parallel 3rds/6ths, hidden perfects (2nd–5th species), neighbor tones, a broken chain of ties (4th), 9–8 suspensions, wobbling between two notes, three identical rhythms in a row.`));
-    } else info('Rules for this level', md(RULES.poly));
+    } else {
+      const g = lv ? lv.group : '';
+      const [style, parts] = /voices · Fux/.test(g) ? ['Fux strict, three and four voices (modal)', [RULES.fuxMel, RULES.fuxVoices]]
+        : /Chorale/.test(g) ? ['Bach chorale (four-part harmony)', [RULES.chorale]]
+        : /Toward Bach/.test(g) ? ['Bach: harmonic counterpoint', [RULES.harmonic]]
+        : /Canon/.test(g) ? ['Bach free style: canon', [RULES.free, RULES.canon]]
+        : ['Bach free style: fugue', [RULES.free, RULES.fugue, ...(lv && lv.id === 'proj' ? [RULES.weekly] : [])]];
+      info('Rules for this level', md(`*Style: ${style}*\n\n` + parts.join('\n\n') + '\n\n' + RULES.foot));
+    }
   }
 
   // wiring (once)

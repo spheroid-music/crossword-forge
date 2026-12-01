@@ -130,7 +130,7 @@ const MINOR: [(usize, i32); 5] = [(5, 0), (2, 0), (1, 0), (4, 0), (0, 0)];
 fn random_key(rng: &mut Rng, minor_p: usize) -> Cfg {
     let minor = rng.below(100) < minor_p;
     let (fin, tacc) = if minor { MINOR[rng.below(MINOR.len())] } else { MAJOR[rng.below(MAJOR.len())] };
-    Cfg { tonal: true, fin, tacc, minor, ..Default::default() }
+    Cfg { tonal: true, fin, tacc, minor, free: true, ..Default::default() }
 }
 
 // ---------------------------------------------------------------- 1-8: two voices
@@ -787,7 +787,7 @@ pub fn real_subject(rng: &mut Rng, max_bars: usize) -> Option<Subject> {
         }
         (dd, semis, fin, tacc) = (b.1, b.2, b.3, b.4);
     }
-    let cfg = Cfg { tonal: true, fin, tacc, minor: r.minor, ..Default::default() };
+    let cfg = Cfg { tonal: true, fin, tacc, minor: r.minor, free: true, ..Default::default() };
     let td = alto_tonic(fin);
     let mut notes: Vec<Note> = r.notes.iter().map(|&n| poly::shift(n, dd, semis)).collect();
     // into the alto register: average pitch a third above the tonic

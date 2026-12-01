@@ -112,6 +112,19 @@ const POLY = (() => {
   }
 
   // ---------------------------------------------------------------- checker
+  // free style: which leaps Fux forbids but Bach uses. 0 = not special, 1 = fine, 2 = style note
+  function freeLeap(m) {
+    const d = Math.abs(m.dd), s = Math.abs(m.dm);
+    if (d === 0 && s === 1) return 1;
+    if (d === 5 && (s === 8 || s === 9)) return 1;
+    if (d === 3 && s === 4) return 1;
+    if (d === 4 && s === 6) return 1;
+    if (d === 6 && s === 9) return 1;
+    if (d === 6 && s === 10) return 2;
+    return 0;
+  }
+  // notes whose letters stack in thirds (a triad or seventh chord outline)
+  const tertian = ns => { const ls = ns.map(n => mod(n.d, 7)); return ls.some(r => ls.every(l => [0, 2, 4, 6].includes(mod(l - r, 7)))) };
   const covering = (ev, t) => { const i = ev.findIndex(e => e.start <= t && t < e.start + e.dur); return i < 0 ? null : i };
   const INV_RULES = ['diss', 'susp', 'par', 'hidden', 'cross'];
 
@@ -132,6 +145,7 @@ const POLY = (() => {
     // the lowest voice that counts as the bass (a pedal point doesn't)
     const bassAt = t => { for (let v = nv - 1; v >= 0; v--) if (sound(v, t) && !isPed(v, t)) return v; return null };
     const crossingErr = !!cfg.satb || (cfg.inv !== null && cfg.inv !== undefined);
+    const free = !!cfg.free && !cfg.block;
     // harmonic counterpoint: the chord in force at t (index into cfg.chords)
     const CH = cfg.chords || [], harmonic = CH.length > 0;
     const chordIx = t => { for (let k = CH.length - 1; k >= 0; k--) if (CH[k].t <= t) return k; return null };
@@ -145,10 +159,23 @@ const POLY = (() => {
       const pen = att.length >= 2 ? att[att.length - 2] : null;
       const ante = att.length >= 3 ? att[att.length - 3] : null;
       const last = att.length ? att[att.length - 1] : null;
-      for (const i of att) {
-        const n = ev[i].p;
+      for (let w = 0; w < att.length; w++) {
+        const i = att[w], n = ev[i].p;
         const r6 = n && !cfg.tonal && i === ante && C.raised6Ok(cfg.fin, n, pen === null ? null : ev[pen].p);
-        if (n && !r6 && !pitchOk(keyAt(cfg, ev[i].start), n, i === pen, i === last)) {
+        const kk = keyAt(cfg, ev[i].start);
+        // free style: a chromatic passing tone, or a chromatic leading tone resolving by half step
+        let freeOk = false;
+        if (free && n) {
+          const prv = w > 0 ? ev[att[w - 1]].p : null;
+          if (w + 1 >= att.length) freeOk = false;
+          else if (!ev[att[w + 1]].p) freeOk = true; // not written yet
+          else {
+            const nx = ev[att[w + 1]].p, mn = mel(n, nx), sig = keyAcc(kk, letter(n));
+            const passing = !!prv && (() => { const mp = mel(prv, n); return Math.abs(mp.dm) === 1 && Math.abs(mn.dm) === 1 && mp.dm === mn.dm })();
+            freeOk = passing || (n.a > sig && mn.dm === 1 && mn.dd === 1) || (n.a < sig && mn.dm === -1 && mn.dd === -1);
+          }
+        }
+        if (n && !r6 && !freeOk && !pitchOk(kk, n, i === pen, i === last)) {
           const what = cfg.tonal ? 'key (only the raised 6th and 7th of minor are allowed)' : 'mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)';
           push('chromatic', true, v, i, `${name(n)} is outside the ${what}`);
         }
@@ -175,13 +202,16 @@ const POLY = (() => {
         let rest = false; for (let k = a + 1; k < b; k++) if (ev[k].kind === 'r') rest = true;
         if (rest) { run = []; continue }
         const m = mel(pa, pb);
+        const fl = free ? freeLeap(m) : 0;
         if (arpeggio(ev[a].start, pa, ev[b].start, pb) && !m.repeat) {
           if (Math.abs(m.dd) > 7) push('melodic', true, v, b, `leap wider than an octave ${name(pa)} → ${name(pb)}`);
           run = []; continue;
         }
-        if (m.repeat) { if (!cfg.block) push('repeat', false, v, b, 'repeated note') }
+        if (m.repeat) { if (!cfg.block && !free) push('repeat', false, v, b, 'repeated note') }
         else if (!m.allowed) {
-          if (cfg.tonal && Math.abs(m.dd) === 5 && (Math.abs(m.dm) === 8 || Math.abs(m.dm) === 9)) push('leap6', false, v, b, 'a leap of a sixth (fine, but use it sparingly)');
+          if (fl === 1) { }
+          else if (fl === 2) push('leap7', false, v, b, 'a leap of a minor seventh (Bach uses it inside a chord outline)');
+          else if (cfg.tonal && Math.abs(m.dd) === 5 && (Math.abs(m.dm) === 8 || Math.abs(m.dm) === 9)) push('leap6', false, v, b, 'a leap of a sixth (fine, but use it sparingly)');
           else push('melodic', true, v, b, `forbidden melodic interval ${name(pa)} → ${name(pb)}`);
         }
         if (Math.abs(m.dd) >= 4 && w + 2 < att.length) {
@@ -192,8 +222,8 @@ const POLY = (() => {
           if (run.length) {
             const [pe, pdir] = run[run.length - 1];
             if (pdir === m.dir) {
-              if (run.length >= 2 && run[run.length - 2][1] === m.dir) push('leaps', true, v, b, 'three leaps in the same direction');
-              else { const tot = harm(ev[pe].p, pb); if (!tot.consonant || tot.dm > 12) push('outline', true, v, b, 'two leaps outline a dissonance') }
+              if (run.length >= 2 && run[run.length - 2][1] === m.dir) { if (!(free && tertian([ev[run[run.length - 2][0]].p, ev[pe].p, pa, pb]))) push('leaps', true, v, b, 'three leaps in the same direction') }
+              else { const tot = harm(ev[pe].p, pb); if ((!tot.consonant || tot.dm > 12) && !(free && tertian([ev[pe].p, pa, pb]))) push('outline', true, v, b, 'two leaps outline a dissonance') }
             } else run = [];
           }
           run.push([a, m.dir]);
@@ -336,6 +366,30 @@ const POLY = (() => {
               if (!(num === 6 || num === 3 || num === 1)) push('susp', true, v, i, 'suspensions above the bass: 7–6, 4–3 or 9–8');
             }
             if (nxt !== null && ev[nxt].p) { const m = mel(pn, ev[nxt].p); if (!(m.step && m.dm < 0)) push('susp', true, v, i, 'a suspension must resolve down by step') }
+            continue;
+          }
+          if (free) {
+            // Bach's free style: accented dissonance on the downbeat when short and resolved by step;
+            // on weaker beats passing, neighbor, cambiata, escape, anticipation, appoggiatura
+            const stp = m => m.step || (m.dd === 0 && Math.abs(m.dm) === 1);
+            let gb = prv === null; if (!gb) for (let k = prv + 1; k < i; k++) if (ev[k].kind === 'r') gb = true;
+            const pa = gb ? null : ev[prv].p;
+            let ga = nxt === null; if (!ga) for (let k = i + 1; k < nxt; k++) if (ev[k].kind === 'r') ga = true;
+            if (ga) { push('diss', true, v, i, 'a dissonance must resolve (here a rest or the end follows it)'); continue }
+            const pz = ev[nxt].p; if (!pz) continue;
+            const mn = mel(pn, pz), resolves = stp(mn) && !dissOf(v, nxt);
+            if (t % BAR === 0) {
+              if (!(ev[i].dur <= 2 && resolves)) push('diss', true, v, i, 'dissonance on the downbeat: a suspension, or a quarter-or-shorter appoggiatura or accented passing tone resolving by step to a consonance');
+              continue;
+            }
+            if (pa) {
+              const mp = mel(pa, pn);
+              if (stp(mp) && stp(mn)) continue;
+              if (ev[i].dur === 2 && t % BAR === 2 && mp.step && mp.dm < 0 && mn.dd === -2) continue;
+              if (stp(mp) && Math.abs(mn.dd) >= 2 && Math.abs(mn.dd) <= 3 && mp.dir === -mn.dir && !dissOf(v, nxt)) continue;
+            }
+            if (ev[i].dur <= 2 && (mn.repeat || resolves)) continue;
+            push('diss', true, v, i, 'dissonance must be a passing tone, neighbor, cambiata, escape tone, anticipation or appoggiatura');
             continue;
           }
           if (t % BAR === 0) { push('diss', true, v, i, 'dissonance on the downbeat'); continue }
