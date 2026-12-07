@@ -524,6 +524,15 @@ const CPV = (() => {
   const durOk = RHY.durOk;
   function rhythmKeys() {
     const el = $('cp-rhy');
+    if ((c.species === 2 || c.species === 3) && !readonly()) {
+      // Fux allows either opening: on the downbeat, or after a half (2nd species) / quarter (3rd) rest
+      const len = c.species === 2 ? 4 : 2, on = s.rhythm[0][0][1] === 'r';
+      el.hidden = false;
+      el.innerHTML = `<button class="nk rk" data-k="orest" aria-pressed="${on}" aria-label="start after a rest">${len === 4 ? ICON.halfRest : ICON.quarterRest}</button>`
+        + `<span class="rk-note">${on ? 'Starting after a rest. Tap to start on the downbeat instead.' : 'Starting on the downbeat. Tap to start after a rest instead.'}</span>`;
+      el.querySelector('[data-k=orest]').onclick = () => { write(0, 0, len, on ? 'a' : 'r', null); selectAt(on ? 0 : len); verdict = null; save(); refresh() };
+      return;
+    }
     if (c.species === 4 && !readonly()) {
       // fourth species: the chain of ties, which Fux lets you break when no tie works
       const cu = cursor(), ct = RHY.canTie(s.rhythm, cu), on = ct && s.rhythm[cu.b + 1][0][1] === 't';
