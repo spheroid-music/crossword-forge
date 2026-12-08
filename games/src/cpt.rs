@@ -494,7 +494,8 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
         // the inverted pair, checked up to the cadence (the last two bars are free)
         let sh = if ch.above { -dd } else { dd };
         let flip = Challenge { above: !ch.above, inv: None, lo: ch.lo + sh, hi: ch.hi + sh, ..ch.clone() };
-        let moved: Vec<Option<Note>> = pitches.iter().map(|p| p.map(|n| Note::new(n.d + sh, 0))).collect();
+        // the moved line keeps its accidentals (ficta only ever raises: a raised 6th or leading tone stays raised)
+        let moved: Vec<Option<Note>> = pitches.iter().map(|p| p.map(|n| Note::new(n.d + sh, n.a))).collect();
         let cut = (bars as i32 - 2) * BAR;
         for is in check(&flip, r, &moved, full) {
             if !INV_RULES.contains(&is.rule.as_str()) || ev[is.at].start >= cut {

@@ -281,7 +281,8 @@ const CPT = (() => {
       // the inverted pair, checked up to the cadence (the last two bars are free)
       const sh = ch.above ? -ch.inv : ch.inv;
       const flip = { ...ch, above: !ch.above, inv: null, lo: ch.lo + sh, hi: ch.hi + sh };
-      const moved = pitches.map(p => p ? { d: p.d + sh, a: 0 } : null);
+      // the moved line keeps its accidentals (ficta only ever raises: a raised 6th or leading tone stays raised)
+      const moved = pitches.map(p => p ? { d: p.d + sh, a: p.a } : null);
       const cut = (bars - 2) * BAR;
       for (const is of check(flip, r, moved, full)) {
         if (!INV_RULES.includes(is.rule) || ev[is.at].start >= cut) continue;

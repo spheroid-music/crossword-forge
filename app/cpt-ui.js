@@ -489,7 +489,7 @@ const CPV = (() => {
   const rhythm = () => showModel ? c.model.rhythm : s.rhythm;
   const flat = () => {
     const f = showModel ? c.model.pitches : s.bars.flat();
-    return flip ? f.map(p => p ? { d: p.d + shiftOf(), a: 0 } : null) : f;
+    return flip ? f.map(p => p ? { d: p.d + shiftOf(), a: p.a } : null) : f;
   };
   const readonly = () => showModel || flip;
   function slots() {
