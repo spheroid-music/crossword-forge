@@ -106,6 +106,8 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   rests (`RHY.setLead`, rest key writes the chosen value at the cursor), and ties from any note ending at the barline
   (tied part = same value). Fux levels keep one half/quarter rest and half-note ties. Tie key also acts on the note
   just before the cursor (`RHY.tieTarget`), so "type, then tie" works.
+- Staff taps in PLV only pick a voice with something to write in the tapped bar; otherwise the bar becomes a
+  listen point (`listen`), where Play starts (the canon's given opening, a follower's copied bars).
 - Invertible levels (`cfg.inv`: cs, invep) get a `⇅ Inverted` chip in PLV: a read-only view (`flipped()`) with your
   line moved by `inv` to the other side, checked and playable as the inversion check hears it.
 - **Styles** (2026-11-30 audit; Izzy chose canons = Bach, accents ≤ quarter, chromatic passing + leading tones):

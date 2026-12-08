@@ -734,9 +734,11 @@ const PLV = (() => {
   let D = null, p = null, s = null, save = null, solvedCb = null, ro = false, av = 0, sel = 0, live = false, showModel = false, issues = [], verdict = null, playing = [], playTimer = null, ed = [], hk = null, staves = [], g = null;
   // florid (fifth-species) voices: you choose the rhythm; it lives in s.fr[v], the pitches in s.user[v]
   let free = [], dur = 4, harmonic = false, bach = false, flip = false;
+  // a bar picked just for listening (nothing to write there): { t, v }; Play starts from it
+  let listen = null;
 
   function load(pz, state, saveFn, onSolved, opts = {}) {
-    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false; flip = false;
+    stop(); D = pz; p = pz.puzzle; s = state; save = saveFn; solvedCb = onSolved; ro = !!opts.readonly; showModel = false; flip = false; listen = null;
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
     harmonic = (p.cfg.chords || []).length > 0;
     // Bach-style lines (harmonic counterpoint, free countersubject): eighths anywhere, any opening rests
@@ -840,6 +842,7 @@ const PLV = (() => {
     const fb = $('pl-flip'); if (fb) fb.onclick = () => { flip = !flip; verdict = null; tools(); refresh() };
   }
   function setVoice(v, t) {
+    listen = null;
     if (t === undefined) t = (slots()[sel] || {}).start || 0;
     av = v; const sl = slots(); let best = 0;
     sl.forEach((x, i) => { if (Math.abs(x.start - t) < Math.abs(sl[best].start - t)) best = i });
@@ -897,7 +900,7 @@ const PLV = (() => {
     return {
       bars: p.voices[0].rhythm.length, sig: signature(), staves: flip ? flipStaves(q) : staves, voices, acc: n => accSym(n), pairs, figs, minDur: fixedMin(),
       ghosts: (p.cfg.frame || []).map(f => ({ v: p.cfg.frame_v || 0, t: f.t, p: f.n })),
-      sel: !readonly() && sl ? { t: sl.start, dur: sl.dur, v: av } : null,
+      sel: readonly() ? null : listen ? { t: listen.t, dur: 8, v: listen.v } : sl ? { t: sl.start, dur: sl.dur, v: av } : null,
       marks: issues.map(i => ({ v: i.v, i: i.at, err: i.err })), rcells: null,
     };
   }
@@ -935,6 +938,7 @@ const PLV = (() => {
   // --- editing
   const curNote = () => { const sl = slots()[sel]; return sl && !sl.rest ? s.user[av][sl.k] : null };
   function setNote(n) {
+    listen = null;
     if (readonly()) return false;
     const sl = slots()[sel]; if (!sl) return false;
     const pv = p.voices[av];
@@ -981,6 +985,7 @@ const PLV = (() => {
   }
   // a pitch with the chosen value at the cursor, then move past it
   function florid(n) {
+    listen = null;
     const cu = cursor(); if (!cu) return false;
     if (cu.last) return setNote(n);
     const pv = p.voices[av];
@@ -1013,7 +1018,7 @@ const PLV = (() => {
     const d = (n || refNote()).d + (n ? dd : 0);
     setNote({ d, a: natural(d, sl.start) });
   }
-  function move(k) { const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
+  function move(k) { listen = null; const n = slots().length; sel = Math.max(0, Math.min(n - 1, sel + k)); refresh() }
   function clearAll() {
     if (readonly()) return;
     confirmBox('Clear your notes?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
@@ -1035,7 +1040,7 @@ const PLV = (() => {
   function play(fromTop) {
     if (playing.length) { stop(); return }
     // the answer level always plays from the top, so you hear the subject and then your answer
-    const sl = slots()[sel], s0 = fromTop === true || readonly() || !sl || D.level === 'ans' ? 0 : Math.floor(sl.start / 8) * 8;
+    const sl = slots()[sel], s0 = fromTop === true || readonly() || D.level === 'ans' ? 0 : listen ? listen.t : !sl ? 0 : Math.floor(sl.start / 8) * 8;
     const evs = events(), e8 = p.cfg.block ? 0.26 : 0.21;
     let end = 0; const list = [];
     evs.forEach((ev, v) => ev.forEach((e, i) => {
@@ -1073,8 +1078,12 @@ const PLV = (() => {
     if (readonly() || !g) return;
     const svg = $('cp-staff'), r = svg.getBoundingClientRect();
     const hp = SCORE.hit(g, (ev.clientX - r.left) * (g.W / r.width), (ev.clientY - r.top) * (g.H / r.height));
-    const cands = staves[hp.si].voices.filter(v => ed[v].some(Boolean));
-    if (!cands.length) return;
+    // only voices with something to write in this bar: a follower's copied bars or a given opening bar
+    // don't pull the cursor away; tapping them marks the bar for listening instead
+    const bar = Math.floor(hp.t / 8);
+    const cands = staves[hp.si].voices.filter(v => ed[v].some(Boolean) && slots(v).some(sl => Math.floor(sl.start / 8) === bar));
+    if (!cands.length) { listen = { t: bar * 8, v: staves[hp.si].voices[0] }; refresh(); return }
+    listen = null;
     let v = cands.includes(av) ? av : cands[0];
     if (cands.length > 1) {
       // two editable voices on one staff: the upper or lower half of the staff picks
@@ -1088,6 +1097,7 @@ const PLV = (() => {
     sel = bi; refresh();
   }
   function issueClick(at, v) {
+    listen = null;
     if (readonly() || !ed[v] || !ed[v].some(Boolean)) return;
     const evs = events()[v];
     let a = at; while (a > 0 && evs[a].kind !== 'a') a--;
