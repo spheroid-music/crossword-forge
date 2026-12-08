@@ -742,7 +742,7 @@ const PLV = (() => {
     hk = P.home(p.cfg); staves = pz.staves; ed = P.editable(p);
     harmonic = (p.cfg.chords || []).length > 0;
     // Bach-style lines (harmonic counterpoint, free countersubject): eighths anywhere, any opening rests
-    bach = harmonic || !!p.cfg.indep; RHY.setFree8(bach); RHY.setLead(bach);
+    bach = harmonic || !!p.cfg.indep || !!p.cfg.free; RHY.setFree8(bach); RHY.setLead(bach);
     free = p.voices.map((pv, v) => !ro && (pv.free || pv.species === 5) && !(pv.copies || []).length && ed[v].some(Boolean));
     if (free.some(Boolean)) {
       s.fr = s.fr || {};
@@ -924,7 +924,7 @@ const PLV = (() => {
     else if (flip) head = `<div class="verdict">Your line ${({ '-7': 'an octave lower', '-9': 'a tenth lower', '-11': 'a twelfth lower', '7': 'an octave higher' })[p.cfg.inv] || 'moved'}, on the other side of the ${esc(p.voices[1].name.split(' ')[0].toLowerCase())} voice (read only). <button class="btn mini" data-unflip>Back</button></div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}</div>`;
     else if (!CHK.on) head = free[av] && D.canon
-      ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Ties go from a half note on beat 3 into the next bar.</div>`
+      ? `<div class="cp-info">Pick a note value (the dot makes it dotted), then tap note names. The follower copies your rhythm and notes automatically. Eighths go anywhere, and any note ending at the barline can tie into the next bar: type it, then tap the tie.</div>`
       : free[av] && harmonic
       ? `<div class="cp-info">${(p.cfg.frame || []).length ? 'Grey whole notes are the frame: each must sound on its downbeat (or right after an appoggiatura). ' : ''}Pick a note value (eighths anywhere, the dot makes it dotted), then tap note names. Chord tones are free; anything else must be a passing tone, neighbor, appoggiatura, escape tone, suspension or anticipation.</div>`
       : free[av] && bach
@@ -1484,7 +1484,7 @@ const LAD = (() => {
 - **Other beats:** passing tones (chromatic too), neighbors, the cambiata, escape tones (step in, leap a 3rd or 4th the other way onto a consonance), anticipations, and short appoggiaturas.
 - No parallel (or contrary) fifths or octaves; hidden 5ths/8ves in the outer voices cost a style note.`,
     canon: `**Canon**
-- The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters.`,
+- The follower copies the leader exactly (a bar later, at its interval; in augmentation, in doubled note values). Your leader's rhythm is yours: the dot gives dotted halves and quarters, eighths go anywhere, and any note ending at the barline can be tied over.`,
     fugue: `**Fugue**
 - The answer is the subject a fifth higher, in the dominant key (real), except in the head: if the subject opens on 5̂, or leaps between 1̂ and 5̂ at the start, those opening 5̂s are answered by 1̂ (and 1̂s by 5̂). That's the tonal answer. Everything from the first other note on is real, so the mutation always falls on a leap: 5̂ up to 1̂ becomes 1̂ up to 5̂, a fourth becomes a fifth.
 - An invertible countersubject must also work an octave lower, under the subject. Its rhythm is yours: move while the subject holds and hold while it moves. A bar of three or more notes in exactly the subject's rhythm costs a style note (lockstep).
