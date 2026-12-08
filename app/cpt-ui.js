@@ -110,6 +110,7 @@ const ICON = (() => {
   const head = fill => `<ellipse cx="9" cy="17.5" rx="4.6" ry="3.3" transform="rotate(-22 9 17.5)" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.9"'}/>`;
   const stem = '<path d="M13.2 16.4V3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
   return {
+    whole: svg('<ellipse cx="12" cy="14" rx="6" ry="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/>'),
     half: svg(head(false) + stem),
     quarter: svg(head(true) + stem),
     dot: svg('<ellipse cx="9" cy="17.5" rx="4.6" ry="3.3" transform="rotate(-22 9 17.5)" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="18.2" cy="17" r="2.4" fill="currentColor"/>'),
@@ -422,23 +423,38 @@ const RHY = (() => {
       if (!(pv[1] !== 'r' && (lead || pv[0] === 4))) { const ev = barEvents(R, B, k); ev[0].kind = 'a'; ev[0].p = null; setBar(R, B, k, ev) }
     }
   }
+  // a value that runs past the barline becomes tied notes (or rests, bar by bar)
+  function span(R, B, b, x, d, kind, p) {
+    let left = d, bb = b, xx = x, k = kind, pp = p;
+    while (left > 0 && bb < R.length) {
+      const len = Math.min(left, 8 - xx);
+      write(R, B, bb, xx, len, k, pp);
+      left -= len; bb++; xx = 0;
+      if (k === 'a') { k = 't'; pp = null }
+    }
+  }
   const fresh = bars => Array.from({ length: bars }, (_, b) => b === 0 ? [[4, 'r'], [4, 'a']] : b === bars - 1 ? [[8, 'a']] : [[4, 'a'], [4, 'a']]);
   const toBars = (R, flat) => { let k = 0; return R.map(bar => bar.filter(x => x[1] === 'a').map(() => flat[k++] || null)) };
   // cu = { sl, b, x, last } for the selected slot
   const setFree8 = b => { free8 = !!b };
-  const durOk = (d, cu) => cu && !cu.last && cu.x + d <= 8 && (d === 1 ? free8 || [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
+  // Bach-style lines (lead): any value from a whole note (dotted too) down to an eighth, at any eighth, tied over
+  // barlines as needed, up to the final bar. Fux: inside the bar, eighths in pairs on the weak quarters.
+  const LEAD_D = [1, 2, 3, 4, 6, 8, 12];
+  const durOk = (d, cu) => {
+    if (!cu || cu.last) return false;
+    if (lead && cu.nb) return LEAD_D.includes(d) && (d !== 1 || free8) && cu.b * 8 + cu.x + d <= (cu.nb - 1) * 8;
+    return cu.x + d <= 8 && (d === 1 ? free8 || [2, 3, 6, 7].includes(cu.x) : d >= 3 ? cu.x % 2 === 0 : true);
+  };
   const canTie = (R, cu) => !!cu && !cu.sl.rest && cu.b < R.length - 2 && (lead ? cu.x + cu.sl.dur === 8 : cu.x === 4 && cu.sl.dur === 4);
   // how long the tied-over part is: Fux a half note, Bach-style the same value as the note
   const tieLen = cu => lead ? cu.sl.dur : 4;
   const setLead = b => { lead = !!b };
-  const restLen = d => lead ? (d === 6 ? 4 : d === 3 ? 2 : d) : (d >= 4 ? 4 : 2);
+  const restLen = d => lead ? d : (d >= 4 ? 4 : 2);
   const canRest = (cu, dur, R) => {
     if (!cu) return false;
     if (!lead) return cu.sl.start === 0 && dur >= 2;
-    const d = restLen(dur);
-    if (cu.b !== 0 || cu.last || cu.x + d > 8 || (d === 1 && !free8)) return false;
-    let x = 0; for (const [len, k] of R[0]) { if (x >= cu.x) break; if (k !== 'r') return false; x += len }
-    return true;
+    // Bach-style: a rest of the chosen value anywhere before the final bar
+    return durOk(restLen(dur), cu);
   };
   // opts.dots: offer dotted halves and quarters (canons; Fux's florid line has none)
   // the note a tie applies to: the selected one, or the one just written before the cursor
@@ -447,20 +463,21 @@ const RHY = (() => {
   function keys(el, R, cu, dur, on, opts = {}) {
     const tt = tieTarget(R, cu, opts.prev);
     const tieOn = !!tt && R[tt.b + 1][0][1] === 't';
-    const ct = !!tt, dotted = dur === 6 || dur === 3, base = dotted ? dur / 1.5 : dur;
+    const ct = !!tt, dotted = dur === 6 || dur === 3 || dur === 12, base = dotted ? dur / 1.5 : dur;
     el.hidden = false;
-    el.innerHTML = [[4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
+    el.innerHTML = [...(lead ? [[8, ICON.whole, 'whole note']] : []), [4, ICON.half, 'half note'], [2, ICON.quarter, 'quarter note'], [1, ICON.eighth, 'eighth note']].map(([d, g, nm]) =>
       `<button class="nk rk" data-d="${d}" aria-pressed="${base === d}" aria-label="${nm}" ${durOk(d, cu) || (cu && cu.last) ? '' : 'disabled'}>${g}</button>`).join('')
       + (opts.dots ? `<button class="nk rk" data-k="dot" aria-pressed="${dotted}" aria-label="dotted" ${dotted || (base >= 2 && durOk(base * 1.5, cu)) ? '' : 'disabled'}>${ICON.dot}</button>` : '')
       + (() => { const rl = restLen(dur), nm = rl >= 4 ? 'half' : rl >= 2 ? 'quarter' : 'eighth';
         return `<button class="nk rk" data-k="rest" aria-label="${nm} rest" ${canRest(cu, dur, R) ? '' : 'disabled'}>${rl >= 4 ? ICON.halfRest : rl >= 2 ? ICON.quarterRest : ICON.eighthRest}</button>` })()
       + `<button class="nk rk" data-k="tie" aria-pressed="${!!(ct && tieOn)}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`;
-    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(dotted && +k.dataset.d >= 2 && durOk(+k.dataset.d * 1.5, cu) ? +k.dataset.d * 1.5 : +k.dataset.d));
+    // a value key picks the plain value (like notation software); the dot then dots it
+    el.querySelectorAll('[data-d]').forEach(k => k.onclick = () => on.dur(+k.dataset.d));
     const dk = el.querySelector('[data-k=dot]'); if (dk) dk.onclick = () => on.dur(dotted ? base : base * 1.5);
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
-  return { barEvents, setBar, write, fresh, toBars, durOk, canTie, tieTarget, tieLen, canRest, restLen, keys, setFree8, setLead };
+  return { barEvents, setBar, write, span, fresh, toBars, durOk, canTie, tieTarget, tieLen, canRest, restLen, keys, setFree8, setLead };
 })();
 
 const CPV = (() => {
@@ -952,10 +969,10 @@ const PLV = (() => {
   // --- florid voices (see RHY)
   function writeFree(b, x, d, kind, n) {
     const B = RHY.toBars(s.fr[av], s.user[av]);
-    RHY.write(s.fr[av], B, b, x, d, kind, n);
+    RHY.span(s.fr[av], B, b, x, d, kind, n);
     s.user[av] = B.flat();
   }
-  function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1 } : null }
+  function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1, nb: s.fr[av].length } : null }
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   function rhythmKeys() {
     const el = $('cp-rhy');
@@ -973,8 +990,8 @@ const PLV = (() => {
   }
   function rest() {
     const cu = cursor(); if (!free[av] || !RHY.canRest(cu, dur, s.fr[av])) return;
-    const d = RHY.restLen(dur), x = bach ? cu.x : 0;
-    writeFree(0, x, d, 'r', null); selectAt(x + d); verdict = null; save(); refresh();
+    const d = RHY.restLen(dur), b = bach ? cu.b : 0, x = bach ? cu.x : 0;
+    writeFree(b, x, d, 'r', null); selectAt(b * 8 + x + d); verdict = null; save(); refresh();
   }
   function tie() {
     const cu = free[av] && RHY.tieTarget(s.fr[av], cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;

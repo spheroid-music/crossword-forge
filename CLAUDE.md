@@ -104,7 +104,9 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   a bar of 3+ attacks identical to the subject's is a `lockstep` style note. Expo/proj countersubjects still fixed.
 - Bach-style free lines (`bach` in PLV: harmonic levels + `Cfg.indep` + `Cfg.free`, i.e. canons too): eighths anywhere and any run of opening
   rests (`RHY.setLead`, rest key writes the chosen value at the cursor), and ties from any note ending at the barline
-  (tied part = same value). Fux levels keep one half/quarter rest and half-note ties. Tie key also acts on the note
+  (tied part = same value). Any value (whole … eighth, dotted) at any eighth, split into tied notes across barlines
+  (`RHY.span`), rests anywhere, whole-note key; value keys pick the plain value (the dot isn't sticky).
+  Fux levels keep one half/quarter rest and half-note ties. Tie key also acts on the note
   just before the cursor (`RHY.tieTarget`), so "type, then tie" works.
 - Staff taps in PLV only pick a voice with something to write in the tapped bar; otherwise the bar becomes a
   listen point (`listen`), where Play starts (the canon's given opening, a follower's copied bars).
