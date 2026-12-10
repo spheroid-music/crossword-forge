@@ -832,6 +832,14 @@
   "size": ""
  },
  {
+  "id": "2026-12-10",
+  "kind": "daily",
+  "title": "Facet Time",
+  "date": "2026-12-10",
+  "difficulty": "Saturday-ish (extra hard)",
+  "size": "15x15"
+ },
+ {
   "id": "2026-12-10-cpt",
   "kind": "counterpoint",
   "title": "Species Counterpoint",

@@ -1,0 +1,845 @@
+{
+ "version": "http://ipuz.org/v2",
+ "kind": [
+  "http://ipuz.org/crossword#1"
+ ],
+ "title": "Facet Time",
+ "author": "Claude",
+ "date": "2026-12-10",
+ "dimensions": {
+  "width": 15,
+  "height": 15
+ },
+ "puzzle": [
+  [
+   1,
+   2,
+   3,
+   4,
+   "#",
+   5,
+   6,
+   7,
+   8,
+   "#",
+   "#",
+   9,
+   10,
+   11,
+   12
+  ],
+  [
+   13,
+   0,
+   0,
+   0,
+   "#",
+   14,
+   0,
+   0,
+   0,
+   15,
+   "#",
+   16,
+   0,
+   0,
+   0
+  ],
+  [
+   17,
+   0,
+   0,
+   0,
+   "#",
+   18,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   19,
+   0,
+   0,
+   0
+  ],
+  [
+   20,
+   0,
+   0,
+   "#",
+   21,
+   0,
+   0,
+   0,
+   0,
+   0,
+   22,
+   "#",
+   23,
+   0,
+   0
+  ],
+  [
+   24,
+   0,
+   0,
+   25,
+   0,
+   "#",
+   "#",
+   "#",
+   26,
+   0,
+   0,
+   27,
+   0,
+   0,
+   0
+  ],
+  [
+   28,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   29,
+   30,
+   0,
+   "#",
+   31,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   32,
+   0,
+   0,
+   0,
+   "#",
+   33,
+   0,
+   0,
+   "#",
+   34,
+   0,
+   0,
+   0,
+   0,
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   35,
+   36,
+   0,
+   0,
+   0,
+   37,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   38,
+   39,
+   0,
+   0,
+   0,
+   "#",
+   40,
+   0,
+   0,
+   "#",
+   41,
+   42,
+   43,
+   44
+  ],
+  [
+   45,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   46,
+   0,
+   0,
+   "#",
+   47,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   48,
+   0,
+   0,
+   0,
+   0,
+   49,
+   0,
+   "#",
+   "#",
+   "#",
+   50,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   51,
+   0,
+   0,
+   "#",
+   52,
+   0,
+   0,
+   53,
+   54,
+   55,
+   0,
+   "#",
+   56,
+   0,
+   0
+  ],
+  [
+   57,
+   0,
+   0,
+   58,
+   "#",
+   59,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   60,
+   0,
+   0,
+   0
+  ],
+  [
+   61,
+   0,
+   0,
+   0,
+   "#",
+   62,
+   0,
+   0,
+   0,
+   0,
+   "#",
+   63,
+   0,
+   0,
+   0
+  ],
+  [
+   64,
+   0,
+   0,
+   0,
+   "#",
+   "#",
+   65,
+   0,
+   0,
+   0,
+   "#",
+   66,
+   0,
+   0,
+   0
+  ]
+ ],
+ "solution": [
+  [
+   "RUBY",
+   "D",
+   "E",
+   "E",
+   "#",
+   "S",
+   "A",
+   "N",
+   "G",
+   "#",
+   "#",
+   "I",
+   "N",
+   "K",
+   "JET"
+  ],
+  [
+   "M",
+   "E",
+   "D",
+   "S",
+   "#",
+   "P",
+   "L",
+   "U",
+   "O",
+   "T",
+   "#",
+   "C",
+   "O",
+   "R",
+   "P"
+  ],
+  [
+   "Y",
+   "V",
+   "E",
+   "S",
+   "#",
+   "R",
+   "O",
+   "M",
+   "E",
+   "O",
+   "#",
+   "E",
+   "T",
+   "A",
+   "L"
+  ],
+  [
+   "D",
+   "I",
+   "N",
+   "#",
+   "E",
+   "Y",
+   "E",
+   "B",
+   "A",
+   "T",
+   "H",
+   "#",
+   "A",
+   "V",
+   "A"
+  ],
+  [
+   "E",
+   "L",
+   "T",
+   "O",
+   "N",
+   "#",
+   "#",
+   "#",
+   "S",
+   "E",
+   "E",
+   "P",
+   "S",
+   "I",
+   "N"
+  ],
+  [
+   "A",
+   "L",
+   "O",
+   "A",
+   "D",
+   "#",
+   "A",
+   "M",
+   "Y",
+   "#",
+   "L",
+   "A",
+   "T",
+   "T",
+   "E"
+  ],
+  [
+   "R",
+   "E",
+   "N",
+   "T",
+   "#",
+   "R",
+   "I",
+   "O",
+   "#",
+   "P",
+   "E",
+   "R",
+   "E",
+   "Z",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "B",
+   "R",
+   "I",
+   "L",
+   "L",
+   "I",
+   "A",
+   "N",
+   "T",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "S",
+   "C",
+   "R",
+   "U",
+   "M",
+   "#",
+   "T",
+   "N",
+   "T",
+   "#",
+   "I",
+   "C",
+   "B",
+   "M"
+  ],
+  [
+   "E",
+   "T",
+   "H",
+   "A",
+   "N",
+   "#",
+   "S",
+   "O",
+   "N",
+   "#",
+   "A",
+   "T",
+   "A",
+   "R",
+   "I"
+  ],
+  [
+   "P",
+   "I",
+   "A",
+   "N",
+   "I",
+   "S",
+   "T",
+   "#",
+   "#",
+   "#",
+   "K",
+   "A",
+   "R",
+   "A",
+   "N"
+  ],
+  [
+   "I",
+   "M",
+   "P",
+   "#",
+   "C",
+   "O",
+   "R",
+   "N",
+   "E",
+   "R",
+   "S",
+   "#",
+   "W",
+   "I",
+   "N"
+  ],
+  [
+   "S",
+   "U",
+   "M",
+   "O",
+   "#",
+   "F",
+   "A",
+   "I",
+   "R",
+   "E",
+   "#",
+   "B",
+   "A",
+   "L",
+   "I"
+  ],
+  [
+   "C",
+   "L",
+   "A",
+   "W",
+   "#",
+   "T",
+   "I",
+   "N",
+   "G",
+   "E",
+   "#",
+   "I",
+   "S",
+   "L",
+   "E"
+  ],
+  [
+   "OPAL",
+   "I",
+   "N",
+   "E",
+   "#",
+   "#",
+   "T",
+   "O",
+   "O",
+   "K",
+   "#",
+   "T",
+   "H",
+   "E",
+   "PEARL"
+  ]
+ ],
+ "clues": {
+  "Across": [
+   [
+    1,
+    "Ossie Davis's partner on stage and in life"
+   ],
+   [
+    5,
+    "Squealed"
+   ],
+   [
+    9,
+    "Like most home printers"
+   ],
+   [
+    13,
+    "Doctor's orders?"
+   ],
+   [
+    14,
+    "Fruit that's mostly plum, partly apricot"
+   ],
+   [
+    16,
+    "Inc. cousin"
+   ],
+   [
+    17,
+    "Klein of International Klein Blue"
+   ],
+   [
+    18,
+    "R, over the radio"
+   ],
+   [
+    19,
+    "Bibliography abbr."
+   ],
+   [
+    20,
+    "Clamor"
+   ],
+   [
+    21,
+    "Little cup for a rinse"
+   ],
+   [
+    23,
+    "DuVernay who directed \"Selma\""
+   ],
+   [
+    24,
+    "Bernie Taupin's longtime writing partner"
+   ],
+   [
+    26,
+    "Sinks in gradually"
+   ],
+   [
+    28,
+    "\"Take ___ off\""
+   ],
+   [
+    29,
+    "Tan who wrote \"The Joy Luck Club\""
+   ],
+   [
+    31,
+    "Order that might arrive with a rosetta on top"
+   ],
+   [
+    32,
+    "Musical whose creator died hours before its first preview"
+   ],
+   [
+    33,
+    "Sugarloaf's city, for short"
+   ],
+   [
+    34,
+    "Rosie of \"Do the Right Thing\""
+   ],
+   [
+    35,
+    "With 52-Across, 1957 Thelonious Monk album whose knotty title track had to be spliced together from several takes ... and a hint to four squares in this puzzle"
+   ],
+   [
+    38,
+    "Something put in by forwards?"
+   ],
+   [
+    40,
+    "Acme order for Wile E. Coyote"
+   ],
+   [
+    41,
+    "Silo occupant, briefly"
+   ],
+   [
+    45,
+    "Wharton's Frome"
+   ],
+   [
+    46,
+    "Junior, e.g."
+   ],
+   [
+    47,
+    "Company named for a Go term"
+   ],
+   [
+    48,
+    "Monk, professionally"
+   ],
+   [
+    50,
+    "Donna of DKNY"
+   ],
+   [
+    51,
+    "Scamp"
+   ],
+   [
+    52,
+    "See 35-Across"
+   ],
+   [
+    56,
+    "Take the cake?"
+   ],
+   [
+    57,
+    "Heavyweight bout?"
+   ],
+   [
+    59,
+    "Renaissance ___"
+   ],
+   [
+    60,
+    "Island whose airport shuts down for a day of silence"
+   ],
+   [
+    61,
+    "Hammer's back?"
+   ],
+   [
+    62,
+    "Shade"
+   ],
+   [
+    63,
+    "Man, for one"
+   ],
+   [
+    64,
+    "Milky and iridescent"
+   ],
+   [
+    65,
+    "Swindled, informally"
+   ],
+   [
+    66,
+    "Steinbeck novella about a diver named Kino"
+   ]
+  ],
+  "Down": [
+   [
+    1,
+    "Monk ballad named for an early love"
+   ],
+   [
+    2,
+    "Cadillac nameplate retired in 2005"
+   ],
+   [
+    3,
+    "North Carolina town known for a 1774 women's boycott of British tea"
+   ],
+   [
+    4,
+    "Shape of some mountain roads"
+   ],
+   [
+    5,
+    "Nimble for one's age"
+   ],
+   [
+    6,
+    "Burn soother"
+   ],
+   [
+    7,
+    "Pins-and-needles precursor"
+   ],
+   [
+    8,
+    "\"Don't overdo it!\""
+   ],
+   [
+    9,
+    "Bling, slangily"
+   ],
+   [
+    10,
+    "What a philistine supposedly has"
+   ],
+   [
+    11,
+    "Lenny who sang \"Are You Gonna Go My Way\""
+   ],
+   [
+    12,
+    "\"Leaving on a ___\" (John Denver song)"
+   ],
+   [
+    15,
+    "Lug"
+   ],
+   [
+    21,
+    "Tight ___"
+   ],
+   [
+    22,
+    "Mirren who played a gender-flipped Prospero"
+   ],
+   [
+    25,
+    "1980s cholesterol-fighting craze"
+   ],
+   [
+    27,
+    "Bach's D minor Chaconne closes one"
+   ],
+   [
+    29,
+    "Trouble"
+   ],
+   [
+    30,
+    "Very, to Verdi"
+   ],
+   [
+    33,
+    "Hoop part"
+   ],
+   [
+    34,
+    "Down ___ (memorized)"
+   ],
+   [
+    36,
+    "Like futhark inscriptions"
+   ],
+   [
+    37,
+    "Crash pad of old?"
+   ],
+   [
+    38,
+    "Prods"
+   ],
+   [
+    39,
+    "Tracy who sang \"Fast Car\""
+   ],
+   [
+    42,
+    "Place to get soaped?"
+   ],
+   [
+    43,
+    "Six-dot system"
+   ],
+   [
+    44,
+    "Opry comic whose hat still wore its $1.98 price tag"
+   ],
+   [
+    45,
+    "Like Washington National Cathedral"
+   ],
+   [
+    46,
+    "Bering or Bass"
+   ],
+   [
+    47,
+    "Queries, in a pronunciation that goes back to Old English"
+   ],
+   [
+    49,
+    "Piano, literally"
+   ],
+   [
+    53,
+    "El ___ (Pacific troublemaker)"
+   ],
+   [
+    54,
+    "Hence"
+   ],
+   [
+    55,
+    "Smell to high heaven"
+   ],
+   [
+    58,
+    "Run a tab?"
+   ],
+   [
+    60,
+    "Drill piece"
+   ]
+  ]
+ }
+}

@@ -10,6 +10,8 @@ Strike through an idea once it's used, and note the puzzle id.
 - ~~**Trading Fours**: two idioms swap their four-letter last words; revealer TRADING FOURS~~ (2026-11-30)
 - ~~**Mingus Ah Um**: phrases with AH and UM inserted~~ (spoiled: I narrated its entries in chat while building on 2026-11-30. Don't use.)
 
+- ~~**Facet Time** (Brilliant Corners): a gem rebus in each corner square (RUBY, JET, OPAL, PEARL); revealer BRILLIANT / CORNERS~~ (2026-12-10)
+
 ## Fresh
 - **Straight, No Chaser**: phrases with a drink word removed; revealer STRAIGHT NO CHASER (16 letters, so use a 15-letter variant or a two-part revealer).
 - **Diminished**: phrases that lose letters in a whole-half pattern (alternating 2 then 1). A Thursday letter-play theme.

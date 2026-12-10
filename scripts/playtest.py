@@ -31,7 +31,10 @@ with sync_playwright() as p:
             pg.screenshot(path=f'work/shot_{pid}_{name}.png')
             if name == 'desktop':
                 for e in P['across']:
-                    pg.click(f"#cl-{e['num']}A"); type_answer(pg, e['answer'])
+                    pg.click(f"#cl-{e['num']}A")
+                    sol = P['solution']; C = P['cols']
+                    toks = [sol[r * C + c] if isinstance(sol[0], str) and len(sol) == P['rows'] * C else sol[r][c] for r, c in e['cells']]
+                    type_answer(pg, ''.join(t if len(t) == 1 else f'[{t}]' for t in toks))
                 pg.wait_for_timeout(500)
                 print(pid, 'solved modal:', pg.is_visible('#m-done'), '|', pg.inner_text('#done-h') if pg.is_visible('#m-done') else '')
                 pg.screenshot(path=f'work/shot_{pid}_done.png')

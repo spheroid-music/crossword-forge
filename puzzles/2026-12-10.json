@@ -1,0 +1,2956 @@
+{
+ "id": "2026-12-10",
+ "kind": "daily",
+ "title": "Facet Time",
+ "author": "Claude",
+ "difficulty": "Saturday-ish (extra hard)",
+ "date": "2026-12-10",
+ "rows": 15,
+ "cols": 15,
+ "solution": [
+  [
+   "RUBY",
+   "D",
+   "E",
+   "E",
+   "#",
+   "S",
+   "A",
+   "N",
+   "G",
+   "#",
+   "#",
+   "I",
+   "N",
+   "K",
+   "JET"
+  ],
+  [
+   "M",
+   "E",
+   "D",
+   "S",
+   "#",
+   "P",
+   "L",
+   "U",
+   "O",
+   "T",
+   "#",
+   "C",
+   "O",
+   "R",
+   "P"
+  ],
+  [
+   "Y",
+   "V",
+   "E",
+   "S",
+   "#",
+   "R",
+   "O",
+   "M",
+   "E",
+   "O",
+   "#",
+   "E",
+   "T",
+   "A",
+   "L"
+  ],
+  [
+   "D",
+   "I",
+   "N",
+   "#",
+   "E",
+   "Y",
+   "E",
+   "B",
+   "A",
+   "T",
+   "H",
+   "#",
+   "A",
+   "V",
+   "A"
+  ],
+  [
+   "E",
+   "L",
+   "T",
+   "O",
+   "N",
+   "#",
+   "#",
+   "#",
+   "S",
+   "E",
+   "E",
+   "P",
+   "S",
+   "I",
+   "N"
+  ],
+  [
+   "A",
+   "L",
+   "O",
+   "A",
+   "D",
+   "#",
+   "A",
+   "M",
+   "Y",
+   "#",
+   "L",
+   "A",
+   "T",
+   "T",
+   "E"
+  ],
+  [
+   "R",
+   "E",
+   "N",
+   "T",
+   "#",
+   "R",
+   "I",
+   "O",
+   "#",
+   "P",
+   "E",
+   "R",
+   "E",
+   "Z",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "B",
+   "R",
+   "I",
+   "L",
+   "L",
+   "I",
+   "A",
+   "N",
+   "T",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "S",
+   "C",
+   "R",
+   "U",
+   "M",
+   "#",
+   "T",
+   "N",
+   "T",
+   "#",
+   "I",
+   "C",
+   "B",
+   "M"
+  ],
+  [
+   "E",
+   "T",
+   "H",
+   "A",
+   "N",
+   "#",
+   "S",
+   "O",
+   "N",
+   "#",
+   "A",
+   "T",
+   "A",
+   "R",
+   "I"
+  ],
+  [
+   "P",
+   "I",
+   "A",
+   "N",
+   "I",
+   "S",
+   "T",
+   "#",
+   "#",
+   "#",
+   "K",
+   "A",
+   "R",
+   "A",
+   "N"
+  ],
+  [
+   "I",
+   "M",
+   "P",
+   "#",
+   "C",
+   "O",
+   "R",
+   "N",
+   "E",
+   "R",
+   "S",
+   "#",
+   "W",
+   "I",
+   "N"
+  ],
+  [
+   "S",
+   "U",
+   "M",
+   "O",
+   "#",
+   "F",
+   "A",
+   "I",
+   "R",
+   "E",
+   "#",
+   "B",
+   "A",
+   "L",
+   "I"
+  ],
+  [
+   "C",
+   "L",
+   "A",
+   "W",
+   "#",
+   "T",
+   "I",
+   "N",
+   "G",
+   "E",
+   "#",
+   "I",
+   "S",
+   "L",
+   "E"
+  ],
+  [
+   "OPAL",
+   "I",
+   "N",
+   "E",
+   "#",
+   "#",
+   "T",
+   "O",
+   "O",
+   "K",
+   "#",
+   "T",
+   "H",
+   "E",
+   "PEARL"
+  ]
+ ],
+ "numbers": [
+  [
+   1,
+   2,
+   3,
+   4,
+   0,
+   5,
+   6,
+   7,
+   8,
+   0,
+   0,
+   9,
+   10,
+   11,
+   12
+  ],
+  [
+   13,
+   0,
+   0,
+   0,
+   0,
+   14,
+   0,
+   0,
+   0,
+   15,
+   0,
+   16,
+   0,
+   0,
+   0
+  ],
+  [
+   17,
+   0,
+   0,
+   0,
+   0,
+   18,
+   0,
+   0,
+   0,
+   0,
+   0,
+   19,
+   0,
+   0,
+   0
+  ],
+  [
+   20,
+   0,
+   0,
+   0,
+   21,
+   0,
+   0,
+   0,
+   0,
+   0,
+   22,
+   0,
+   23,
+   0,
+   0
+  ],
+  [
+   24,
+   0,
+   0,
+   25,
+   0,
+   0,
+   0,
+   0,
+   26,
+   0,
+   0,
+   27,
+   0,
+   0,
+   0
+  ],
+  [
+   28,
+   0,
+   0,
+   0,
+   0,
+   0,
+   29,
+   30,
+   0,
+   0,
+   31,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   32,
+   0,
+   0,
+   0,
+   0,
+   33,
+   0,
+   0,
+   0,
+   34,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   35,
+   36,
+   0,
+   0,
+   0,
+   37,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   38,
+   39,
+   0,
+   0,
+   0,
+   0,
+   40,
+   0,
+   0,
+   0,
+   41,
+   42,
+   43,
+   44
+  ],
+  [
+   45,
+   0,
+   0,
+   0,
+   0,
+   0,
+   46,
+   0,
+   0,
+   0,
+   47,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   48,
+   0,
+   0,
+   0,
+   0,
+   49,
+   0,
+   0,
+   0,
+   0,
+   50,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   51,
+   0,
+   0,
+   0,
+   52,
+   0,
+   0,
+   53,
+   54,
+   55,
+   0,
+   0,
+   56,
+   0,
+   0
+  ],
+  [
+   57,
+   0,
+   0,
+   58,
+   0,
+   59,
+   0,
+   0,
+   0,
+   0,
+   0,
+   60,
+   0,
+   0,
+   0
+  ],
+  [
+   61,
+   0,
+   0,
+   0,
+   0,
+   62,
+   0,
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0
+  ],
+  [
+   64,
+   0,
+   0,
+   0,
+   0,
+   0,
+   65,
+   0,
+   0,
+   0,
+   0,
+   66,
+   0,
+   0,
+   0
+  ]
+ ],
+ "circles": [],
+ "across": [
+  {
+   "num": 1,
+   "dir": "A",
+   "clue": "Ossie Davis's partner on stage and in life",
+   "answer": "RUBYDEE",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "A",
+   "clue": "Squealed",
+   "answer": "SANG",
+   "cells": [
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "A",
+   "clue": "Like most home printers",
+   "answer": "INKJET",
+   "cells": [
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     12
+    ],
+    [
+     0,
+     13
+    ],
+    [
+     0,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 13,
+   "dir": "A",
+   "clue": "Doctor's orders?",
+   "answer": "MEDS",
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 14,
+   "dir": "A",
+   "clue": "Fruit that's mostly plum, partly apricot",
+   "answer": "PLUOT",
+   "cells": [
+    [
+     1,
+     5
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     1,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 16,
+   "dir": "A",
+   "clue": "Inc. cousin",
+   "answer": "CORP",
+   "cells": [
+    [
+     1,
+     11
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     1,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 17,
+   "dir": "A",
+   "clue": "Klein of International Klein Blue",
+   "answer": "YVES",
+   "cells": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 18,
+   "dir": "A",
+   "clue": "R, over the radio",
+   "answer": "ROMEO",
+   "cells": [
+    [
+     2,
+     5
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     2,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 19,
+   "dir": "A",
+   "clue": "Bibliography abbr.",
+   "answer": "ETAL",
+   "cells": [
+    [
+     2,
+     11
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     2,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 20,
+   "dir": "A",
+   "clue": "Clamor",
+   "answer": "DIN",
+   "cells": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 21,
+   "dir": "A",
+   "clue": "Little cup for a rinse",
+   "answer": "EYEBATH",
+   "cells": [
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     3,
+     9
+    ],
+    [
+     3,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 23,
+   "dir": "A",
+   "clue": "DuVernay who directed \"Selma\"",
+   "answer": "AVA",
+   "cells": [
+    [
+     3,
+     12
+    ],
+    [
+     3,
+     13
+    ],
+    [
+     3,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 24,
+   "dir": "A",
+   "clue": "Bernie Taupin's longtime writing partner",
+   "answer": "ELTON",
+   "cells": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 26,
+   "dir": "A",
+   "clue": "Sinks in gradually",
+   "answer": "SEEPSIN",
+   "cells": [
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     4,
+     10
+    ],
+    [
+     4,
+     11
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     4,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 28,
+   "dir": "A",
+   "clue": "\"Take ___ off\"",
+   "answer": "ALOAD",
+   "cells": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 29,
+   "dir": "A",
+   "clue": "Tan who wrote \"The Joy Luck Club\"",
+   "answer": "AMY",
+   "cells": [
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 31,
+   "dir": "A",
+   "clue": "Order that might arrive with a rosetta on top",
+   "answer": "LATTE",
+   "cells": [
+    [
+     5,
+     10
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     5,
+     12
+    ],
+    [
+     5,
+     13
+    ],
+    [
+     5,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 32,
+   "dir": "A",
+   "clue": "Musical whose creator died hours before its first preview",
+   "answer": "RENT",
+   "cells": [
+    [
+     6,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     6,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 33,
+   "dir": "A",
+   "clue": "Sugarloaf's city, for short",
+   "answer": "RIO",
+   "cells": [
+    [
+     6,
+     5
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 34,
+   "dir": "A",
+   "clue": "Rosie of \"Do the Right Thing\"",
+   "answer": "PEREZ",
+   "cells": [
+    [
+     6,
+     9
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     6,
+     12
+    ],
+    [
+     6,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 35,
+   "dir": "A",
+   "clue": "With 52-Across, 1957 Thelonious Monk album whose knotty title track had to be spliced together from several takes ... and a hint to four squares in this puzzle",
+   "answer": "BRILLIANT",
+   "cells": [
+    [
+     7,
+     3
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     7,
+     10
+    ],
+    [
+     7,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 38,
+   "dir": "A",
+   "clue": "Something put in by forwards?",
+   "answer": "SCRUM",
+   "cells": [
+    [
+     8,
+     1
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 40,
+   "dir": "A",
+   "clue": "Acme order for Wile E. Coyote",
+   "answer": "TNT",
+   "cells": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     8,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 41,
+   "dir": "A",
+   "clue": "Silo occupant, briefly",
+   "answer": "ICBM",
+   "cells": [
+    [
+     8,
+     11
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     8,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 45,
+   "dir": "A",
+   "clue": "Wharton's Frome",
+   "answer": "ETHAN",
+   "cells": [
+    [
+     9,
+     0
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     9,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 46,
+   "dir": "A",
+   "clue": "Junior, e.g.",
+   "answer": "SON",
+   "cells": [
+    [
+     9,
+     6
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     9,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 47,
+   "dir": "A",
+   "clue": "Company named for a Go term",
+   "answer": "ATARI",
+   "cells": [
+    [
+     9,
+     10
+    ],
+    [
+     9,
+     11
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     9,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 48,
+   "dir": "A",
+   "clue": "Monk, professionally",
+   "answer": "PIANIST",
+   "cells": [
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     10,
+     3
+    ],
+    [
+     10,
+     4
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 50,
+   "dir": "A",
+   "clue": "Donna of DKNY",
+   "answer": "KARAN",
+   "cells": [
+    [
+     10,
+     10
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     10,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 51,
+   "dir": "A",
+   "clue": "Scamp",
+   "answer": "IMP",
+   "cells": [
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     11,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 52,
+   "dir": "A",
+   "clue": "See 35-Across",
+   "answer": "CORNERS",
+   "cells": [
+    [
+     11,
+     4
+    ],
+    [
+     11,
+     5
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     11,
+     7
+    ],
+    [
+     11,
+     8
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     11,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 56,
+   "dir": "A",
+   "clue": "Take the cake?",
+   "answer": "WIN",
+   "cells": [
+    [
+     11,
+     12
+    ],
+    [
+     11,
+     13
+    ],
+    [
+     11,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 57,
+   "dir": "A",
+   "clue": "Heavyweight bout?",
+   "answer": "SUMO",
+   "cells": [
+    [
+     12,
+     0
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     12,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 59,
+   "dir": "A",
+   "clue": "Renaissance ___",
+   "answer": "FAIRE",
+   "cells": [
+    [
+     12,
+     5
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     12,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 60,
+   "dir": "A",
+   "clue": "Island whose airport shuts down for a day of silence",
+   "answer": "BALI",
+   "cells": [
+    [
+     12,
+     11
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     12,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 61,
+   "dir": "A",
+   "clue": "Hammer's back?",
+   "answer": "CLAW",
+   "cells": [
+    [
+     13,
+     0
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     13,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 62,
+   "dir": "A",
+   "clue": "Shade",
+   "answer": "TINGE",
+   "cells": [
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     13,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 63,
+   "dir": "A",
+   "clue": "Man, for one",
+   "answer": "ISLE",
+   "cells": [
+    [
+     13,
+     11
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 64,
+   "dir": "A",
+   "clue": "Milky and iridescent",
+   "answer": "OPALINE",
+   "cells": [
+    [
+     14,
+     0
+    ],
+    [
+     14,
+     1
+    ],
+    [
+     14,
+     2
+    ],
+    [
+     14,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 65,
+   "dir": "A",
+   "clue": "Swindled, informally",
+   "answer": "TOOK",
+   "cells": [
+    [
+     14,
+     6
+    ],
+    [
+     14,
+     7
+    ],
+    [
+     14,
+     8
+    ],
+    [
+     14,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 66,
+   "dir": "A",
+   "clue": "Steinbeck novella about a diver named Kino",
+   "answer": "THEPEARL",
+   "cells": [
+    [
+     14,
+     11
+    ],
+    [
+     14,
+     12
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  }
+ ],
+ "down": [
+  {
+   "num": 1,
+   "dir": "D",
+   "clue": "Monk ballad named for an early love",
+   "answer": "RUBYMYDEAR",
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 2,
+   "dir": "D",
+   "clue": "Cadillac nameplate retired in 2005",
+   "answer": "DEVILLE",
+   "cells": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 3,
+   "dir": "D",
+   "clue": "North Carolina town known for a 1774 women's boycott of British tea",
+   "answer": "EDENTON",
+   "cells": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     6,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "dir": "D",
+   "clue": "Shape of some mountain roads",
+   "answer": "ESS",
+   "cells": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 5,
+   "dir": "D",
+   "clue": "Nimble for one's age",
+   "answer": "SPRY",
+   "cells": [
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 6,
+   "dir": "D",
+   "clue": "Burn soother",
+   "answer": "ALOE",
+   "cells": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     3,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 7,
+   "dir": "D",
+   "clue": "Pins-and-needles precursor",
+   "answer": "NUMB",
+   "cells": [
+    [
+     0,
+     7
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     3,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 8,
+   "dir": "D",
+   "clue": "\"Don't overdo it!\"",
+   "answer": "GOEASY",
+   "cells": [
+    [
+     0,
+     8
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 9,
+   "dir": "D",
+   "clue": "Bling, slangily",
+   "answer": "ICE",
+   "cells": [
+    [
+     0,
+     11
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     2,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 10,
+   "dir": "D",
+   "clue": "What a philistine supposedly has",
+   "answer": "NOTASTE",
+   "cells": [
+    [
+     0,
+     12
+    ],
+    [
+     1,
+     12
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     3,
+     12
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     5,
+     12
+    ],
+    [
+     6,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 11,
+   "dir": "D",
+   "clue": "Lenny who sang \"Are You Gonna Go My Way\"",
+   "answer": "KRAVITZ",
+   "cells": [
+    [
+     0,
+     13
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     2,
+     13
+    ],
+    [
+     3,
+     13
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     5,
+     13
+    ],
+    [
+     6,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 12,
+   "dir": "D",
+   "clue": "\"Leaving on a ___\" (John Denver song)",
+   "answer": "JETPLANE",
+   "cells": [
+    [
+     0,
+     14
+    ],
+    [
+     1,
+     14
+    ],
+    [
+     2,
+     14
+    ],
+    [
+     3,
+     14
+    ],
+    [
+     4,
+     14
+    ],
+    [
+     5,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 15,
+   "dir": "D",
+   "clue": "Lug",
+   "answer": "TOTE",
+   "cells": [
+    [
+     1,
+     9
+    ],
+    [
+     2,
+     9
+    ],
+    [
+     3,
+     9
+    ],
+    [
+     4,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 21,
+   "dir": "D",
+   "clue": "Tight ___",
+   "answer": "END",
+   "cells": [
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 22,
+   "dir": "D",
+   "clue": "Mirren who played a gender-flipped Prospero",
+   "answer": "HELEN",
+   "cells": [
+    [
+     3,
+     10
+    ],
+    [
+     4,
+     10
+    ],
+    [
+     5,
+     10
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     7,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 25,
+   "dir": "D",
+   "clue": "1980s cholesterol-fighting craze",
+   "answer": "OATBRAN",
+   "cells": [
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     6,
+     3
+    ],
+    [
+     7,
+     3
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     10,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 27,
+   "dir": "D",
+   "clue": "Bach's D minor Chaconne closes one",
+   "answer": "PARTITA",
+   "cells": [
+    [
+     4,
+     11
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     7,
+     11
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     11
+    ],
+    [
+     10,
+     11
+    ]
+   ]
+  },
+  {
+   "num": 29,
+   "dir": "D",
+   "clue": "Trouble",
+   "answer": "AIL",
+   "cells": [
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 30,
+   "dir": "D",
+   "clue": "Very, to Verdi",
+   "answer": "MOLTO",
+   "cells": [
+    [
+     5,
+     7
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     9,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 33,
+   "dir": "D",
+   "clue": "Hoop part",
+   "answer": "RIM",
+   "cells": [
+    [
+     6,
+     5
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     8,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 34,
+   "dir": "D",
+   "clue": "Down ___ (memorized)",
+   "answer": "PAT",
+   "cells": [
+    [
+     6,
+     9
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     8,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 36,
+   "dir": "D",
+   "clue": "Like futhark inscriptions",
+   "answer": "RUNIC",
+   "cells": [
+    [
+     7,
+     4
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     10,
+     4
+    ],
+    [
+     11,
+     4
+    ]
+   ]
+  },
+  {
+   "num": 37,
+   "dir": "D",
+   "clue": "Crash pad of old?",
+   "answer": "INN",
+   "cells": [
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 38,
+   "dir": "D",
+   "clue": "Prods",
+   "answer": "STIMULI",
+   "cells": [
+    [
+     8,
+     1
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     14,
+     1
+    ]
+   ]
+  },
+  {
+   "num": 39,
+   "dir": "D",
+   "clue": "Tracy who sang \"Fast Car\"",
+   "answer": "CHAPMAN",
+   "cells": [
+    [
+     8,
+     2
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     11,
+     2
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     14,
+     2
+    ]
+   ]
+  },
+  {
+   "num": 42,
+   "dir": "D",
+   "clue": "Place to get soaped?",
+   "answer": "CARWASH",
+   "cells": [
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ]
+  },
+  {
+   "num": 43,
+   "dir": "D",
+   "clue": "Six-dot system",
+   "answer": "BRAILLE",
+   "cells": [
+    [
+     8,
+     13
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     11,
+     13
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     13
+    ]
+   ]
+  },
+  {
+   "num": 44,
+   "dir": "D",
+   "clue": "Opry comic whose hat still wore its $1.98 price tag",
+   "answer": "MINNIEPEARL",
+   "cells": [
+    [
+     8,
+     14
+    ],
+    [
+     9,
+     14
+    ],
+    [
+     10,
+     14
+    ],
+    [
+     11,
+     14
+    ],
+    [
+     12,
+     14
+    ],
+    [
+     13,
+     14
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  },
+  {
+   "num": 45,
+   "dir": "D",
+   "clue": "Like Washington National Cathedral",
+   "answer": "EPISCOPAL",
+   "cells": [
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     14,
+     0
+    ]
+   ]
+  },
+  {
+   "num": 46,
+   "dir": "D",
+   "clue": "Bering or Bass",
+   "answer": "STRAIT",
+   "cells": [
+    [
+     9,
+     6
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     14,
+     6
+    ]
+   ]
+  },
+  {
+   "num": 47,
+   "dir": "D",
+   "clue": "Queries, in a pronunciation that goes back to Old English",
+   "answer": "AKS",
+   "cells": [
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     11,
+     10
+    ]
+   ]
+  },
+  {
+   "num": 49,
+   "dir": "D",
+   "clue": "Piano, literally",
+   "answer": "SOFT",
+   "cells": [
+    [
+     10,
+     5
+    ],
+    [
+     11,
+     5
+    ],
+    [
+     12,
+     5
+    ],
+    [
+     13,
+     5
+    ]
+   ]
+  },
+  {
+   "num": 53,
+   "dir": "D",
+   "clue": "El ___ (Pacific troublemaker)",
+   "answer": "NINO",
+   "cells": [
+    [
+     11,
+     7
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     14,
+     7
+    ]
+   ]
+  },
+  {
+   "num": 54,
+   "dir": "D",
+   "clue": "Hence",
+   "answer": "ERGO",
+   "cells": [
+    [
+     11,
+     8
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     14,
+     8
+    ]
+   ]
+  },
+  {
+   "num": 55,
+   "dir": "D",
+   "clue": "Smell to high heaven",
+   "answer": "REEK",
+   "cells": [
+    [
+     11,
+     9
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     13,
+     9
+    ],
+    [
+     14,
+     9
+    ]
+   ]
+  },
+  {
+   "num": 58,
+   "dir": "D",
+   "clue": "Run a tab?",
+   "answer": "OWE",
+   "cells": [
+    [
+     12,
+     3
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     14,
+     3
+    ]
+   ]
+  },
+  {
+   "num": 60,
+   "dir": "D",
+   "clue": "Drill piece",
+   "answer": "BIT",
+   "cells": [
+    [
+     12,
+     11
+    ],
+    [
+     13,
+     11
+    ],
+    [
+     14,
+     11
+    ]
+   ]
+  }
+ ],
+ "notes": "**The theme.** Thelonious Monk's *Brilliant Corners* (35- and 52-Across), taken literally: each corner square holds a gem, read both across and down.\n\n- **RUBY**: RUBY DEE / RUBY, MY DEAR\n- **JET**: INKJET / JET PLANE\n- **OPAL**: OPALINE / EPISCOPAL\n- **PEARL**: THE PEARL / MINNIE PEARL\n\nAnd a *brilliant* is a gem too: the round brilliant is the classic many-faceted diamond cut, worked out mathematically by Marcel Tolkowsky in 1919.\n\n**Things worth knowing**\n- **Brilliant Corners** was recorded in late 1956 with Sonny Rollins, Ernie Henry, Oscar Pettiford and Max Roach. The title track was so hard that the band never got a clean complete take, so producer Orrin Keepnews edited the released version together from several. Monk plays celeste on \"Pannonica\" on the same album.\n- **The Edenton Tea Party** (3-Down): in October 1774, fifty-one women in Edenton, North Carolina signed a resolution to boycott British tea and cloth. London papers mocked it with a cartoon, which is part of why it's remembered as one of the earliest organized political actions by American women.\n- **Piano** (49-Down) is short for *pianoforte*, \"soft-loud\". Bartolomeo Cristofori's instrument of around 1700 was new because the touch controlled the volume, which a harpsichord can't do.\n- **AKS** (47-Down) isn't a modern slip: Old English had both *ascian* and *acsian*, and Chaucer wrote \"axe\". Standard English just settled on the other spelling.\n- **Jet** (top right) is fossilized wood, a hard lignite. Queen Victoria wore Whitby jet for decades of mourning after Prince Albert died, which made it the Victorian mourning gem.",
+ "stats": {
+  "size": "15x15",
+  "words": 78,
+  "blacks": 40,
+  "avg_len": 4.74,
+  "threes": 18,
+  "longest": 9
+ },
+ "entries": [
+  {
+   "id": "1A",
+   "answer": "RUBYDEE"
+  },
+  {
+   "id": "5A",
+   "answer": "SANG"
+  },
+  {
+   "id": "9A",
+   "answer": "INKJET"
+  },
+  {
+   "id": "13A",
+   "answer": "MEDS"
+  },
+  {
+   "id": "14A",
+   "answer": "PLUOT"
+  },
+  {
+   "id": "16A",
+   "answer": "CORP"
+  },
+  {
+   "id": "17A",
+   "answer": "YVES"
+  },
+  {
+   "id": "18A",
+   "answer": "ROMEO"
+  },
+  {
+   "id": "19A",
+   "answer": "ETAL"
+  },
+  {
+   "id": "20A",
+   "answer": "DIN"
+  },
+  {
+   "id": "21A",
+   "answer": "EYEBATH"
+  },
+  {
+   "id": "23A",
+   "answer": "AVA"
+  },
+  {
+   "id": "24A",
+   "answer": "ELTON"
+  },
+  {
+   "id": "26A",
+   "answer": "SEEPSIN"
+  },
+  {
+   "id": "28A",
+   "answer": "ALOAD"
+  },
+  {
+   "id": "29A",
+   "answer": "AMY"
+  },
+  {
+   "id": "31A",
+   "answer": "LATTE"
+  },
+  {
+   "id": "32A",
+   "answer": "RENT"
+  },
+  {
+   "id": "33A",
+   "answer": "RIO"
+  },
+  {
+   "id": "34A",
+   "answer": "PEREZ"
+  },
+  {
+   "id": "35A",
+   "answer": "BRILLIANT"
+  },
+  {
+   "id": "38A",
+   "answer": "SCRUM"
+  },
+  {
+   "id": "40A",
+   "answer": "TNT"
+  },
+  {
+   "id": "41A",
+   "answer": "ICBM"
+  },
+  {
+   "id": "45A",
+   "answer": "ETHAN"
+  },
+  {
+   "id": "46A",
+   "answer": "SON"
+  },
+  {
+   "id": "47A",
+   "answer": "ATARI"
+  },
+  {
+   "id": "48A",
+   "answer": "PIANIST"
+  },
+  {
+   "id": "50A",
+   "answer": "KARAN"
+  },
+  {
+   "id": "51A",
+   "answer": "IMP"
+  },
+  {
+   "id": "52A",
+   "answer": "CORNERS"
+  },
+  {
+   "id": "56A",
+   "answer": "WIN"
+  },
+  {
+   "id": "57A",
+   "answer": "SUMO"
+  },
+  {
+   "id": "59A",
+   "answer": "FAIRE"
+  },
+  {
+   "id": "60A",
+   "answer": "BALI"
+  },
+  {
+   "id": "61A",
+   "answer": "CLAW"
+  },
+  {
+   "id": "62A",
+   "answer": "TINGE"
+  },
+  {
+   "id": "63A",
+   "answer": "ISLE"
+  },
+  {
+   "id": "64A",
+   "answer": "OPALINE"
+  },
+  {
+   "id": "65A",
+   "answer": "TOOK"
+  },
+  {
+   "id": "66A",
+   "answer": "THEPEARL"
+  },
+  {
+   "id": "1D",
+   "answer": "RUBYMYDEAR"
+  },
+  {
+   "id": "2D",
+   "answer": "DEVILLE"
+  },
+  {
+   "id": "3D",
+   "answer": "EDENTON"
+  },
+  {
+   "id": "4D",
+   "answer": "ESS"
+  },
+  {
+   "id": "5D",
+   "answer": "SPRY"
+  },
+  {
+   "id": "6D",
+   "answer": "ALOE"
+  },
+  {
+   "id": "7D",
+   "answer": "NUMB"
+  },
+  {
+   "id": "8D",
+   "answer": "GOEASY"
+  },
+  {
+   "id": "9D",
+   "answer": "ICE"
+  },
+  {
+   "id": "10D",
+   "answer": "NOTASTE"
+  },
+  {
+   "id": "11D",
+   "answer": "KRAVITZ"
+  },
+  {
+   "id": "12D",
+   "answer": "JETPLANE"
+  },
+  {
+   "id": "15D",
+   "answer": "TOTE"
+  },
+  {
+   "id": "21D",
+   "answer": "END"
+  },
+  {
+   "id": "22D",
+   "answer": "HELEN"
+  },
+  {
+   "id": "25D",
+   "answer": "OATBRAN"
+  },
+  {
+   "id": "27D",
+   "answer": "PARTITA"
+  },
+  {
+   "id": "29D",
+   "answer": "AIL"
+  },
+  {
+   "id": "30D",
+   "answer": "MOLTO"
+  },
+  {
+   "id": "33D",
+   "answer": "RIM"
+  },
+  {
+   "id": "34D",
+   "answer": "PAT"
+  },
+  {
+   "id": "36D",
+   "answer": "RUNIC"
+  },
+  {
+   "id": "37D",
+   "answer": "INN"
+  },
+  {
+   "id": "38D",
+   "answer": "STIMULI"
+  },
+  {
+   "id": "39D",
+   "answer": "CHAPMAN"
+  },
+  {
+   "id": "42D",
+   "answer": "CARWASH"
+  },
+  {
+   "id": "43D",
+   "answer": "BRAILLE"
+  },
+  {
+   "id": "44D",
+   "answer": "MINNIEPEARL"
+  },
+  {
+   "id": "45D",
+   "answer": "EPISCOPAL"
+  },
+  {
+   "id": "46D",
+   "answer": "STRAIT"
+  },
+  {
+   "id": "47D",
+   "answer": "AKS"
+  },
+  {
+   "id": "49D",
+   "answer": "SOFT"
+  },
+  {
+   "id": "53D",
+   "answer": "NINO"
+  },
+  {
+   "id": "54D",
+   "answer": "ERGO"
+  },
+  {
+   "id": "55D",
+   "answer": "REEK"
+  },
+  {
+   "id": "58D",
+   "answer": "OWE"
+  },
+  {
+   "id": "60D",
+   "answer": "BIT"
+  }
+ ]
+}
