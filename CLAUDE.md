@@ -16,6 +16,11 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   home = Crossword, exit = decoy). The exit icon shows `#decoy`, a fake generic "Search" screen (no real company name
   or logo); the same icon on the decoy's rail brings the app back. The header shows the view as Search / Orders /
   Inventory / History (`railSync` in `showView`); the old header tabs are hidden but still drive navigation.
+  Round 2 (same day, from a second photo): header ⊖ (`#fold`) folds the whole view down to its totals bar;
+  `#cartid` shows a fake cart number from the puzzle id/date/level; each view ends in a dark totals bar (`.tbar`,
+  stats written as money by `tbarSync`, polled every 400 ms: crossword Items/Words/Open/TOTAL = timer, counterpoint
+  Line/Errors/Notes/TOTAL = levels solved today via `CPV.solvedCount()`, steel Fret/Found/Left/TOTAL); checker
+  issues read as red form helper text; the decoy is a full blank cart page with generic labels only.
   Gruvbox palette is in git history before 2026-12-12.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
   Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;

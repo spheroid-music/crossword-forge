@@ -1566,7 +1566,9 @@ Unrecovered big leaps, repeated climax, a melodic range over a tenth, voices mor
   });
   new ResizeObserver(() => { if (eng && !$('view-cpt').hidden && eng.redraw) eng.redraw() }).observe($('cp-wrap'));
   const stop = () => { CPV.stop(); PLV.stop() };
-  return { open, buttons, stop, next, select };
+  // for the Sales Panel totals bar: levels solved today
+  const solvedCount = () => { if (!day) return 0; const lad = getLad(); return LV.filter(l => res(l, lad).stars).length };
+  return { open, buttons, stop, next, select, solvedCount, levelCount: () => LV.length };
 })();
 window.CPV = LAD;
 window.AU = AU;

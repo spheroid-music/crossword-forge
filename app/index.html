@@ -334,14 +334,79 @@ header .tabs{display:none}
 .decoy input{flex:1;font:inherit;font-size:17px;border:1px solid var(--bg3);background:var(--bg1);border-radius:4px;padding:12px 14px;color:var(--ink)}
 .decoy .dbtn{border:1px solid var(--bg3);background:var(--bg1);border-radius:4px;width:96px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
 .decoy .dbtn.w{width:auto;flex:1;font-size:18px;font-weight:600}
+
+/* round 2: header fold + cart id, dark totals bar, red helper text, outlined fields */
+.brand{margin-right:0}
+@media (max-width:600px){.brand{display:block;font-size:20px}}
+.fold{border:0;background:none;padding:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--ink2);margin-left:-4px}
+.fold .plus{display:none}.app.folded .fold .plus{display:inline}
+.cartid{margin-left:auto;font-weight:700;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.app.folded section>:not(.tbar){display:none!important}
+.app.folded section:not([hidden]){display:flex!important;flex-direction:column;flex:1;justify-content:flex-end}
+#timer{display:none}
+.tbar{background:#25292d;color:#f1f3f5;border-radius:0;margin:10px calc(-1 * 18px) 0 -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;order:99}
+body.touch .tbar{margin-bottom:max(-6px,calc(-1 * env(safe-area-inset-bottom)))}
+.tstats{display:flex;align-items:flex-end;gap:clamp(14px,5vw,48px)}
+.tstats>div{display:flex;flex-direction:column;font-size:16px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tstats b{font-weight:700;font-size:15px}
+.tstats .tot{margin-left:auto;align-items:flex-end;font-size:22px;font-weight:700}
+.tstats .tot b{font-size:20px}
+.tbar .cp-ctrl,.tbar .st-foot{padding:0;gap:8px}
+.tbar .btn,.tb{background:#3d4349;border:0;color:#e9ecef;min-height:44px;border-radius:4px;font-weight:600}
+.tbar .btn:hover{background:#4a5157}
+.tbar #cp-next,.tbar #cp-next.go,.tb.blue{background:#1f5fae;color:#fff}
+.tbar .btn[aria-pressed=true]{background:#1f5fae;color:#fff}
+.tbar .st-foot .btn{flex:1}
+body.touch .tstats>div{font-size:14px}body.touch .tstats b{font-size:13px}body.touch .tstats .tot{font-size:18px}body.touch .tstats .tot b{font-size:16px}
+body.touch .tbar{padding-top:7px;gap:6px}body.touch .staffwrap{min-height:150px}@media (max-width:560px){body.touch .tbar .btn{min-height:40px}.tstats{gap:16px}}
+/* checker messages as form helper text */
+.iss{padding:2px 0;border-radius:0;color:var(--red);font-size:14.5px;cursor:pointer}
+.iss:hover{background:none;text-decoration:underline}
+.iss i{display:none}
+.iss.w{color:#a35d12}
+.verdict{background:none;padding:2px 0;color:var(--ink);font-weight:600}
+.verdict.ok{background:none;color:var(--green)}
+/* outlined fields */
+.cluebar{background:var(--bg1);border:1px solid var(--bg3)}
+.cluebar .ct{color:var(--ink)}
+.staffwrap{border-color:var(--bg3)}
+/* decoy cart page */
+.decoy{overflow-y:auto;display:none;flex-direction:column}
+.decoy.on{display:flex}
+.decoy .dpage{flex:1;padding:14px 22px 18px calc(var(--railw) + 24px)}
+.decoy .dh{display:flex;align-items:center;gap:10px;margin:16px 0 12px}
+.decoy .dh h2{margin:0;font-size:24px}
+.decoy .dfold{color:var(--ink2);display:flex}
+.decoy .dcart{white-space:nowrap;margin-left:auto;font-weight:700;font-size:17px}
+.decoy .dacts{margin-left:auto;display:flex;gap:22px;font-size:16px;color:var(--ink2)}
+.decoy .drow{display:flex;gap:10px;margin-bottom:10px;align-items:stretch}
+.decoy input:not([type]),.decoy select{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid var(--bg3);background:var(--bg1);border-radius:4px;padding:11px 14px;color:var(--ink);margin-bottom:0}
+.decoy .dcols input{display:block;width:100%;margin-bottom:10px}
+.decoy select{appearance:auto;max-width:42%}
+.decoy input.req{display:block;width:100%;border-color:#8a9096}
+.decoy .dreq{color:var(--red);font-size:14px;margin:4px 0 10px}
+.decoy .dbtn.s{flex:0 1 auto;padding:0 16px;font-weight:400;font-size:16px}
+.decoy .dbtn.g{color:var(--mute);font-weight:600;font-size:16px;min-height:46px}
+.decoy .dchk{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink2);white-space:nowrap;margin-left:auto}
+.decoy .dchk input{width:20px;height:20px;accent-color:var(--blue)}
+.decoy .dcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.decoy .dsub{display:flex;align-items:center;font-weight:600;font-size:18px;margin:8px 0 10px;color:var(--ink)}
+.decoy .dempty{background:#eceff2;border-radius:4px;text-align:center;font-weight:600;font-size:18px;padding:26px 0}
+.decoy .dbar{margin:0 0 0 var(--railw);position:sticky;bottom:0}
+.tbtns{display:flex;gap:10px}
+.tb{display:flex;align-items:center;justify-content:center;flex:3;font-size:17px;min-height:50px}
+.tb.sq{flex:1}
+body:not(.touch) .staffwrap{height:clamp(220px,36vh,380px)}body:not(.touch) .str{min-height:30px}body:not(.touch) .tbar{padding-top:9px;padding-bottom:9px;gap:8px}
+@media (min-width:700px){.tstats>div,body.touch .tstats>div{font-size:18px}.tstats b,body.touch .tstats b{font-size:17px}.tstats .tot,body.touch .tstats .tot{font-size:24px}.tstats .tot b,body.touch .tstats .tot b{font-size:21px}}
+@media (max-width:560px){.decoy .dh{flex-wrap:wrap}.decoy .dh h2{font-size:20px}.decoy .dcart{font-size:14px}.decoy input:not([type]){min-width:120px}.decoy .dcols{grid-template-columns:1fr}.decoy .drow{flex-wrap:wrap}.decoy .dpage{padding-right:12px}.tb{font-size:14px}}
 </style>
 </head>
 <body>
 <nav class="rail" id="rail" aria-label="Sections"></nav>
-<div class="decoy" id="decoy" aria-hidden="true"><nav class="rail" id="rail2"></nav><div class="dpage"><h2>Search</h2><div class="dtabs"><b>Search by Item</b><span>Search by Customer</span><span>Search Orders</span><span>Search Gift Card</span></div><div class="drow"><input placeholder="Search Term/Item Number" aria-label="Search term"><span class="dbtn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5" stroke-linecap="round"/></svg></span></div><div class="drow"><input placeholder="Store" aria-label="Store"><span class="dbtn w">Product Builder</span></div></div></div>
-<div class="app">
+<div class="decoy" id="decoy" aria-hidden="true"><nav class="rail" id="rail2"></nav><div class="dpage"><div class="dh"><h2>Search</h2><span class="dfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="dtabs"><b>Search by Item</b><span>Search by Customer</span></div><div class="drow"><input class="" placeholder="Search Term/Item Number" aria-label="Search Term/Item Number"><span class="dbtn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5" stroke-linecap="round"/></svg></span></div><div class="drow"><input class="" placeholder="Store" aria-label="Store"><span class="dbtn w">Product Builder</span></div><div class="dh"><h2>Customer Information</h2><span class="dfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="dcart" id="dcart">CART-023110472</span></div><input class="req" placeholder="Name" aria-label="Name"><div class="dreq">Name is required</div><div class="drow"><input class="" placeholder="Email" aria-label="Email"><span class="dbtn w s">Apply for Financing</span></div><div class="drow"><input class="" placeholder="Mobile Phone" aria-label="Mobile Phone"><input class="" placeholder="Home Phone" aria-label="Home Phone"><label class="dchk"><input type="checkbox"> Pickup only</label></div><div class="dcols"><div><div class="dsub">Billing Address</div><input class="" placeholder="Address" aria-label="Address"><input class="" placeholder="Apt #" aria-label="Apt #"><input class="" placeholder="City" aria-label="City"><div class="drow"><select aria-label="State"><option>State</option><option>CA</option><option>AZ</option><option>NV</option><option>OR</option></select><input class="" placeholder="Zipcode" aria-label="Zipcode"></div></div><div><div class="dsub">Delivery Address<label class="dchk"><input type="checkbox"> Same As Billing</label></div><input class="" placeholder="Address" aria-label="Address"><input class="" placeholder="Apt #" aria-label="Apt #"><input class="" placeholder="City" aria-label="City"><div class="drow"><select aria-label="State"><option>State</option><option>CA</option><option>AZ</option><option>NV</option><option>OR</option></select><input class="" placeholder="Zipcode" aria-label="Zipcode"></div></div></div><div class="dh"><h2>In Cart</h2><span class="dacts"><span>⤴ Share</span><span>✉ Email</span><span>🗑 Delete</span></span></div><div class="dempty">No Items</div><div class="dh"><h2>Order Details</h2><span class="dfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="drow"><span class="dbtn w g">Update Cart</span><span class="dbtn w g">Add Gift Card</span><span class="dbtn w g">Add Donation</span></div><div class="dsub">Sales Person</div></div><div class="tbar dbar"><div class="tstats"><div><b>Merchandise</b>$0.00</div><div><b>Protection</b>$0.00</div><div><b>Taxes</b>$0.00</div><div class="tot"><b>TOTAL</b>$0.00</div></div><div class="tbtns"><span class="tb blue sq"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span><span class="tb blue">Suspend Cart</span><span class="tb sq">PDF</span><span class="tb">Continue to Summary</span></div></div></div>
+<div class="app" id="app0">
   <header>
-    <div class="brand" id="brand">Search</div>
+    <div class="brand" id="brand">Search</div><button class="fold" id="fold" aria-label="Collapse section" aria-expanded="true"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="plus" d="M12 7.5v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="cartid" id="cartid"></span>
     <nav class="tabs" role="tablist">
       <button class="tab" id="tab-xw" role="tab" aria-selected="true">Crossword</button>
       <button class="tab" id="tab-cpt" role="tab" aria-selected="false">Counterpoint</button>
@@ -384,6 +449,7 @@ header .tabs{display:none}
         <div class="col"><h3>Down</h3><div class="list" id="l-D"></div></div>
       </div>
     </main>
+  <div class="tbar"><div class="tstats" id="ts-xw"></div></div>
   </section>
 
   <section id="view-cpt" class="game" hidden>
@@ -410,6 +476,7 @@ header .tabs{display:none}
       <button class="btn oct" data-c="oct-" aria-label="Down an octave">8<sup>vb</sup></button><button class="btn oct" data-c="oct+" aria-label="Up an octave">8<sup>va</sup></button>
       <button class="btn" data-c="del" aria-label="Clear note">⌫</button><button class="btn" data-c="next" aria-label="Next note">▶</button>
     </div>
+    <div class="tbar"><div class="tstats" id="ts-cpt"></div>
     <div class="cp-ctrl cp-act">
       <button class="btn" data-c="play" id="cp-play">▶ Play</button><button class="btn" data-c="check" id="cp-check" aria-pressed="false" aria-label="Check: mark mistakes as you write">Check</button>
       <button class="btn" id="cp-next" aria-label="Another puzzle at this level">Next ›</button>
@@ -418,7 +485,7 @@ header .tabs{display:none}
           <button data-c="clear" id="cp-clear">Clear my notes</button><button data-c="model" id="cp-model" aria-pressed="false">Model answer</button><hr>
           <button id="cp-rules">Rules</button><button id="cp-past">Past days</button>
         </div></div>
-    </div>
+    </div></div>
     <div class="cp-issues" id="cp-issues"></div>
   </section>
 
@@ -434,8 +501,9 @@ header .tabs{display:none}
     <div class="st-strings" id="st-strings"></div>
     <div class="st-msg" id="st-msg">Pick three strings.</div>
     <div class="st-list" id="st-list"></div>
+    <div class="tbar"><div class="tstats" id="ts-steel"></div>
     <div class="st-row st-foot"><button class="btn" id="st-clear">Clear</button><button class="btn" id="st-cope">Copedent</button>
-      <button class="btn" id="st-p0" aria-pressed="false">P0</button><button class="btn" id="st-reveal">Reveal</button></div>
+      <button class="btn" id="st-p0" aria-pressed="false">P0</button><button class="btn" id="st-reveal">Reveal</button></div></div>
   </section>
 
   <section id="view-archive" hidden>
@@ -550,7 +618,34 @@ $('rail2').onclick=ev=>{const b=ev.target.closest('button');if(b&&b.dataset.r===
 function railSync(v){const m={'view-puzzle':['search','Search'],'view-cpt':['cart','Orders'],'view-steel':['dolly','Inventory'],'view-archive':['card','History']}[v]||['search','Search'];
   if(v==='view-archive'&&/cpt/.test(location.hash))m[0]='chart';
   for(const b of $('rail').querySelectorAll('button'))b.classList.toggle('on',b.dataset.r===m[0]);$('brand').textContent=m[1]}
-function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;railSync(v);if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
+
+/* ===== Sales Panel round 2: fold, cart id, totals bar ===== */
+$('fold').onclick=()=>{const f=$('app0').classList.toggle('folded');$('fold').setAttribute('aria-expanded',f?'false':'true')};
+const money=n=>'$'+n+'.00', mtime=t=>{t=Math.floor(t||0);return '$'+Math.floor(t/60)+'.'+String(t%60).padStart(2,'0')};
+const tcell=(l,v,tot)=>`<div${tot?' class="tot"':''}><b>${l}</b>${v}</div>`;
+const ymd=()=>{const d=new Date();return String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+let tbLast='';
+function tbarSync(){
+  let html='',id='',el=null;
+  if(!$('view-puzzle').hidden&&pr&&P){
+    const sol=P.solution.flat(),n=sol.filter(c=>c&&c!=='#').length,f=pr.v.filter((v,i)=>v&&sol[i]&&sol[i]!=='#').length,w=document.querySelectorAll('#clues .clue.done').length;
+    html=tcell('Items',money(f))+tcell('Words',money(w))+tcell('Open',money(n-f))+tcell('TOTAL',S.timer?mtime(pr.t):money(f),1);el='ts-xw';
+    id='CART-'+(P.kind==='mini'?'1':'0')+P.id.replace(/\D/g,'').slice(0,8)+(/-b$/.test(P.id)?'2':'');
+  }else if(!$('view-cpt').hidden){
+    const lv=parseInt($('cp-num').textContent)||0,e=document.querySelectorAll('#cp-issues .iss.e').length,w=document.querySelectorAll('#cp-issues .iss.w').length;
+    const sc=window.CPV&&window.CPV.solvedCount?window.CPV.solvedCount():0;
+    html=tcell('Line',money(lv))+tcell('Errors',money(e))+tcell('Notes',money(w))+tcell('TOTAL',money(sc),1);el='ts-cpt';
+    id='CART-3'+ymd()+String(lv).padStart(2,'0');
+  }else if(!$('view-steel').hidden){
+    const f=+$('st-found').textContent||0,t=+$('st-total').textContent||0,fr=+$('st-fret').textContent||0;
+    html=tcell('Fret',money(fr))+tcell('Found',money(f))+tcell('Left',money(t-f))+tcell('TOTAL',money(f),1);el='ts-steel';
+    id='CART-5'+ymd()+'00';
+  }else id='CART-0'+ymd()+'000';
+  const key=el+html+id;if(key===tbLast)return;tbLast=key;
+  if(el)$(el).innerHTML=html;$('cartid').textContent=id;$('dcart').textContent=id.replace(/^CART-\d/,'CART-0');
+}
+setInterval(tbarSync,400);
+function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;railSync(v);$('app0').classList.remove('folded');tbLast='';if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
 function route(){
   const h=location.hash.slice(1);
   if(h==='archive'||h.startsWith('archive-'))return showArchive(h.slice(8)||'xw');
