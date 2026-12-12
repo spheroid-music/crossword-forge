@@ -10,6 +10,13 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
   app changed). The app only shows puzzles dated on or before the viewer's today.
+- **Sales Panel skin** (Izzy, 2026-12-12, always on): she studies at her retail job, so the app is dressed as a plain
+  light-grey sales tablet app: artifact + page title "Sales Panel", Source Sans 3, left icon rail (`#rail`: search =
+  Crossword, cart = Counterpoint, dolly = Steel, card = `#archive-xw`, chart = `#archive-cpt`, ? = Settings,
+  home = Crossword, exit = decoy). The exit icon shows `#decoy`, a fake generic "Search" screen (no real company name
+  or logo); the same icon on the decoy's rail brings the app back. The header shows the view as Search / Orders /
+  Inventory / History (`railSync` in `showView`); the old header tabs are hidden but still drive navigation.
+  Gruvbox palette is in git history before 2026-12-12.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
   Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;
   Play · Check · Next + ⋯ menu with Clear / Model answer / Rules / Past days; `CPV.select(i)` jumps levels) ·

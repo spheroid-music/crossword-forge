@@ -153,9 +153,9 @@ const STAFF_CSS = `<style>.sl{stroke:var(--ink2);stroke-width:1}.led{stroke:var(
   .tie{fill:none;stroke-width:1.4}.tie.us,.tie.cp{stroke:var(--blue)}.tie.gv,.tie.cf{stroke:var(--ink2)}.tie.cy{stroke:var(--purple)}
   .mk-e{fill:none;stroke:var(--red);stroke-width:2}.mk-w{fill:none;stroke:var(--orange);stroke-width:2;stroke-dasharray:4 2}
   .ph{fill:var(--orange);opacity:.18}.rest{fill:var(--ink2)}
-  .fig,.vlab,.iv,.mo,.rc{font-family:Inter,sans-serif;text-anchor:middle}.fig{fill:var(--ink);font-weight:600}.vlab{fill:var(--mute);font-weight:600;text-anchor:start}
+  .fig,.vlab,.iv,.mo,.rc{font-family:"Source Sans 3",Inter,sans-serif;text-anchor:middle}.fig{fill:var(--ink);font-weight:600}.vlab{fill:var(--mute);font-weight:600;text-anchor:start}
   .iv,.mo{fill:var(--red);font-weight:800}
-  .rcell{fill:var(--bg1);stroke:var(--bg3)}.rcell.dis{opacity:.45}.rc{fill:var(--ink);font-family:"Noto Music",Inter,sans-serif}</style>`;
+  .rcell{fill:var(--bg1);stroke:var(--bg3)}.rcell.dis{opacity:.45}.rc{fill:var(--ink);font-family:"Noto Music","Source Sans 3",Inter,sans-serif}</style>`;
 
 // ---------------------------------------------------------------- shared renderer
 // spec: { bars, sig, staves:[{clef, voices:[v]}], voices:[{name, ev:[{start,dur,kind,p,cls}]}],

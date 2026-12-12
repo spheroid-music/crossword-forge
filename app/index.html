@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Izzy's Daily Crossword</title>
+<title>Sales Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Music&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=Inter:wght@400;600;800&family=Noto+Music&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday puzzle page, calm and quick, nothing between Izzy and the grid
-   IDEA a newspaper puzzle page reprinted in her terminal's Gruvbox palette
+   IDEA "Sales Panel" (2026-12-12): dressed as a plain retail sales tablet app so Izzy can study at work
    PICTURE the live grid itself, as large as the screen allows
-   COLOUR gruvbox: dark bg #282828 / light #fbf1c7, yellow cursor, aqua word, red errors, blue reveals
-   TYPE Inter throughout (neo-grotesque), heavy numerals for the timer
-   LAYOUT desktop: grid left, clue columns right; phone: clue bar, grid, custom keyboard */
+   COLOUR light only: pale grey page, white fields, dark grey icons; soft steel-blue cursor/word highlight
+   TYPE Source Sans 3 (humanist sans, like the sales app), Inter fallback
+   LAYOUT left icon rail (Search = crossword, cart = counterpoint, dolly = steel, card = history,
+          ? = settings, exit icon = decoy "Search" screen); desktop grid left, clues right
+   The old Gruvbox palette lives in git history (before 2026-12-12) if Izzy wants it back. */
 :root{color-scheme:light dark;
 --bg:light-dark(#fbf1c7,#282828);--bg1:light-dark(#f2e5bc,#32302f);--bg2:light-dark(#ebdbb2,#3c3836);--bg3:light-dark(#d5c4a1,#504945);
 --ink:light-dark(#3c3836,#ebdbb2);--ink2:light-dark(#665c54,#bdae93);--mute:light-dark(#7c6f64,#928374);
@@ -24,7 +26,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 .app{max-width:1240px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left)) 16px max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;min-height:100%}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:2px solid var(--ink)}
@@ -104,7 +106,7 @@ main{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;a
 .bk .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #b-settings{position:relative}#b-settings.due::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .keys{font-size:14px;color:var(--ink2);margin-top:12px;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
-kbd{font:600 13px Inter,sans-serif;background:var(--bg2);border-radius:4px;padding:1px 6px}
+kbd{font:600 13px "Source Sans 3",Inter,sans-serif;background:var(--bg2);border-radius:4px;padding:1px 6px}
 .archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px 0}
 .card{border:1px solid var(--bg3);background:var(--bg1);border-radius:12px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .card:hover{background:var(--bg2)}
@@ -159,11 +161,11 @@ body.touch #view-archive .bar{flex-wrap:wrap}
 .staffwrap text.clef{font-family:"Noto Music","Segoe UI Symbol",serif}
 .cp-ctrl{display:flex;gap:6px;padding-top:8px}
 .cp-keys{display:flex;gap:6px;padding-top:8px}
-.nk{flex:1;min-height:46px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);font:700 19px Inter,sans-serif;border-radius:14px;box-shadow:0 2px 0 var(--bg3);touch-action:manipulation}
+.nk{flex:1;min-height:46px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);font:700 19px "Source Sans 3",Inter,sans-serif;border-radius:14px;box-shadow:0 2px 0 var(--bg3);touch-action:manipulation}
 @supports (corner-shape:squircle){.nk{border-radius:40%;corner-shape:squircle}}
 .nk.rk{padding:0;min-width:0;display:flex;align-items:center;justify-content:center}.nk svg,.cp-ctrl .btn.acc svg{display:block;margin:auto}.nk.rk:disabled{opacity:.4}.nk.rk[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
 .nk:active{transform:translateY(1px);box-shadow:0 1px 0 var(--bg3)}
-.cp-ctrl .btn.acc{font-family:"Noto Music",Inter,sans-serif;font-size:20px}
+.cp-ctrl .btn.acc{font-family:"Noto Music","Source Sans 3",Inter,sans-serif;font-size:20px}
 .cp-ctrl .btn.oct sup{font-size:.6em;margin-left:1px}
 .cp-ctrl .btn{flex:1;justify-content:center;min-height:44px;font-size:16px}
 .cp-issues{padding-top:8px;font-size:14px;overflow-y:auto}
@@ -174,7 +176,7 @@ body.touch #view-archive .bar{flex-wrap:wrap}
 .iss b{font-weight:700;white-space:nowrap;flex:none}
 .verdict{padding:8px 10px;border-radius:8px;background:var(--bg2);font-weight:600;margin-bottom:4px}
 .verdict.ok{background:color-mix(in srgb,var(--green) 25%,var(--bg))}
-.rcell{flex:none;border:0;background:none;font:600 14px 'Noto Music',Inter,sans-serif;letter-spacing:1px;color:var(--ink2);padding:4px 0;border-radius:6px;text-align:center}
+.rcell{flex:none;border:0;background:none;font:600 14px 'Noto Music',"Source Sans 3",Inter,sans-serif;letter-spacing:1px;color:var(--ink2);padding:4px 0;border-radius:6px;text-align:center}
 .rcell:not(:disabled){background:var(--bg2);color:var(--ink)}
 .st-count{font-weight:800;font-size:clamp(28px,5vw,40px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-count span{font-size:.55em;color:var(--mute);margin-left:4px}
@@ -278,12 +280,68 @@ body.touch .tab{min-height:30px;padding:2px 10px}
 body.touch .bar{padding:3px 0}
 body.touch .ptitle h1{font-size:16px}}
 @media (max-width:600px){.app{padding-top:8px}.brand{display:none}header{padding-bottom:6px}.tabs{width:100%}.tab{flex:1}.ptitle{flex-basis:100%}.timer{margin-right:auto;text-align:left}.c .n{font-size:calc(var(--cs)*.3)}.bar{padding:6px 0}.ptitle h1{font-size:20px}.btn{padding:0 10px}.btn .lbl{display:none}.cluebar .ct{font-size:15px}.clues{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Sales Panel skin (always on, Izzy 2026-12-12) ===== */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light;
+--bg:#f5f6f7;--bg1:#fbfbfc;--bg2:#e8ebee;--bg3:#cdd2d7;
+--ink:#2a2e33;--ink2:#4d545b;--mute:#7b838b;
+--cell:#ffffff;--block:#3b4045;--line:#5c636a;
+--cur:#a9c8e8;--curink:#1c2126;--word:#dfeaf5;--xref:#eee3ef;
+--red:#c62828;--blue:#1e63b5;--green:#2e7d32;--orange:#cf7a22;--pencil:#8a9299;--purple:#7a4a8b}
+body{font-family:"Source Sans 3",Inter,"Helvetica Neue",Arial,sans-serif;font-size:16.5px}
+.app{max-width:1320px;padding-left:calc(var(--railw) + 18px)}
+:root{--railw:76px}
+@media (max-width:560px){:root{--railw:54px}}
+header{border-bottom:0;padding:10px 0 2px}
+.brand{font-weight:700;font-size:24px;letter-spacing:0;color:var(--ink)}
+header .tabs{display:none}
+.seg{background:none;padding:0;gap:26px}
+.seg button{padding:0 2px;font-weight:400;font-size:17px;color:var(--ink2);border-radius:0;min-height:36px}
+.seg button[aria-selected=true]{background:none;box-shadow:none;font-weight:700;color:var(--ink)}
+.btn,.chip,.lvstep,.lvtitle,.nk,.vchip,.pday,.str,.hc,.card,.rcell{border-radius:4px}
+@supports (corner-shape:squircle){.nk{border-radius:4px;corner-shape:round}}
+.btn,.lvstep,.lvtitle,.nk,.chip,.vchip,.card,.str,.pday{background:var(--bg1);border-color:var(--bg3);box-shadow:none}
+.nk{box-shadow:none}.nk:active{box-shadow:none}
+.btn[aria-pressed=true],.chip[aria-selected=true]{background:var(--ink2);border-color:var(--ink2);color:#fff}
+.ptitle h1{font-weight:700;letter-spacing:0}
+.lvt{font-weight:700;letter-spacing:0}.card .t{font-weight:700;letter-spacing:0}.sheet h2{letter-spacing:0}
+.drop{border-radius:4px;box-shadow:0 4px 14px rgb(0 0 0 / .14)}
+.sheet{border-radius:6px}
+.staffwrap,.cluebar,.grid{border-radius:4px}
+.opt input{accent-color:var(--blue)}
+.c.s.p .v{color:#3b4045}
+.chip .stars,.chip[aria-selected=true] .stars{color:var(--orange)}
+#cp-next.go{color:#fff}
+.timer{font-weight:600}
+.st-count{font-weight:700}
+/* the icon rail */
+.rail{position:fixed;left:0;top:0;bottom:0;width:var(--railw);background:#eef0f2;display:flex;flex-direction:column;align-items:center;padding:14px 0 calc(10px + env(safe-area-inset-bottom));gap:6px;z-index:40}
+.rail button{width:calc(var(--railw) - 12px);height:calc(var(--railw) - 12px);max-height:64px;border:0;background:none;border-radius:4px;color:#4a4f55;display:flex;align-items:center;justify-content:center;padding:0}
+.rail button svg{width:30px;height:30px;display:block}
+.rail button.on{background:#dfe3e7}
+.rail button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.rail .gap{flex:1}
+@media (max-width:560px){.rail button svg{width:24px;height:24px}.cp-head{flex-wrap:wrap}.cp-head .cp-info{flex:1 1 100%}.cp-tools{flex-wrap:wrap;margin-left:auto}}
+/* the decoy screen */
+.decoy{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;color:var(--ink)}
+.decoy.on{display:block}
+.decoy .rail{z-index:101}
+.decoy .dpage{padding:18px 20px 0 calc(var(--railw) + 24px)}
+.decoy h2{margin:6px 0 18px;font-size:24px;font-weight:700}
+.decoy .dtabs{display:flex;gap:30px;flex-wrap:wrap;font-size:17px;color:var(--ink2);margin-bottom:14px}
+.decoy .dtabs b{color:var(--ink)}
+.decoy .drow{display:flex;gap:10px;margin-bottom:10px}
+.decoy input{flex:1;font:inherit;font-size:17px;border:1px solid var(--bg3);background:var(--bg1);border-radius:4px;padding:12px 14px;color:var(--ink)}
+.decoy .dbtn{border:1px solid var(--bg3);background:var(--bg1);border-radius:4px;width:96px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.decoy .dbtn.w{width:auto;flex:1;font-size:18px;font-weight:600}
 </style>
 </head>
 <body>
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+<div class="decoy" id="decoy" aria-hidden="true"><nav class="rail" id="rail2"></nav><div class="dpage"><h2>Search</h2><div class="dtabs"><b>Search by Item</b><span>Search by Customer</span><span>Search Orders</span><span>Search Gift Card</span></div><div class="drow"><input placeholder="Search Term/Item Number" aria-label="Search term"><span class="dbtn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5" stroke-linecap="round"/></svg></span></div><div class="drow"><input placeholder="Store" aria-label="Store"><span class="dbtn w">Product Builder</span></div></div></div>
 <div class="app">
   <header>
-    <div class="brand">Izzy's Daily Crossword</div>
+    <div class="brand" id="brand">Search</div>
     <nav class="tabs" role="tablist">
       <button class="tab" id="tab-xw" role="tab" aria-selected="true">Crossword</button>
       <button class="tab" id="tab-cpt" role="tab" aria-selected="false">Counterpoint</button>
@@ -468,7 +526,31 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const avail=()=>index.filter(x=>x.date<=todayStr());
 const latest=kind=>avail().find(x=>x.kind===kind);
 const VIEWS=['view-puzzle','view-cpt','view-steel','view-archive'];
-function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
+
+/* ===== Sales Panel rail + decoy ===== */
+const RI={
+search:'<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5l5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+cart:'<path d="M2 3.5h3l2.6 11.2h11.2L21.5 7H6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.6 14.7h11.2l2.7-7.7H6.3z" fill="currentColor"/><circle cx="9" cy="19.2" r="1.7" fill="currentColor"/><circle cx="17.5" cy="19.2" r="1.7" fill="currentColor"/>',
+dolly:'<path d="M3 3h2.2v14.5H21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="8" width="5.5" height="7.5" rx="1" fill="currentColor"/><rect x="14.5" y="6" width="5.5" height="9.5" rx="1" fill="currentColor"/><path d="M10 8V6.2h1.6V8M16.4 6V4.2h1.6V6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.5" cy="20" r="1.6" fill="currentColor"/><circle cx="18.5" cy="20" r="1.6" fill="currentColor"/>',
+card:'<rect x="2.5" y="5" width="19" height="14" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 9h19" stroke="currentColor" stroke-width="2.4"/><path d="M5.5 14.5h5M5.5 16.5h3" stroke="currentColor" stroke-width="1.4"/>',
+chart:'<rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor"/><path d="M8 17v-5M12 17V7.5M16 17v-3" stroke="#eef0f2" stroke-width="2.4" stroke-linecap="round"/>',
+help:'<circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.4" fill="none" stroke="#eef0f2" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.3" fill="#eef0f2"/>',
+home:'<path d="M12 3.2 2.5 11.5h2.8V20h5v-5.5h3.4V20h5v-8.5h2.8z" fill="currentColor"/>',
+globe:'<circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M7.5 5.5c1 1.6 2.6 1.6 3 3.2.4 1.5-1.6 2-1.2 3.6.4 1.4 2.3 1 2.7 2.6.3 1.3-.6 2.6-.2 4.4M15 4.6c-.8 1.3.3 2.5 1.6 2.6 1.6.2 2.8 1.4 2.5 3-.3 1.5-2 1.4-2.3 3-.2 1.2.8 2 .5 3.6" fill="none" stroke="#eef0f2" stroke-width="1.6" stroke-linecap="round"/>',
+exit:'<path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9.5 12h7M14 7.5l5.5 4.5-5.5 4.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'};
+const RAIL=[['search','Crossword'],['cart','Counterpoint'],['dolly','Steel'],['card','History'],['chart','Counterpoint history'],['help','Settings'],null,['home','Home'],['globe',''],['exit','Hide']];
+const railHTML=id=>RAIL.map(r=>r?`<button data-r="${r[0]}" aria-label="${r[1]||'Language'}" title=""><svg viewBox="0 0 24 24" aria-hidden="true">${RI[r[0]]}</svg></button>`:'<div class="gap"></div>').join('');
+$('rail').innerHTML=railHTML();$('rail2').innerHTML=railHTML();
+function hideToggle(on){const d=$('decoy');on=on??!d.classList.contains('on');d.classList.toggle('on',on);d.setAttribute('aria-hidden',on?'false':'true');
+  if(on){try{window.CPV&&window.CPV.stop()}catch(e){}try{window.AU&&window.AU.ctx&&window.AU.ctx.suspend()}catch(e){}if(typeof stopTimer==="function")stopTimer()}}
+$('rail').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const r=b.dataset.r;
+  if(r==='search'||r==='home')$('tab-xw').click();else if(r==='cart')$('tab-cpt').click();else if(r==='dolly')$('tab-steel').click();
+  else if(r==='card')location.hash='archive-xw';else if(r==='chart')location.hash='archive-cpt';else if(r==='help')$('b-settings').click();else if(r==='exit')hideToggle(true)};
+$('rail2').onclick=ev=>{const b=ev.target.closest('button');if(b&&b.dataset.r==='exit')hideToggle(false)};
+function railSync(v){const m={'view-puzzle':['search','Search'],'view-cpt':['cart','Orders'],'view-steel':['dolly','Inventory'],'view-archive':['card','History']}[v]||['search','Search'];
+  if(v==='view-archive'&&/cpt/.test(location.hash))m[0]='chart';
+  for(const b of $('rail').querySelectorAll('button'))b.classList.toggle('on',b.dataset.r===m[0]);$('brand').textContent=m[1]}
+function showView(v){for(const k of VIEWS)$(k).hidden=k!==v;railSync(v);if(v!=='view-puzzle')stopTimer();if(v!=='view-cpt'&&window.CPV)window.CPV.stop()}
 function route(){
   const h=location.hash.slice(1);
   if(h==='archive'||h.startsWith('archive-'))return showArchive(h.slice(8)||'xw');
