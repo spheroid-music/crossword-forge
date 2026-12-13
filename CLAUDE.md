@@ -4,8 +4,10 @@ Izzy's personal crossword factory. When Izzy asks for "today's crossword" (or a 
 follow this file. Izzy solves in the published artifact; **never show answers in chat**.
 
 ## Facts you need
-- Solver artifact: slug `59a41ba5-664b-44f9-9f1d-859e79e5a5b0`
-  (https://claude.ai/artifact/C51zBx9Yshbbu8XLJrCYUF). Files: `index.html` (= **`build/index.html`**,
+- Solver artifact: slug `76aa53ef-ac16-45fc-95bd-d566b1f2ae10`
+  (https://claude.ai/artifact/Feti9wrFDvd4RZvr1L68wZ). The first one (`59a41ba5-…`) was deleted by accident on
+  2026-12-13 and can't be republished; this one was rebuilt from the repo (all 177 files: `index.html`, every
+  `puzzles/*.json`, `puzzles/lv/*.json`). If it ever happens again: publish_files with no slug and that full list. Files: `index.html` (= **`build/index.html`**,
   made by `python3 scripts/build_app.py`, which inlines `app/cpt-core.js`, `app/poly-core.js`,
   `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
   **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
