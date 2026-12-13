@@ -1745,7 +1745,7 @@ const LAD = (() => {
 - No parallel (or contrary) fifths or octaves between any pair.
 - Dissonance: consonant on the downbeat; on weak beats, passing tones (neighbors and the cambiata are allowed, neighbors cost a star). Ties may suspend a dissonance (7–6, 4–3, 9–8 above the bass; 2–3 in the bass) that resolves down by step. Fourths count as consonant between upper voices.
 - Begin with the bass on the final (a third above is fine), end on the final with a cadence: one voice steps up to it (raised leading tone), another steps down. A major third in the last chord is allowed.
-- The moving voice follows its species: 3rd species quarters pass (or make a cambiata); 4th species attacks are consonant and every dissonant tie is prepared by a consonance; 5th species eighths go on the 2nd or 4th quarter. Fifths or octaves on successive downbeats around the moving voice cost a style note.`,
+- The moving voice follows its species: 3rd species quarters pass (or make a cambiata); 4th species attacks are consonant and every dissonant tie is prepared by a consonance; 5th species eighths go on the 2nd or 4th quarter. Fifths or octaves on successive downbeats cost a style note only when the moving line is in half notes and doesn't leap a 4th or more between them; Fux relaxes the rules as voices are added, and quarters (third species) separate them enough.`,
     chorale: `**Voice leading**
 - Melodic intervals as in strict style: no tritones, sevenths or augmented 2nds; a sixth leap costs a style note.
 - No parallel (or contrary) fifths or octaves; no hidden 5ths/8ves between soprano and bass when the soprano leaps.
@@ -1793,10 +1793,10 @@ const LAD = (() => {
 - No parallel fifths or octaves (contrary octaves count too); no unisons mid-line on strong beats; no voice crossing.
 - Melodic intervals: m2, M2, m3, M3, P4, P5, rising m6, P8. No three leaps in one direction; two leaps must outline a consonance.
 - **1st species:** consonances only; hidden fifths/octaves are errors.
-- **2nd:** downbeats consonant; weak halves consonant or passing. Fifths/octaves on successive downbeats only if the line leaps a 4th or more between them.
-- **3rd:** first quarter consonant; dissonances as passing tones or the nota cambiata.
+- **2nd:** downbeats consonant; weak halves consonant or passing. Fifths/octaves on successive downbeats only if the line leaps a 4th or more between them (Fux: a smaller skip is \"hardly existing\", so the ear still hears the parallels; a larger one makes it forget the first).
+- **3rd:** first quarter consonant; dissonances as passing tones or the nota cambiata. Fifths/octaves on successive downbeats are fine: three moving quarters separate them.
 - **4th:** attacks consonant; dissonant ties prepared and resolved down by step: 7–6 or 4–3 above, 2–3 below. When no tie works, Fux lets you break the chain: select a beat-3 note and tap the tie key. That bar follows second species; return to ties as soon as you can (each break costs a style note).
-- **5th:** each note follows its species' rule by rhythm; eighths only in pairs on the 2nd/4th quarter. Ties go from a half note on beat 3 into the next bar, held for a half or a quarter (tap the tie key again to switch); a quarter is never tied forward.
+- **5th:** each note follows its species' rule by rhythm; eighths only in pairs on the 2nd/4th quarter. Successive downbeat fifths/octaves: a bar in quarters separates them; a bar in halves needs a leap of a 4th or more. Ties go from a half note on beat 3 into the next bar, held for a half or a quarter (tap the tie key again to switch); a quarter is never tied forward.
 - **Invertible:** the same line, moved an octave/tenth/twelfth to the other side of the cantus, must also pass the harmonic rules (dissonance, parallels, crossing), up to the cadence. Use **⇅ Inverted** to look at it.
 
 **Style notes (cost stars, not the solve)**

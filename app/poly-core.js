@@ -450,8 +450,19 @@ const POLY = (() => {
         if (xa === null || xb === null || ya === null || yb === null) continue;
         const pa = evs[a][xa].p, pb = evs[b][xb].p, na = evs[a][ya].p, nb = evs[b][yb].p;
         const hx = harm(pa, pb), hy = harm(na, nb);
-        if (hx.perfect && hy.perfect && hx.fifth === hy.fifth && !same(pa, na) && !same(pb, nb))
-          push('par-db', false, mover, mover === a ? ya : yb, `${hy.fifth ? 'fifths' : 'octaves'} on successive downbeats (${p.voices[a].name} and ${p.voices[b].name})`);
+        if (hx.perfect && hy.perfect && hx.fifth === hy.fifth && !same(pa, na) && !same(pb, nb)) {
+          // Fux: with more voices the rules relax ("as the number of voices increases, the rules are to be less
+          // rigorously observed"); in three parts a short-skip pair is "occasionally acceptable". So only the
+          // second-species case (no leap of a 4th+ in the moving line, no run of quarters) costs a style note.
+          const sp = p.voices[mover].species, e = evs[mover], x = mover === a ? xa : xb, y = mover === a ? ya : yb;
+          let wide = false, atk = 0;
+          for (let j = x; j < y; j++) {
+            if (e[j].kind === 'a') atk++;
+            if (e[j].kind === 'a' && e[j + 1] && e[j + 1].p && e[j].p && Math.abs(mel(e[j].p, e[j + 1].p).dd) >= 3) wide = true;
+          }
+          const fine = sp === 3 || wide || (sp === 5 && atk >= 3);
+          if (!fine) push('par-db', false, mover, y, `${hy.fifth ? 'fifths' : 'octaves'} on successive downbeats (${p.voices[a].name} and ${p.voices[b].name})`);
+        }
       }
     }
 

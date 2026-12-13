@@ -414,11 +414,17 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             let (Some(px), Some(py)) = (ev[x].p, ev[y].p) else { continue };
             let (hx, hy) = (harm(cf(&ev[x]), px), harm(cf(&ev[y]), py));
             if hx.perfect() && hy.perfect() && hx.fifth() == hy.fifth() && px != py {
+                // Fux (Gradus, 2nd species): a skip of a third or less between them is "hardly existing", so the
+                // parallels are heard (error); a larger leap makes the ear forget the first (fine). Third species: no
+                // objection (three moving quarters). Florid bars follow the species they behave like (quarters = third).
                 let wide = (x..y).any(|j| {
                     ev[j].kind == Kind::Attack && ev.get(j + 1).and_then(|e| e.p).zip(ev[j].p).map(|(q, p)| mel(p, q).dd.abs() >= 3).unwrap_or(false)
                 });
-                let err = sp == 4 || (sp != 3 && !wide);
-                push(&mut out, "par-db", err, y, format!("{} on successive {}", if hy.fifth() { "fifths" } else { "octaves" }, if sp == 4 { "attacks" } else { "downbeats" }));
+                let atk = (x..y).filter(|&j| ev[j].kind == Kind::Attack).count();
+                let fine = sp == 3 || (sp != 4 && (wide || (sp == 5 && atk >= 3)));
+                if !fine {
+                    push(&mut out, "par-db", true, y, format!("{} on successive {}", if hy.fifth() { "fifths" } else { "octaves" }, if sp == 4 { "attacks" } else { "downbeats" }));
+                }
             }
         }
     }

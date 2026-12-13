@@ -229,12 +229,17 @@ const CPT = (() => {
         const px = ev[x].p, py = ev[y].p; if (!px || !py) continue;
         const hx = harm(cfAt(ev[x]), px), hy = harm(cfAt(ev[y]), py);
         if (hx.perfect && hy.perfect && hx.fifth === hy.fifth && !same(px, py)) {
-          let wide = false;
+          // Fux (Gradus, 2nd species): a skip of a third or less between them is "hardly existing", so the ear still
+          // hears the parallels (error); a larger leap "causes the ear to forget" the first one (fine, no note). His
+          // third species raises no objection: three moving quarters separate them. Florid bars follow whichever species
+          // they behave like (quarters = third). Izzy, 2026-12-13: "bring it in line with fux".
+          let wide = false, atk = 0;
           for (let j = x; j < y; j++) {
+            if (ev[j].kind === 'a') atk++;
             if (ev[j].kind === 'a' && ev[j + 1] && ev[j + 1].p && ev[j].p && Math.abs(mel(ev[j].p, ev[j + 1].p).dd) >= 3) wide = true;
           }
-          const err = sp === 4 || (sp !== 3 && !wide);
-          push('par-db', err, y, `${hy.fifth ? 'fifths' : 'octaves'} on successive ${sp === 4 ? 'attacks' : 'downbeats'}`);
+          const fine = sp === 3 || (sp !== 4 && (wide || (sp === 5 && atk >= 3)));
+          if (!fine) push('par-db', true, y, `${hy.fifth ? 'fifths' : 'octaves'} on successive ${sp === 4 ? 'attacks' : 'downbeats'}`);
         }
       }
     }

@@ -835,8 +835,16 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 let (pa, pb, na, nb) = (evs[a][xa].p.unwrap(), evs[b][xb].p.unwrap(), evs[a][ya].p.unwrap(), evs[b][yb].p.unwrap());
                 let (hx, hy) = (harm(pa, pb), harm(na, nb));
                 if hx.perfect() && hy.perfect() && hx.fifth() == hy.fifth() && pa != na && pb != nb {
-                    let at = if mover == a { ya } else { yb };
-                    push(&mut out, "par-db", false, mover, at, format!("{} on successive downbeats ({} and {})", if hy.fifth() { "fifths" } else { "octaves" }, p.voices[a].name, p.voices[b].name));
+                    // Fux: more voices, less rigour; only the second-species case (no leap of a 4th+ in the moving
+                    // line, no run of quarters) costs a style note
+                    let (x, at) = if mover == a { (xa, ya) } else { (xb, yb) };
+                    let e = &evs[mover];
+                    let wide = (x..at).any(|j| e[j].kind == Kind::Attack && e.get(j + 1).and_then(|n| n.p).zip(e[j].p).map(|(q, p)| mel(p, q).dd.abs() >= 3).unwrap_or(false));
+                    let atk = (x..at).filter(|&j| e[j].kind == Kind::Attack).count();
+                    let sp = p.voices[mover].species;
+                    if !(sp == 3 || wide || (sp == 5 && atk >= 3)) {
+                        push(&mut out, "par-db", false, mover, at, format!("{} on successive downbeats ({} and {})", if hy.fifth() { "fifths" } else { "octaves" }, p.voices[a].name, p.voices[b].name));
+                    }
                 }
             }
         }
