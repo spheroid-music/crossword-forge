@@ -89,7 +89,10 @@ const AU = {
   // 1. A floating solve of the whole passage, as a choir balances its pulls. Every note gets an unknown offset
   //    (cents from equal temperament) and one weighted equation per relationship:
   //      vertical  simultaneous notes want their pure ratio (weight: consonance x overlap time)
-  //      melodic   consecutive notes of one voice lean (weakly: mel) toward the Pythagorean step;
+  //      melodic   consecutive notes of one voice lean toward the Pythagorean step, only barely (mel): it just decides
+  //                notes with no consonant partner. Dissonances get no target at all (other = 0): pulling a tritone
+  //                toward 'pure' only dragged the consonances around it off. Left over (~6c, the pedal level only):
+  //                two notes held at once with the moving voice tied to both through different commas;
   //                a repeated note wants to stay put (hold, strong), which is what forces real drift
   //      anchor    only the opening bass is pinned (to the key's pitch), so commas pile up as drift, like a real choir
   //    All equations are linear in cents: weighted least squares, solved by conjugate gradient (sparse, ~ms).
@@ -98,8 +101,8 @@ const AU = {
   //    onsets. Everything sounding moves together, so every instant keeps the solver's pure ratios, and the
   //    end comes home. Returns freqs with .bend = { a0, a1, d } (eighths, cents).
   // Items need { n, a, b, v }: note, onset, end (eighths) and voice. Tune the weights in AU.CH.
-  CH: { vert: 1, mel: 0.03, hold: 6, anchor: 4, free: 1e-4,
-    cons: { '0,0': 1, '4,7': 1, '3,5': 0.7, '2,3': 0.8, '2,4': 0.8, '5,8': 0.8, '5,9': 0.8 }, other: 0.04 },
+  CH: { vert: 1, mel: 0.001, hold: 6, anchor: 4, free: 1e-4,
+    cons: { '0,0': 1, '4,7': 1, '3,5': 0.7, '2,3': 0.8, '2,4': 0.8, '5,8': 0.8, '5,9': 0.8 }, other: 0 },
   choir(list) {
     const n = list.length, K = this.CH, mid = list.map(x => CPT.midi(x.n)), et = mid.map(m => 100 * (m - 69));
     const ref = list.map((x, i) => 1200 * Math.log2(this.hz(x.n) / 440) - et[i]); // key pitch, cents from ET
