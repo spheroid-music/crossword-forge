@@ -89,11 +89,10 @@ const AU = {
   // 1. A floating solve of the whole passage, as a choir balances its pulls. Every note gets an unknown offset
   //    (cents from equal temperament) and one weighted equation per relationship:
   //      vertical  simultaneous notes want their pure ratio (weight: consonance x overlap time)
-  //      melodic   consecutive notes of one voice lean toward the Pythagorean step, only barely (mel): it just decides
-  //                notes with no consonant partner. Dissonances get no target at all (other = 0): pulling a tritone
-  //                toward 'pure' only dragged the consonances around it off. Left over (~6c, the pedal level only):
-  //                two notes held at once with the moving voice tied to both through different commas;
-  //                a repeated note wants to stay put (hold, strong), which is what forces real drift
+  //      melodic   consecutive notes of one voice lean toward the Pythagorean step (mel). With no melodic pull the
+  //                comma lands in odd steps (161c whole tones, which Izzy disliked); mel = 0.1 keeps every step within
+  //                ~10-14c of a real size (just or Pythagorean) for chords ~1-4c off pure on average. Dissonances get
+  //                no target (other = 0). A repeated note stays put (hold, strong), which is what forces real drift.
   //      anchor    only the opening bass is pinned (to the key's pitch), so commas pile up as drift, like a real choir
   //    All equations are linear in cents: weighted least squares, solved by conjugate gradient (sparse, ~ms).
   // 2. Drift correction: d = how far the last sonority's bass landed from the key's pitch. play() sends every
@@ -101,7 +100,7 @@ const AU = {
   //    onsets. Everything sounding moves together, so every instant keeps the solver's pure ratios, and the
   //    end comes home. Returns freqs with .bend = { a0, a1, d } (eighths, cents).
   // Items need { n, a, b, v }: note, onset, end (eighths) and voice. Tune the weights in AU.CH.
-  CH: { vert: 1, mel: 0.001, mel2: 0.3, et2: true, hold: 6, anchor: 4, free: 1e-4,
+  CH: { vert: 1, mel: 0.1, hold: 6, anchor: 4, free: 1e-4,
     cons: { '0,0': 1, '4,7': 1, '3,5': 0.7, '2,3': 0.8, '2,4': 0.8, '5,8': 0.8, '5,9': 0.8 }, other: 0 },
   choir(list) {
     const n = list.length, K = this.CH, mid = list.map(x => CPT.midi(x.n)), et = mid.map(m => 100 * (m - 69));
@@ -125,14 +124,10 @@ const AU = {
     // melodic: consecutive notes of each voice
     const byV = new Map();
     for (const i of ord) { const v = list[i].v == null ? 0 : list[i].v; if (!byV.has(v)) byV.set(v, []); byV.get(v).push(i) }
-    // two voices: dyads don't link bar to bar the way chords do, so the comma would land in odd step sizes
-    // (161c whole tones). There the melody gets a real weight (mel2) toward equal-tempered steps (et2: halfway between
-  // the just and Pythagorean sizes, roughly where singers land) and dyads give up a few cents instead (Izzy, 2026-12-13).
-    const mel = byV.size === 2 ? K.mel2 : K.mel;
     for (const ch of byV.values()) for (let k = 1; k < ch.length; k++) {
       const i = ch[k - 1], j = ch[k];
       // a repeated note is held steady (a choir keeps common tones still), other steps lean Pythagorean
-      edge(i, j, byV.size === 2 && K.et2 ? 0 : ref[j] - ref[i], mid[i] === mid[j] && list[i].n.d === list[j].n.d ? K.hold : mel);
+      edge(i, j, ref[j] - ref[i], mid[i] === mid[j] && list[i].n.d === list[j].n.d ? K.hold : K.mel);
     }
     // the lowest note of the first and of the last sonority
     const a0 = list[ord[0]].a, a1 = list[ord[n - 1]].a;

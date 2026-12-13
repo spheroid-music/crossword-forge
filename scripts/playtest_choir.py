@@ -4,7 +4,7 @@ Seeds every ladder level with its model (same seeds as playtest_ladder.py), swit
 counterpoint tuning to 'choir', presses Play twice per level (from the top and, where
 possible, from a later bar), and reports for each level: notes, the solver's drift
 (cents, before the bend), the worst vertical error against pure among consonances, solve
-time, the worst melodic step (vs its equal-tempered size, steps of up to a whole tone), and
+time, the worst melodic step (distance to the nearest legitimate size: just, Pythagorean or 10/9; steps of up to a whole tone), and
 any page errors. Also checks that a bar gets the same pitches whether playback
 starts at the top or at that bar.
 """
@@ -34,8 +34,11 @@ AU.play = list => {
   for (const v of new Set(core.map(x => x.v))) {
     const ix = core.map((x, i) => i).filter(i => core[i].v === v).sort((i, j) => core[i].a - core[j].a);
     for (let k = 1; k < ix.length; k++) {
-      const i = ix[k - 1], j = ix[k], want = 100 * (CPT.midi(core[j].n) - CPT.midi(core[i].n));
-      if (Math.abs(CPT.midi(core[j].n) - CPT.midi(core[i].n)) <= 2 && CPT.midi(core[j].n) !== CPT.midi(core[i].n)) { const se = Math.abs(1200 * Math.log2(f[j] / f[i]) - want); mstep = Math.max(mstep, se); ms_ += se; mn++ }
+      const i = ix[k - 1], j = ix[k], up = CPT.midi(core[j].n) >= CPT.midi(core[i].n), lo = up ? core[i].n : core[j].n, hi = up ? core[j].n : core[i].n;
+      // legitimate sizes: the 5-limit (just) step, the Pythagorean step, and 10/9 for a whole tone
+      const sz = [1200 * Math.log2(AU.ratio(lo, hi)), 1200 * Math.log2(AU.hz(hi) / AU.hz(lo))];
+      if (hi.d - lo.d === 1 && CPT.midi(hi) - CPT.midi(lo) === 2) sz.push(1200 * Math.log2(10 / 9));
+      if (Math.abs(CPT.midi(core[j].n) - CPT.midi(core[i].n)) <= 2 && CPT.midi(core[j].n) !== CPT.midi(core[i].n)) { const got = Math.abs(1200 * Math.log2(f[j] / f[i])), se = Math.min(...sz.map(w => Math.abs(got - w))); mstep = Math.max(mstep, se); ms_ += se; mn++ }
     }
   }
   const key = core.map((x, i) => [x.v, x.a, Math.round(f[i] * 1000)]);
@@ -71,6 +74,6 @@ with sync_playwright() as p:
         r = r[0]
         worst_all = max(worst_all, r['worst']); step_all = max(step_all, r['mstep'])
         print(f"{lid:7} notes {r['n']:4}  drift {r['drift']:+6.1f}c  chord worst {r['worst']:4.1f}c mean {r['cmean']:4.1f}c  step worst {r['mstep']:4.1f}c mean {r['smean']:4.1f}c  {r['ms']:5.1f} ms")
-    print('worst consonance error, all levels:', round(worst_all, 1), 'c;  worst step (vs equal temperament, steps only):', round(step_all, 1), 'c')
+    print('worst consonance error, all levels:', round(worst_all, 1), 'c;  worst step (vs nearest just/Pythagorean size):', round(step_all, 1), 'c')
     print('errors:', errs[:5], 'bad:', bad)
     b.close()
