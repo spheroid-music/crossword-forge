@@ -700,6 +700,9 @@ const RHY = (() => {
   const canTie = (R, cu) => !!cu && !cu.sl.rest && cu.b < R.length - 2 && (lead ? cu.x + cu.sl.dur === 8 : cu.x === 4 && cu.sl.dur === 4);
   // how long the tied-over part is: Fux a half note, Bach-style the same value as the note
   const tieLen = cu => lead ? cu.sl.dur : 4;
+  // the tie key in Fux's florid line cycles: untied -> tied for a half -> tied for a quarter -> untied
+  // (a half on beat 3 tied into a quarter on 1: Izzy, 2026-12-13). Returns [length, kind] to write.
+  const tieCycle = (nb, cu) => nb[0][1] !== 't' ? [tieLen(cu), 't'] : !lead && nb[0][0] === 4 ? [2, 't'] : [nb[0][0], 'a'];
   const setLead = b => { lead = !!b };
   const restLen = d => lead ? d : (d >= 4 ? 4 : 2);
   const canRest = (cu, dur, R) => {
@@ -729,7 +732,7 @@ const RHY = (() => {
     el.querySelector('[data-k=rest]').onclick = on.rest;
     el.querySelector('[data-k=tie]').onclick = on.tie;
   }
-  return { barEvents, setBar, write, span, fresh, toBars, durOk, canTie, tieTarget, tieLen, canRest, restLen, keys, setFree8, setLead };
+  return { barEvents, setBar, write, span, fresh, toBars, durOk, canTie, tieTarget, tieLen, tieCycle, canRest, restLen, keys, setFree8, setLead };
 })();
 
 const CPV = (() => {
@@ -789,6 +792,7 @@ const CPV = (() => {
   let dur = 4;
   const write = (b, x, d, kind, p) => RHY.write(s.rhythm, s.bars, b, x, d, kind, p);
   function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.rhythm.length - 1 } : null }
+  const slotIndex = cu => slots().findIndex(z => z.start === cu.b * 8 + cu.x && !z.rest);
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   const durOk = RHY.durOk;
   function rhythmKeys() {
@@ -828,11 +832,18 @@ const CPV = (() => {
     const cu = cursor(); if (!cu || cu.sl.start !== 0) return;
     write(0, 0, dur >= 4 ? 4 : 2, 'r', null); selectAt(dur >= 4 ? 4 : 2); verdict = null; save(); refresh();
   }
+  // lastTie: the tie key pressed again right after a tie (cursor not moved) keeps working on that tie,
+  // so repeated presses cycle it instead of tying the next note
+  let lastTie = null;
   function tie() {
-    const cu = RHY.tieTarget(s.rhythm, cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
-    const on = s.rhythm[cu.b + 1][0][1] === 't';
-    write(cu.b + 1, 0, 4, on ? 'a' : 't', null);
-    if (!on) selectAt((cu.b + 1) * 8 + 4); // carry on after the tied note
+    const again = lastTie && lastTie.sel === sel && s.rhythm[lastTie.src.b + 1][0][1] === 't';
+    const cu = again ? cursor(lastTie.si) : RHY.tieTarget(s.rhythm, cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
+    const nb = s.rhythm[cu.b + 1];
+    // fourth species: tie or untie a half. Florid: untied -> half -> quarter -> untied (RHY.tieCycle)
+    const [len, kind] = c.species === 5 ? RHY.tieCycle(nb, cu) : nb[0][1] === 't' ? [4, 'a'] : [4, 't'];
+    write(cu.b + 1, 0, len, kind, null);
+    if (kind === 't') selectAt((cu.b + 1) * 8 + len); // carry on after the tied note
+    lastTie = kind === 't' ? { sel, src: cu, si: slotIndex(cu) } : null;
     verdict = null; save(); refresh();
   }
   // species 5: write a pitch with the chosen value at the cursor, then move past it
@@ -874,7 +885,7 @@ const CPV = (() => {
     else if (flip) head = `<div class="verdict">Your line moved ${({ 7: 'an octave', 9: 'a tenth', 11: 'a twelfth' })[c.inv]} to the other side of the cantus (read only). The last two bars are free.</div>`;
     else if (verdict) head = `<div class="verdict ${verdict.ok ? 'ok' : ''}">${esc(verdict.text)}</div>`;
     else if (!CHK.on) head = c.species === 5
-      ? `<div class="cp-info">Pick a note value, then tap note names: each note takes the chosen value and the cursor moves past it. A value key also reshapes the selected note. Rests only at the start; ties from a half note into the next bar.</div>`
+      ? `<div class="cp-info">Pick a note value, then tap note names: each note takes the chosen value and the cursor moves past it. A value key also reshapes the selected note. Rests only at the start; ties from a half note into the next bar (tap the tie key again to hold it for a quarter instead of a half).</div>`
       : `<div class="cp-info">Tap a note name to write the selected note; it moves on by itself. Turn on Check to see mistakes as you write.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}"><i></i><b>bar ${Math.floor(ev[i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
@@ -1201,7 +1212,7 @@ const PLV = (() => {
       : free[av] && bach
       ? `<div class="cp-info">Pick a note value (eighths anywhere, the dot makes it dotted), then tap note names. To come in late, write rests first: pick a value and tap the rest key (half + eighth puts you on the and of 3).</div>`
       : free[av]
-      ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar.</div>`
+      ? `<div class="cp-info">This line is florid: pick a note value, then tap note names. Each note takes the chosen value and the cursor moves past it. Rests only at the start; ties from a half note into the next bar (tap the tie key again to hold it for a quarter instead of a half).</div>`
       : `<div class="cp-info">Blue notes are yours, purple ones copy another voice. Tap a staff to pick a voice and spot, then use the note names.</div>`;
     el.innerHTML = head + issues.map(i => `<div class="iss ${i.err ? 'e' : 'w'}" data-at="${i.at}" data-v="${i.v}"><i></i><b>${esc(p.voices[i.v].name.split(' ')[0])} · bar ${Math.floor(evs[i.v][i.at].start / 8) + 1}</b><span>${esc(i.msg)}</span></div>`).join('');
   }
@@ -1227,6 +1238,7 @@ const PLV = (() => {
     s.user[av] = B.flat();
   }
   function cursor(k = sel) { const sl = slots()[k]; return sl ? { sl, b: sl.b, x: sl.start % 8, last: sl.b === s.fr[av].length - 1, nb: s.fr[av].length } : null }
+  const slotIndex = cu => slots().findIndex(z => z.start === cu.b * 8 + cu.x && !z.rest);
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   function rhythmKeys() {
     const el = $('cp-rhy');
@@ -1247,11 +1259,14 @@ const PLV = (() => {
     const d = RHY.restLen(dur), b = bach ? cu.b : 0, x = bach ? cu.x : 0;
     writeFree(b, x, d, 'r', null); selectAt(b * 8 + x + d); verdict = null; save(); refresh();
   }
+  let lastTie = null; // as in CPV: a repeated tie press keeps cycling the tie it just made
   function tie() {
-    const cu = free[av] && RHY.tieTarget(s.fr[av], cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
-    const nb = s.fr[av][cu.b + 1], on = nb[0][1] === 't', len = on ? nb[0][0] : RHY.tieLen(cu);
-    writeFree(cu.b + 1, 0, len, on ? 'a' : 't', null);
-    if (!on) selectAt((cu.b + 1) * 8 + len); // carry on after the tied note
+    const again = lastTie && lastTie.sel === sel && lastTie.av === av && s.fr[av][lastTie.src.b + 1][0][1] === 't';
+    const cu = again ? cursor(lastTie.si) : free[av] && RHY.tieTarget(s.fr[av], cursor(), sel > 0 ? cursor(sel - 1) : null); if (!cu) return;
+    const [len, kind] = RHY.tieCycle(s.fr[av][cu.b + 1], cu);
+    writeFree(cu.b + 1, 0, len, kind, null);
+    if (kind === 't') selectAt((cu.b + 1) * 8 + len); // carry on after the tied note
+    lastTie = kind === 't' ? { sel, av, src: cu, si: slotIndex(cu) } : null;
     verdict = null; save(); refresh();
   }
   // a pitch with the chosen value at the cursor, then move past it
@@ -1781,7 +1796,7 @@ const LAD = (() => {
 - **2nd:** downbeats consonant; weak halves consonant or passing. Fifths/octaves on successive downbeats only if the line leaps a 4th or more between them.
 - **3rd:** first quarter consonant; dissonances as passing tones or the nota cambiata.
 - **4th:** attacks consonant; dissonant ties prepared and resolved down by step: 7–6 or 4–3 above, 2–3 below. When no tie works, Fux lets you break the chain: select a beat-3 note and tap the tie key. That bar follows second species; return to ties as soon as you can (each break costs a style note).
-- **5th:** each note follows its species' rule by rhythm; eighths only in pairs on the 2nd/4th quarter.
+- **5th:** each note follows its species' rule by rhythm; eighths only in pairs on the 2nd/4th quarter. Ties go from a half note on beat 3 into the next bar, held for a half or a quarter (tap the tie key again to switch); a quarter is never tied forward.
 - **Invertible:** the same line, moved an octave/tenth/twelfth to the other side of the cantus, must also pass the harmonic rules (dissonance, parallels, crossing), up to the cadence. Use **⇅ Inverted** to look at it.
 
 **Style notes (cost stars, not the solve)**

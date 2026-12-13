@@ -141,6 +141,7 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
   "Next ›" skips puzzles already solved. Progress keys: `xw-lv-<id>-<n>`, `xw-ladder-<date>`.
 - Second/third species (two voices): an opening-rest toggle (half / quarter rest) in the rhythm row; Fux allows either
   opening, the daily file's choice is just the default. Unisons stay Fux (first/last bar only; Izzy chose Fux, 2026-12-07).
+- Fifth species / florid Fux lines (Izzy, 2026-12-13): a half on beat 3 may tie into a half OR a quarter. The tie key cycles untied -> tied half -> tied quarter -> untied (`RHY.tieCycle`; `lastTie` makes a repeated press act on the tie just made even though the cursor jumped past it). A quarter is never tied forward (sources: Ito's species notes, Brick). Checkers already judge any tied length (suspension = prepared + resolves down by step to the next note), so no parity change.
 - Fourth species (two voices): the tie key unties a beat-3 note (Fux's broken ligature); that bar follows
   second species and each break is a `lig` style note. No downbeat-start option: Fux always opens with a half rest.
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
