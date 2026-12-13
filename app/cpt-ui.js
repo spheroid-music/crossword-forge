@@ -173,19 +173,23 @@ const AU = {
   // Items: { n, a, b, v, t, dur, type, vol, mute, cont } (a, b in eighths; t, dur in seconds). Callers pass the
   // WHOLE passage even when playing from a bar, so a bar always tunes the same: notes before the start come
   // with mute (tuned, not played); a tied note carried into the start comes with cont (plays its parent's pitch).
-  // the ending: a ritardando into the final note and a fermata on it. Time is warped on the eighth-note axis:
+  // the ending: a ritardando into the final note and a fermata on it (and the opening note held a touch long, R.open). Time is warped on the eighth-note axis:
   // local tempo factor k(a) = 1 + slow*u^2 over the last `len` eighths before the final onset (u: 0 -> 1), then the
   // final note's slot is stretched by (1 + slow) * fermata. W(a) = seconds at eighth a (closed form of the integral).
-  RIT: { len: 12, slow: 0.4, fermata: 1.5 },
+  RIT: { len: 12, slow: 0.4, fermata: 1.5, open: 0.2 },
   warp(list) {
     let p = list[0], q = list[0], a1 = -Infinity, end = -Infinity;
     for (const x of list) { if (x.a < p.a) p = x; if (x.a > q.a) q = x; a1 = Math.max(a1, x.a); end = Math.max(end, x.b) }
     const rate = q.a > p.a ? (q.t - p.t) / (q.a - p.a) : 0.2, aS = p.a - p.t / rate, R = this.RIT;
     const L = Math.max(0, Math.min(R.len, a1 - p.a)), aR = a1 - L;
+    // the opening: the first sonority's slot (up to the next onset) is held a touch long (R.open), a breath to settle
+    let a0n = Infinity; for (const x of list) if (x.a > p.a && x.a < a0n) a0n = x.a;
+    const Lf = a0n < Infinity && a0n < aR + 1e-9 ? a0n - p.a : 0;
     const W = a => {
-      if (a <= aR) return rate * a;
-      if (a <= a1) { const u = (a - aR) / L; return rate * (a + R.slow * L * u * u * u / 3) }
-      return rate * (a1 + R.slow * L / 3) + rate * (1 + R.slow) * R.fermata * (a - a1);
+      let w = a + R.open * Math.min(Math.max(a - p.a, 0), Lf);
+      if (a > aR && L > 0) { const u = (Math.min(a, a1) - aR) / L; w += R.slow * L * u * u * u / 3 }
+      if (a > a1) w += ((1 + R.slow) * R.fermata - 1) * (a - a1);
+      return rate * w;
     };
     const W0 = W(aS), total = W(end) - W0;
     // seconds since Play -> eighths (for the playhead); after the fermata, time runs on at the plain rate
