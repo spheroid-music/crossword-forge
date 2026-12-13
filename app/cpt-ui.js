@@ -274,7 +274,7 @@ const AU = {
   //               new note (deeper for a repeated pitch), 70 ms release at the end of the run.
   //   vowel       a formant bank per run (AU.FORM, five formants; a soprano's F1 follows her pitch)
   //   brightness  a low-pass whose cutoff follows the level envelope (AU.BR): louder = brighter, as voices are
-  //   breath      vowel-shaped noise: a soft "h" at the start and on repeated pitches, a faint stream under the tone
+  //   breath      vowel-shaped noise: a faint stream under the tone, no "h" attacks
   //   room        everything goes to AU.voxBus: dry plus a generated cathedral-ish reverb (AU.ROOM)
   //   No random pitch wander or extra detuned singers (Izzy: the choir tuning stays exactly as solved).
   // Every oscillator's detune also takes the choir bend (bus), so drift correction still moves everything together.
@@ -284,11 +284,11 @@ const AU = {
   // [frequency, gain]. A soprano's F1 rises to follow her pitch once it climbs past it (formant tuning).
   FORM: { lo: [[730, 1], [1090, 0.5], [2440, 0.18], [3350, 0.08], [4200, 0.04]],
           hi: [[850, 1], [1220, 0.5], [2810, 0.18], [3900, 0.08], [4750, 0.04]] },
-  ROOM: { rt: 2.1, pre: 0.022, wet: 0.24 },
+  ROOM: { rt: 2.1, pre: 0.022, wet: 0.14 }, // wet 0.24 -> 0.14 (Izzy: dial it back)
   // brightness follows loudness: a low-pass on the source, cutoff = BR.base * (level/vol)^BR.k (louder = brighter)
   BR: { lo: 2300, hi: 3100, k: 1.3, min: 500 },
-  // breath: noise through the same vowel, a soft "h" at each onset and a faint stream under the tone
-  BREATH: { puff: 0.35, steady: 0.07 },
+  // breath: noise through the same vowel, a faint stream under the tone (no "h" attacks: Izzy)
+  BREATH: { steady: 0.07 },
   sing(list, hz, bus) {
     const c = this.get(); if (!c) return [];
     const now = c.currentTime, V = this.VX, out = [];
@@ -333,7 +333,7 @@ const AU = {
           if (set) { g.gain.setValueAtTime(v, t); lp.frequency.setValueAtTime(fc(v), t) }
           else { g.gain.linearRampToValueAtTime(v, t); lp.frequency.linearRampToValueAtTime(fc(v), t) }
         };
-        // breath: a looped noise source with its own envelope (a soft "h" at the start, a faint stream under the tone)
+        // breath: a looped noise source with its own envelope (a faint stream under the tone)
         const nz = c.createBufferSource(), hp = c.createBiquadFilter(), bg = c.createGain(), BR = this.BREATH;
         nz.buffer = this.noise; nz.loop = true; hp.type = 'highpass'; hp.frequency.value = 700;
         nz.connect(hp); hp.connect(bg); bg.connect(bank);
@@ -342,9 +342,8 @@ const AU = {
         const t0 = T(run[0]);
         o.frequency.setValueAtTime(hz[run[0]], t0);
         env(0, t0, true); env(vol * 0.8, t0 + 0.06);
-        // the "h" rises with the tone (40 ms) instead of ahead of it: ahead, it hit the idle compressor as a burst
-        bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.puff, t0 + 0.04);
-        bg.gain.setTargetAtTime(vol * BR.steady, t0 + 0.045, 0.06);
+        // no breath attack (Izzy): the breath only lives inside the tone, fading in with it
+        bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.steady, t0 + 0.06);
         // formant tuning: a high voice's F1 rises with her pitch once the pitch passes it (1.08 x f0)
         const tuneF1 = (f, t) => { if (reg === 'hi') f1.frequency.setValueAtTime(Math.max(F[0][0], f * 1.08), t) };
         tuneF1(hz[run[0]], t0);
@@ -353,12 +352,8 @@ const AU = {
           const i = run[k], s0 = T(i), s1 = end(k), d = s1 - s0;
           if (k > 0) {
             const p = run[k - 1], pd = s0 - T(p), same = Math.abs(1200 * Math.log2(hz[i] / hz[p])) < 3;
-            // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable, with a breath "h")
+            // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable)
             env(vol * 0.85, s0); env(vol * (same ? 0.4 : 0.68), s0 + 0.03); env(vol * 0.82, s0 + 0.09);
-            if (same) {
-              bg.gain.setValueAtTime(vol * BR.steady, s0); bg.gain.linearRampToValueAtTime(vol * BR.puff * 0.6, s0 + 0.03);
-              bg.gain.setTargetAtTime(vol * BR.steady, s0 + 0.04, 0.05);
-            }
             if (!same) {
               const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
               o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
