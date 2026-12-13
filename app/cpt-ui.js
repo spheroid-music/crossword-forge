@@ -101,7 +101,7 @@ const AU = {
   //    onsets. Everything sounding moves together, so every instant keeps the solver's pure ratios, and the
   //    end comes home. Returns freqs with .bend = { a0, a1, d } (eighths, cents).
   // Items need { n, a, b, v }: note, onset, end (eighths) and voice. Tune the weights in AU.CH.
-  CH: { vert: 1, mel: 0.001, hold: 6, anchor: 4, free: 1e-4,
+  CH: { vert: 1, mel: 0.001, mel2: 0.3, et2: true, hold: 6, anchor: 4, free: 1e-4,
     cons: { '0,0': 1, '4,7': 1, '3,5': 0.7, '2,3': 0.8, '2,4': 0.8, '5,8': 0.8, '5,9': 0.8 }, other: 0 },
   choir(list) {
     const n = list.length, K = this.CH, mid = list.map(x => CPT.midi(x.n)), et = mid.map(m => 100 * (m - 69));
@@ -125,10 +125,14 @@ const AU = {
     // melodic: consecutive notes of each voice
     const byV = new Map();
     for (const i of ord) { const v = list[i].v == null ? 0 : list[i].v; if (!byV.has(v)) byV.set(v, []); byV.get(v).push(i) }
+    // two voices: dyads don't link bar to bar the way chords do, so the comma would land in odd step sizes
+    // (161c whole tones). There the melody gets a real weight (mel2) toward equal-tempered steps (et2: halfway between
+  // the just and Pythagorean sizes, roughly where singers land) and dyads give up a few cents instead (Izzy, 2026-12-13).
+    const mel = byV.size === 2 ? K.mel2 : K.mel;
     for (const ch of byV.values()) for (let k = 1; k < ch.length; k++) {
       const i = ch[k - 1], j = ch[k];
       // a repeated note is held steady (a choir keeps common tones still), other steps lean Pythagorean
-      edge(i, j, ref[j] - ref[i], mid[i] === mid[j] && list[i].n.d === list[j].n.d ? K.hold : K.mel);
+      edge(i, j, byV.size === 2 && K.et2 ? 0 : ref[j] - ref[i], mid[i] === mid[j] && list[i].n.d === list[j].n.d ? K.hold : mel);
     }
     // the lowest note of the first and of the last sonority
     const a0 = list[ord[0]].a, a1 = list[ord[n - 1]].a;

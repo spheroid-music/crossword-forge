@@ -4,7 +4,8 @@ Seeds every ladder level with its model (same seeds as playtest_ladder.py), swit
 counterpoint tuning to 'choir', presses Play twice per level (from the top and, where
 possible, from a later bar), and reports for each level: notes, the solver's drift
 (cents, before the bend), the worst vertical error against pure among consonances, solve
-time, and any page errors. Also checks that a bar gets the same pitches whether playback
+time, the worst melodic step (vs its equal-tempered size, steps of up to a whole tone), and
+any page errors. Also checks that a bar gets the same pitches whether playback
 starts at the top or at that bar.
 """
 import json
@@ -19,16 +20,26 @@ window.__choir = [];
 const play0 = AU.play.bind(AU);
 AU.play = list => {
   const t = performance.now(), core = list.filter(x => !x.cont), f = AU.freqs(core), ms = performance.now() - t;
-  let worst = 0;
+  let worst = 0, cs = 0, cn = 0;
   for (let i = 0; i < core.length; i++) for (let j = 0; j < core.length; j++) {
     const a = core[i], b = core[j], lo = CPT.midi(a.n), hi = CPT.midi(b.n);
     if (hi <= lo || !(Math.max(a.a, b.a) < Math.min(a.b, b.b))) continue;
     const dd = (((b.n.d - a.n.d) % 7) + 7) % 7, dm = (((hi - lo) % 12) + 12) % 12;
     if (!AU.CH.cons[dd + ',' + dm]) continue;
-    worst = Math.max(worst, Math.abs(1200 * Math.log2(f[j] / f[i]) - 1200 * Math.log2(AU.ratio(a.n, b.n))));
+    const ce = Math.abs(1200 * Math.log2(f[j] / f[i]) - 1200 * Math.log2(AU.ratio(a.n, b.n)));
+    worst = Math.max(worst, ce); cs += ce; cn++;
+  }
+  // melodic: how far each step lands from its Pythagorean size (repeated notes: from 0)
+  let mstep = 0, ms_ = 0, mn = 0;
+  for (const v of new Set(core.map(x => x.v))) {
+    const ix = core.map((x, i) => i).filter(i => core[i].v === v).sort((i, j) => core[i].a - core[j].a);
+    for (let k = 1; k < ix.length; k++) {
+      const i = ix[k - 1], j = ix[k], want = 100 * (CPT.midi(core[j].n) - CPT.midi(core[i].n));
+      if (Math.abs(CPT.midi(core[j].n) - CPT.midi(core[i].n)) <= 2 && CPT.midi(core[j].n) !== CPT.midi(core[i].n)) { const se = Math.abs(1200 * Math.log2(f[j] / f[i]) - want); mstep = Math.max(mstep, se); ms_ += se; mn++ }
+    }
   }
   const key = core.map((x, i) => [x.v, x.a, Math.round(f[i] * 1000)]);
-  window.__choir.push({ n: core.length, drift: f.bend ? f.bend.d : 0, worst, ms, key });
+  window.__choir.push({ n: core.length, drift: f.bend ? f.bend.d : 0, worst, mstep, cmean: cn ? cs / cn : 0, smean: mn ? ms_ / mn : 0, ms, key });
   return play0(list);
 };
 0;
@@ -47,7 +58,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(800)
     pg.evaluate(HOOK)
     if os.environ.get("CH"): pg.evaluate("Object.assign(AU.CH, " + os.environ["CH"] + "); 0")
-    worst_all, bad = 0, []
+    worst_all, step_all, bad = 0, 0, []
     for i, lid in enumerate(IDS):
         pg.evaluate(f'CPV.select({i})'); pg.wait_for_timeout(250)
         if lid == 'str':
@@ -58,8 +69,8 @@ with sync_playwright() as p:
         if not r:
             bad.append((lid, 'no play')); continue
         r = r[0]
-        worst_all = max(worst_all, r['worst'])
-        print(f"{lid:7} notes {r['n']:4}  drift {r['drift']:+6.1f}c  worst chord {r['worst']:4.1f}c  {r['ms']:5.1f} ms")
-    print('worst consonance error, all levels:', round(worst_all, 1), 'c')
+        worst_all = max(worst_all, r['worst']); step_all = max(step_all, r['mstep'])
+        print(f"{lid:7} notes {r['n']:4}  drift {r['drift']:+6.1f}c  chord worst {r['worst']:4.1f}c mean {r['cmean']:4.1f}c  step worst {r['mstep']:4.1f}c mean {r['smean']:4.1f}c  {r['ms']:5.1f} ms")
+    print('worst consonance error, all levels:', round(worst_all, 1), 'c;  worst step (vs equal temperament, steps only):', round(step_all, 1), 'c')
     print('errors:', errs[:5], 'bad:', bad)
     b.close()
