@@ -54,7 +54,7 @@ const AU = {
     const r = Math.pow(3, k), oct = Math.round(Math.log2(ref * r / et));
     return ref * r / Math.pow(2, oct);
   },
-  // tuning (Settings): 'equal' = equal temperament (default), 'just' = adaptive just intonation, 'pyth' = Pythagorean
+  // tuning (Settings): 'equal' = equal temperament (default), 'just' = adaptive just intonation, 'choir' = least-squares choir, 'pyth' = Pythagorean
   tuning() { return (typeof S !== 'undefined' && S.tuning) || 'equal' },
   // a lone note: equal temperament, or the key's Pythagorean pitch (the anchor just intonation builds on)
   base(n) { return this.tuning() === 'equal' ? 440 * Math.pow(2, (CPT.midi(n) - 69) / 12) : this.hz(n) },
@@ -72,6 +72,7 @@ const AU = {
   // { n, a, b } = note, onset and end (in eighths).
   freqs(list) {
     const f = list.map(x => this.base(x.n));
+    if (this.tuning() === 'choir') return this.choir(list);
     if (this.tuning() !== 'just') return f;
     const mid = list.map(x => CPT.midi(x.n));
     const ord = list.map((x, i) => i).sort((i, j) => list[i].a - list[j].a || mid[i] - mid[j]);
@@ -84,17 +85,103 @@ const AU = {
     }
     return f;
   },
+  // choir tuning, in two steps.
+  // 1. A floating solve of the whole passage, as a choir balances its pulls. Every note gets an unknown offset
+  //    (cents from equal temperament) and one weighted equation per relationship:
+  //      vertical  simultaneous notes want their pure ratio (weight: consonance x overlap time)
+  //      melodic   consecutive notes of one voice lean (weakly: mel) toward the Pythagorean step;
+  //                a repeated note wants to stay put (hold, strong), which is what forces real drift
+  //      anchor    only the opening bass is pinned (to the key's pitch), so commas pile up as drift, like a real choir
+  //    All equations are linear in cents: weighted least squares, solved by conjugate gradient (sparse, ~ms).
+  // 2. Drift correction: d = how far the last sonority's bass landed from the key's pitch. play() sends every
+  //    oscillator's detune through one shared bend that ramps linearly from 0 to -d between the first and last
+  //    onsets. Everything sounding moves together, so every instant keeps the solver's pure ratios, and the
+  //    end comes home. Returns freqs with .bend = { a0, a1, d } (eighths, cents).
+  // Items need { n, a, b, v }: note, onset, end (eighths) and voice. Tune the weights in AU.CH.
+  CH: { vert: 1, mel: 0.03, hold: 6, anchor: 4, free: 1e-4,
+    cons: { '0,0': 1, '4,7': 1, '3,5': 0.7, '2,3': 0.8, '2,4': 0.8, '5,8': 0.8, '5,9': 0.8 }, other: 0.04 },
+  choir(list) {
+    const n = list.length, K = this.CH, mid = list.map(x => CPT.midi(x.n)), et = mid.map(m => 100 * (m - 69));
+    const ref = list.map((x, i) => 1200 * Math.log2(this.hz(x.n) / 440) - et[i]); // key pitch, cents from ET
+    if (n < 2) return list.map((x, i) => 440 * Math.pow(2, (et[i] + ref[i]) / 1200));
+    const ei = [], ej = [], ew = [], diag = new Float64Array(n), b = new Float64Array(n);
+    const edge = (i, j, d, w) => { ei.push(i); ej.push(j); ew.push(w); diag[i] += w; diag[j] += w; b[j] += w * d; b[i] -= w * d };
+    const ord = list.map((x, i) => i).sort((i, j) => list[i].a - list[j].a || mid[i] - mid[j]);
+    // vertical: every pair that sounds together
+    for (let p = 0; p < n; p++) {
+      const i = ord[p];
+      for (let q = p + 1; q < n; q++) {
+        const j = ord[q]; if (list[j].a >= list[i].b) break;
+        const ov = Math.min(list[i].b, list[j].b) - list[j].a; if (ov <= 0) continue;
+        const [lo, hi] = mid[i] <= mid[j] ? [i, j] : [j, i];
+        const dd = (((list[hi].n.d - list[lo].n.d) % 7) + 7) % 7, dm = (((mid[hi] - mid[lo]) % 12) + 12) % 12;
+        const c = K.cons[`${dd},${dm}`] || K.other, T = 1200 * Math.log2(this.ratio(list[lo].n, list[hi].n));
+        edge(lo, hi, T - (et[hi] - et[lo]), K.vert * c * Math.min(2, Math.max(0.25, ov / 4)));
+      }
+    }
+    // melodic: consecutive notes of each voice
+    const byV = new Map();
+    for (const i of ord) { const v = list[i].v == null ? 0 : list[i].v; if (!byV.has(v)) byV.set(v, []); byV.get(v).push(i) }
+    for (const ch of byV.values()) for (let k = 1; k < ch.length; k++) {
+      const i = ch[k - 1], j = ch[k];
+      // a repeated note is held steady (a choir keeps common tones still), other steps lean Pythagorean
+      edge(i, j, ref[j] - ref[i], mid[i] === mid[j] && list[i].n.d === list[j].n.d ? K.hold : K.mel);
+    }
+    // the lowest note of the first and of the last sonority
+    const a0 = list[ord[0]].a, a1 = list[ord[n - 1]].a;
+    const low = a => { let k = -1; for (let i = 0; i < n; i++) if (list[i].a <= a && a < list[i].b && (k < 0 || mid[i] < mid[k])) k = i; return k };
+    const f0 = low(a0), f1 = low(a1);
+    // anchor the opening bass hard, everything else only enough to keep the system solvable
+    for (let i = 0; i < n; i++) { const w = i === f0 ? K.anchor : K.free; diag[i] += w; b[i] += w * ref[i] }
+    // conjugate gradient with a Jacobi preconditioner (diag = edge weights + anchor, so the Laplacian is exact)
+    const mul = (x, y) => { for (let i = 0; i < n; i++) y[i] = diag[i] * x[i]; for (let e = 0; e < ei.length; e++) { y[ei[e]] -= ew[e] * x[ej[e]]; y[ej[e]] -= ew[e] * x[ei[e]] } };
+    const x = new Float64Array(n), r = Float64Array.from(b), z = r.map((v, i) => v / diag[i]), pp = Float64Array.from(z), Ap = new Float64Array(n);
+    let rz = 0; for (let i = 0; i < n; i++) rz += r[i] * z[i];
+    for (let it = 0; it < 600 && rz > 1e-12; it++) {
+      mul(pp, Ap); let pAp = 0; for (let i = 0; i < n; i++) pAp += pp[i] * Ap[i];
+      const al = rz / pAp; let rz2 = 0;
+      for (let i = 0; i < n; i++) { x[i] += al * pp[i]; r[i] -= al * Ap[i]; z[i] = r[i] / diag[i]; rz2 += r[i] * z[i] }
+      const be = rz2 / rz; rz = rz2; for (let i = 0; i < n; i++) pp[i] = z[i] + be * pp[i];
+    }
+    const f = list.map((_, i) => 440 * Math.pow(2, (et[i] + x[i]) / 1200));
+    if (f0 >= 0 && f1 >= 0 && a1 > a0) f.bend = { a0, a1, d: (x[f1] - ref[f1]) - (x[f0] - ref[f0]) };
+    return f;
+  },
   // schedule a whole passage at once, so each note can be tuned against what sounds with it.
-  // Items: { n, a, b, t, dur, type, vol } (t, dur in seconds)
-  play(list) { const f = this.freqs(list); return list.map((x, i) => this.tone(f[i], x.t, x.dur, x.type, x.vol, true)) },
+  // Items: { n, a, b, v, t, dur, type, vol, mute, cont } (a, b in eighths; t, dur in seconds). Callers pass the
+  // WHOLE passage even when playing from a bar, so a bar always tunes the same: notes before the start come
+  // with mute (tuned, not played); a tied note carried into the start comes with cont (plays its parent's pitch).
+  play(list) {
+    const core = list.filter(x => !x.cont), f = this.freqs(core);
+    const hz = list.map(x => {
+      if (!x.cont) return f[core.indexOf(x)];
+      const k = core.findIndex(y => y.v === x.v && y.a <= x.a && x.a < y.b);
+      return k >= 0 ? f[k] : this.base(x.n);
+    });
+    const c = this.get(), B = f.bend; let bus = null;
+    if (c && B && Math.abs(B.d) > 0.05 && c.createConstantSource) {
+      // seconds per eighth and the eighth that plays at t = 0, read off the list itself
+      let p = list[0], q = list[0]; for (const x of list) { if (x.a < p.a) p = x; if (x.a > q.a) q = x }
+      const rate = q.a > p.a ? (q.t - p.t) / (q.a - p.a) : 0.2, aS = p.a - p.t / rate;
+      const bendAt = a => -B.d * Math.min(1, Math.max(0, (a - B.a0) / (B.a1 - B.a0)));
+      const now = c.currentTime, end = Math.max(...list.map(x => x.t + x.dur));
+      bus = c.createConstantSource(); bus.offset.setValueAtTime(bendAt(aS), now);
+      if (aS < B.a0) bus.offset.setValueAtTime(0, now + (B.a0 - aS) * rate);
+      if (aS < B.a1) bus.offset.linearRampToValueAtTime(bendAt(B.a1), now + (B.a1 - aS) * rate);
+      bus.start(now); bus.stop(now + end + 1);
+    }
+    const out = list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
+    if (bus) out.push(bus);
+    return out;
+  },
   note(n, t, dur, type, vol) { return this.tone(this.base(n), t, dur, type, vol, true) },
-  tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false) {
+  tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false, bus = null) {
     const c = this.get(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), f = isHz ? m : 440 * Math.pow(2, (m - 69) / 12);
     // 'triangle' (your notes) and 'sine' (given notes) use the custom timbres
     const w = this.waves && (type === 'triangle' ? this.waves.bright : type === 'sine' ? this.waves.warm : null);
     if (w) o.setPeriodicWave(w); else o.type = type;
-    o.frequency.value = f; o.connect(g); g.connect(this.out || c.destination);
+    o.frequency.value = f; if (bus) bus.connect(o.detune); o.connect(g); g.connect(this.out || c.destination);
     const t0 = c.currentTime + t;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
     g.gain.setTargetAtTime(vol * 0.55, t0 + 0.05, 0.25); g.gain.setTargetAtTime(0, t0 + Math.max(0.05, dur - 0.06), 0.03);
@@ -682,11 +769,13 @@ const CPV = (() => {
     if (playing.length) { stop(); return }
     const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8;
     const ev = C.build(rhythm(), flat()), e8 = 0.21, list = [];
-    ch().cf.forEach((n, b) => { if (b * 8 >= s0) list.push({ n, a: b * 8, b: b * 8 + 8, t: (b * 8 - s0) * e8, dur: 8 * e8 * 0.98, type: 'sine', vol: 0.12 }) });
+    // the whole passage goes to AU.play (so a bar tunes the same wherever playback starts); earlier notes are muted
+    ch().cf.forEach((n, b) => list.push({ v: 'cf', n, a: b * 8, b: b * 8 + 8, t: (b * 8 - s0) * e8, dur: 8 * e8 * 0.98, type: 'sine', vol: 0.12, mute: b * 8 < s0 }));
     ev.forEach((e, i) => {
-      if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
+      const cont = e.kind === 't' && e.start === s0;
+      if (!e.p || !(e.kind === 'a' || cont)) return;
       let dur = e.dur; const nx = ev[i + 1]; if (nx && nx.kind === 't') dur += nx.dur;
-      list.push({ n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: 'triangle', vol: 0.15 });
+      list.push({ v: 'u', n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: 'triangle', vol: 0.15, mute: e.start < s0, cont });
     });
     playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
@@ -1062,10 +1151,12 @@ const PLV = (() => {
     let end = 0; const list = [];
     evs.forEach((ev, v) => ev.forEach((e, i) => {
       end = Math.max(end, e.start + e.dur);
-      if (!e.p || e.start < s0 || !(e.kind === 'a' || (e.kind === 't' && e.start === s0))) return;
+      // the whole passage goes to AU.play (so a bar tunes the same wherever playback starts); earlier notes are muted
+      const cont = e.kind === 't' && e.start === s0;
+      if (!e.p || !(e.kind === 'a' || cont)) return;
       let dur = e.dur; for (let j = i + 1; j < ev.length && ev[j].kind === 't'; j++) dur += ev[j].dur;
       const r = flip ? (v === 1 ? 'us' : 'gv') : role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
-      list.push({ n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: r === 'us' ? 'triangle' : 'sine', vol: r === 'us' ? 0.13 : 0.1 });
+      list.push({ v, n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: r === 'us' ? 'triangle' : 'sine', vol: r === 'us' ? 0.13 : 0.1, mute: e.start < s0, cont });
     }));
     playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
@@ -1288,7 +1379,7 @@ const PROJ = (() => {
         ev.forEach((e, j) => {
           if (e.kind !== 'a' || !e.p || e.start < skip) return;
           let d = e.dur; for (let q = j + 1; q < ev.length && ev[q].kind === 't'; q++) d += ev[q].dur;
-          list.push({ n: e.p, a: off + e.start - skip, b: off + e.start - skip + d, t: (off + e.start - skip) * e8, dur: d * e8 * 0.95, type: 'triangle', vol: 0.1 });
+          list.push({ v, n: e.p, a: off + e.start - skip, b: off + e.start - skip + d, t: (off + e.start - skip) * e8, dur: d * e8 * 0.95, type: 'triangle', vol: 0.1 });
         });
       });
       off += pz.voices[0].rhythm.length * 8 - skip;
