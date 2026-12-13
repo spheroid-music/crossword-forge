@@ -229,6 +229,11 @@ const AU = {
         E.setValueAtTime(1, te + 0.3);
       }
     }
+    // a simple two-voice exercise ending on a perfect consonance (unison, fifth, octave) holds its final note
+    // straight, with no vibrato (Izzy): a bare open sonority shimmers on its own
+    const fins = list.filter(x => x.fin), fm = fins.map(x => CPT.midi(x.n));
+    const ic = fins.length === 2 ? Math.abs(fm[0] - fm[1]) % 12 : -1;
+    this.straightEnd = new Set(list.map(x => x.v)).size === 2 && (ic === 0 || ic === 7);
     const out = this.voices() && this.vox ? this.sing(list, hz, bus)
       : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
     if (bus) out.push(bus);
@@ -299,7 +304,7 @@ const AU = {
           const fin = list[i].fin && k === run.length - 1;
           if (d > 0.3 && !fin) { g.gain.linearRampToValueAtTime(vol, s0 + 0.45 * d); g.gain.linearRampToValueAtTime(vol * 0.88, s1 - 0.04) }
           // vibrato: only on notes long enough to carry it
-          if (d >= 0.55) {
+          if (d >= 0.55 && !(fin && this.straightEnd)) {
             const on = s0 + Math.max(0.22, 0.38 * d), full = Math.min(on + 0.3, s1 - 0.12), off = s1 - 0.08;
             if (full > on) {
               const D = V.depth * (0.85 + Math.random() * 0.3);
