@@ -26,24 +26,30 @@ const AU = {
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
       this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1) };
-      // sung vowels: the vox source (rich, sawtooth-like, as a glottal pulse heard through the mouth) feeds parallel
-      // band-passes at the vowel's first three formants. Peterson & Barney (1952) averages: men's values for low
-      // lines, women's for high ones. Every voice sings "ah" (Izzy's choice); "oh" is built too.
-      const F = {
-        ah: { lo: [[730, 1], [1090, 0.5], [2440, 0.18]], hi: [[850, 1], [1220, 0.5], [2810, 0.18]] },
-        oh: { lo: [[570, 1], [840, 0.45], [2410, 0.12]], hi: [[590, 1], [920, 0.45], [2710, 0.12]] } };
-      this.vox = {};
-      for (const vw in F) for (const reg in F[vw]) {
-        const inp = c.createGain(), sum = c.createGain(); sum.gain.value = 2.5; sum.connect(this.out);
-        for (const [hz, amp] of F[vw][reg]) {
-          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = hz; bp.Q.value = hz / (60 + hz * 0.04);
-          const g = c.createGain(); g.gain.value = amp; inp.connect(bp); bp.connect(g); g.connect(sum);
+      // sung vowels (AU.sing): each run builds its own formant bank from AU.FORM (so a soprano's first formant can
+      // follow her pitch), feeding one shared voice bus: dry to the output plus a room (convolution reverb).
+      this.voxBus = c.createGain();
+      const dry = c.createGain(); dry.gain.value = 1; this.voxBus.connect(dry); dry.connect(this.out);
+      // the room: a generated impulse response, no file to download. Stereo noise with an exponential decay
+      // (RT60 = ROOM.rt), a short pre-delay, and a one-pole low-pass that closes as the tail goes on, since high
+      // frequencies die first in a stone room. Two independent channels give width.
+      const R = this.ROOM, sr = c.sampleRate, len = Math.ceil(sr * (R.rt * 1.15 + R.pre));
+      const ir = c.createBuffer(2, len, sr), pre = Math.round(R.pre * sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let y = 0, e = 0;
+        for (let i = pre; i < len; i++) {
+          const t = (i - pre) / sr, k = 0.85 * Math.exp(-t / (R.rt * 0.35)) + 0.06;
+          y += k * ((Math.random() * 2 - 1) - y);
+          d[i] = y * Math.exp(-6.91 * t / R.rt); e += d[i] * d[i];
         }
-        // a little of the unfiltered source keeps the low harmonics (and the pitch) solid
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; const dg = c.createGain(); dg.gain.value = 0.12;
-        inp.connect(lp); lp.connect(dg); dg.connect(sum);
-        this.vox[vw + reg] = inp;
+        const nrm = 1 / Math.sqrt(e); for (let i = pre; i < len; i++) d[i] *= nrm;
       }
+      const conv = c.createConvolver(); conv.normalize = false; conv.buffer = ir;
+      const wet = c.createGain(); wet.gain.value = R.wet; this.voxBus.connect(conv); conv.connect(wet); wet.connect(this.out);
+      // breath: 2 s of white noise, looped, shared by every run
+      const nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      this.noise = nb;
     } catch (e) { this.ctx = null }
   },
   // Phones suspend a page's audio when you switch apps, lock the screen or another app plays
@@ -238,7 +244,7 @@ const AU = {
     const fins = list.filter(x => x.fin), fm = fins.map(x => CPT.midi(x.n));
     const ic = fins.length === 2 ? Math.abs(fm[0] - fm[1]) % 12 : -1;
     this.straightEnd = new Set(list.map(x => x.v)).size === 2 && (ic === 0 || ic === 7);
-    const out = this.voices() && this.vox ? this.sing(list, hz, bus)
+    const out = this.voices() && this.voxBus ? this.sing(list, hz, bus)
       : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
     if (bus) out.push(bus);
     return out;
@@ -255,9 +261,23 @@ const AU = {
   //               of each note (and never sooner than 0.22 s), out before the next transition, none on short notes.
   //   envelope    soft 60 ms onset, a small swell toward the middle of each note, a slight dip to re-articulate a
   //               new note (deeper for a repeated pitch), 70 ms release at the end of the run.
-  //   vowel       through the formant banks built in build().
+  //   vowel       a formant bank per run (AU.FORM, five formants; a soprano's F1 follows her pitch)
+  //   brightness  a low-pass whose cutoff follows the level envelope (AU.BR): louder = brighter, as voices are
+  //   breath      vowel-shaped noise: a soft "h" at the start and on repeated pitches, a faint stream under the tone
+  //   room        everything goes to AU.voxBus: dry plus a generated cathedral-ish reverb (AU.ROOM)
+  //   No random pitch wander or extra detuned singers (Izzy: the choir tuning stays exactly as solved).
   // Every oscillator's detune also takes the choir bend (bus), so drift correction still moves everything together.
   VX: { glide: 0.11, depth: 17, rate: [4.9, 5.5] },
+  // vowel "ah": F1-F3 are Peterson & Barney's (1952) averages (men's below middle C, women's above); F4/F5 are typical
+  // upper formants (not from that study), quieter, and add the "voice" shimmer above 3 kHz a plain filter lacks.
+  // [frequency, gain]. A soprano's F1 rises to follow her pitch once it climbs past it (formant tuning).
+  FORM: { lo: [[730, 1], [1090, 0.5], [2440, 0.18], [3350, 0.08], [4200, 0.04]],
+          hi: [[850, 1], [1220, 0.5], [2810, 0.18], [3900, 0.08], [4750, 0.04]] },
+  ROOM: { rt: 2.1, pre: 0.022, wet: 0.24 },
+  // brightness follows loudness: a low-pass on the source, cutoff = BR.base * (level/vol)^BR.k (louder = brighter)
+  BR: { lo: 2300, hi: 3100, k: 1.3, min: 500 },
+  // breath: noise through the same vowel, a soft "h" at each onset and a faint stream under the tone
+  BREATH: { puff: 0.6, steady: 0.07 },
   sing(list, hz, bus) {
     const c = this.get(); if (!c) return [];
     const now = c.currentTime, V = this.VX, out = [];
@@ -278,35 +298,65 @@ const AU = {
       for (const run of runs) {
         const x0 = list[run[0]], last = list[run[run.length - 1]];
         const mids = run.map(i => CPT.midi(list[i].n)).sort((a, b) => a - b), reg = mids[mids.length >> 1] < 60 ? 'lo' : 'hi';
-        const dest = this.vox['ah' + reg]; // everyone sings "ah" (Izzy); the "oh" banks stay built for later
-        const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), dep = c.createGain();
-        o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(dest);
+        // the chain: source -> g (level) -> lp (brightness, follows level) -> this run's "ah" formant bank -> voice bus
+        //            breath noise -> hp -> bg (its own envelope) -> the same formant bank, so the breath is vowel-shaped
+        const F = this.FORM[reg], bank = c.createGain(), sum = c.createGain(); sum.gain.value = 2.9; sum.connect(this.voxBus);
+        let f1 = null;
+        for (const [fhz, amp] of F) {
+          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fhz; bp.Q.value = fhz / (60 + fhz * 0.04);
+          const fg = c.createGain(); fg.gain.value = amp; bank.connect(bp); bp.connect(fg); fg.connect(sum);
+          if (!f1) f1 = bp;
+        }
+        // a little of the source below the formants keeps the low harmonics (and the pitch) solid
+        const lowp = c.createBiquadFilter(); lowp.type = 'lowpass'; lowp.frequency.value = 500; const dg = c.createGain(); dg.gain.value = 0.12;
+        bank.connect(lowp); lowp.connect(dg); dg.connect(sum);
+        const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), dep = c.createGain();
+        lp.type = 'lowpass'; lp.Q.value = 0.5;
+        o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(lp); lp.connect(bank);
         lfo.type = 'sine'; lfo.frequency.value = rate; lfo.connect(dep); dep.connect(o.detune); dep.gain.value = 0;
         if (bus) bus.connect(o.detune);
         const vol = (x0.vol || 0.12) * 1.0, T = i => now + list[i].t;
+        // level envelope: every point moves the gain and the brightness together (louder = brighter, like a voice)
+        const B = this.BR, base = B[reg], fc = v => Math.max(B.min, base * Math.pow(Math.max(v, 0) / vol, B.k));
+        const env = (v, t, set) => {
+          if (set) { g.gain.setValueAtTime(v, t); lp.frequency.setValueAtTime(fc(v), t) }
+          else { g.gain.linearRampToValueAtTime(v, t); lp.frequency.linearRampToValueAtTime(fc(v), t) }
+        };
+        // breath: a looped noise source with its own envelope (a soft "h" at the start, a faint stream under the tone)
+        const nz = c.createBufferSource(), hp = c.createBiquadFilter(), bg = c.createGain(), BR = this.BREATH;
+        nz.buffer = this.noise; nz.loop = true; hp.type = 'highpass'; hp.frequency.value = 700;
+        nz.connect(hp); hp.connect(bg); bg.connect(bank);
         // slot of note k: from its start to the next note's start (or its own duration for the last one)
         const end = k => k + 1 < run.length ? T(run[k + 1]) : T(run[k]) + list[run[k]].dur;
         const t0 = T(run[0]);
         o.frequency.setValueAtTime(hz[run[0]], t0);
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * 0.8, t0 + 0.06);
+        env(0, t0, true); env(vol * 0.8, t0 + 0.06);
+        bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.puff, t0 + 0.012);
+        bg.gain.setTargetAtTime(vol * BR.steady, t0 + 0.02, 0.05);
+        // formant tuning: a high voice's F1 rises with her pitch once the pitch passes it (1.08 x f0)
+        const tuneF1 = (f, t) => { if (reg === 'hi') f1.frequency.setValueAtTime(Math.max(F[0][0], f * 1.08), t) };
+        tuneF1(hz[run[0]], t0);
         dep.gain.setValueAtTime(0, t0);
         for (let k = 0; k < run.length; k++) {
           const i = run[k], s0 = T(i), s1 = end(k), d = s1 - s0;
           if (k > 0) {
             const p = run[k - 1], pd = s0 - T(p), same = Math.abs(1200 * Math.log2(hz[i] / hz[p])) < 3;
-            // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable)
-            g.gain.linearRampToValueAtTime(vol * 0.85, s0);
-            g.gain.linearRampToValueAtTime(vol * (same ? 0.4 : 0.68), s0 + 0.03);
-            g.gain.linearRampToValueAtTime(vol * 0.82, s0 + 0.09);
+            // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable, with a breath "h")
+            env(vol * 0.85, s0); env(vol * (same ? 0.4 : 0.68), s0 + 0.03); env(vol * 0.82, s0 + 0.09);
+            if (same) {
+              bg.gain.setValueAtTime(vol * BR.steady, s0); bg.gain.linearRampToValueAtTime(vol * BR.puff * 0.6, s0 + 0.03);
+              bg.gain.setTargetAtTime(vol * BR.steady, s0 + 0.04, 0.05);
+            }
             if (!same) {
               const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
               o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
               o.frequency.exponentialRampToValueAtTime(hz[i], s0 + 0.6 * gl);
             }
+            tuneF1(hz[i], s0);
           }
           // swell toward the middle of the note, ease off toward its end (the fermata does its own swell below)
           const fin = list[i].fin && k === run.length - 1;
-          if (d > 0.3 && !fin) { g.gain.linearRampToValueAtTime(vol, s0 + 0.45 * d); g.gain.linearRampToValueAtTime(vol * 0.88, s1 - 0.04) }
+          if (d > 0.3 && !fin) { env(vol, s0 + 0.45 * d); env(vol * 0.88, s1 - 0.04) }
           // vibrato: only on notes long enough to carry it
           if (d >= 0.55 && !(fin && this.straightEnd)) {
             const on = s0 + Math.max(0.22, 0.38 * d), full = Math.min(on + 0.3, s1 - 0.12), off = s1 - 0.08;
@@ -324,11 +374,14 @@ const AU = {
           // the fermata swells into a clean cutoff (Izzy): the crescendo itself is on AU.expr (see play()); here just a
           // little more voice into the cutoff, then a short release
           const ft = T(run[run.length - 1]), fd = tEnd - ft;
-          g.gain.linearRampToValueAtTime(vol * 0.85, ft + 0.25 * fd); g.gain.linearRampToValueAtTime(vol * 1.1, tEnd);
-          g.gain.linearRampToValueAtTime(0, tEnd + 0.09);
-        } else { g.gain.linearRampToValueAtTime(vol * 0.8, tEnd - 0.02); g.gain.linearRampToValueAtTime(0, tEnd + 0.07) }
-        o.start(t0); lfo.start(t0); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15);
-        out.push(o, lfo);
+          // (the crescendo also opens the tone up: brighter into the cutoff, as a real swell does)
+          env(vol * 0.85, ft + 0.25 * fd); g.gain.linearRampToValueAtTime(vol * 1.1, tEnd);
+          lp.frequency.linearRampToValueAtTime(fc(vol * 1.45), tEnd);
+          env(0, tEnd + 0.09);
+        } else { env(vol * 0.8, tEnd - 0.02); env(0, tEnd + 0.07) }
+        bg.gain.setTargetAtTime(0, tEnd, 0.03);
+        o.start(t0); lfo.start(t0); nz.start(t0, Math.random() * 1.5); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15); nz.stop(tEnd + 0.2);
+        out.push(o, lfo, nz);
       }
     }
     return out;
@@ -337,7 +390,7 @@ const AU = {
   calm() { const c = this.ctx; if (c && this.expr) { this.expr.gain.cancelScheduledValues(c.currentTime); this.expr.gain.setValueAtTime(1, c.currentTime) } },
   note(n, t, dur, type, vol) {
     this.calm();
-    if (this.voices() && this.get() && this.vox) return this.sing([{ n, v: 0, a: 0, b: 1, t, dur, type, vol }], [this.base(n)], null)[0];
+    if (this.voices() && this.get() && this.voxBus) return this.sing([{ n, v: 0, a: 0, b: 1, t, dur, type, vol }], [this.base(n)], null)[0];
     return this.tone(this.base(n), t, dur, type, vol, true);
   },
   tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false, bus = null) {
