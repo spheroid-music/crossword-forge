@@ -22,14 +22,19 @@ const AU = {
       const post = c.createGain(); post.gain.value = 2.0;
       // expr: an expression gain AFTER the compressor, so swells (the fermata's crescendo) aren't flattened by it
       this.expr = c.createGain();
-      this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post); post.connect(c.destination);
+      // last stop: a soft limiter (tanh waveshaper). Unity for normal levels, rounds off peaks so nothing hard-clips;
+      // the input is scaled by 1/3 so the curve tanh(3x) covers peaks up to ~3x full scale before it saturates.
+      const lim = c.createWaveShaper(), lin = c.createGain(); lin.gain.value = 1 / 3;
+      const curve = new Float32Array(4096); for (let i = 0; i < curve.length; i++) { const x = i / (curve.length - 1) * 2 - 1; curve[i] = Math.tanh(3 * x) }
+      lim.curve = curve; lim.oversample = '2x';
+      this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post); post.connect(lin); lin.connect(lim); lim.connect(c.destination);
+      this.comp = comp;
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
       this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1) };
       // sung vowels (AU.sing): each run builds its own formant bank from AU.FORM (so a soprano's first formant can
       // follow her pitch), feeding one shared voice bus: dry to the output plus a room (convolution reverb).
-      this.voxBus = c.createGain();
-      const dry = c.createGain(); dry.gain.value = 1; this.voxBus.connect(dry); dry.connect(this.out);
+      this.voxBus = c.createGain(); this.voxBus.connect(this.out);
       // the room: a generated impulse response, no file to download. Stereo noise with an exponential decay
       // (RT60 = ROOM.rt), a short pre-delay, and a one-pole low-pass that closes as the tail goes on, since high
       // frequencies die first in a stone room. Two independent channels give width.
@@ -44,8 +49,13 @@ const AU = {
         }
         const nrm = 1 / Math.sqrt(e); for (let i = pre; i < len; i++) d[i] *= nrm;
       }
+      // the room is fed AFTER the compressor and returns after it too: a compressor in front of a reverb tail
+      // releases when the singers cut off and swells the tail (Izzy heard it). revSend is opened by play() for sung
+      // playback only, so plain tones and the steel game stay dry.
       const conv = c.createConvolver(); conv.normalize = false; conv.buffer = ir;
-      const wet = c.createGain(); wet.gain.value = R.wet; this.voxBus.connect(conv); conv.connect(wet); wet.connect(this.out);
+      this.revSend = c.createGain(); this.revSend.gain.value = 0;
+      const wet = c.createGain(); wet.gain.value = R.wet;
+      comp.connect(this.revSend); this.revSend.connect(conv); conv.connect(wet); wet.connect(this.expr);
       // breath: 2 s of white noise, looped, shared by every run
       const nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -244,6 +254,7 @@ const AU = {
     const fins = list.filter(x => x.fin), fm = fins.map(x => CPT.midi(x.n));
     const ic = fins.length === 2 ? Math.abs(fm[0] - fm[1]) % 12 : -1;
     this.straightEnd = new Set(list.map(x => x.v)).size === 2 && (ic === 0 || ic === 7);
+    if (c && this.revSend) this.revSend.gain.setValueAtTime(this.voices() ? 1 : 0, c.currentTime);
     const out = this.voices() && this.voxBus ? this.sing(list, hz, bus)
       : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
     if (bus) out.push(bus);
@@ -277,7 +288,7 @@ const AU = {
   // brightness follows loudness: a low-pass on the source, cutoff = BR.base * (level/vol)^BR.k (louder = brighter)
   BR: { lo: 2300, hi: 3100, k: 1.3, min: 500 },
   // breath: noise through the same vowel, a soft "h" at each onset and a faint stream under the tone
-  BREATH: { puff: 0.6, steady: 0.07 },
+  BREATH: { puff: 0.35, steady: 0.07 },
   sing(list, hz, bus) {
     const c = this.get(); if (!c) return [];
     const now = c.currentTime, V = this.VX, out = [];
@@ -331,8 +342,9 @@ const AU = {
         const t0 = T(run[0]);
         o.frequency.setValueAtTime(hz[run[0]], t0);
         env(0, t0, true); env(vol * 0.8, t0 + 0.06);
-        bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.puff, t0 + 0.012);
-        bg.gain.setTargetAtTime(vol * BR.steady, t0 + 0.02, 0.05);
+        // the "h" rises with the tone (40 ms) instead of ahead of it: ahead, it hit the idle compressor as a burst
+        bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.puff, t0 + 0.04);
+        bg.gain.setTargetAtTime(vol * BR.steady, t0 + 0.045, 0.06);
         // formant tuning: a high voice's F1 rises with her pitch once the pitch passes it (1.08 x f0)
         const tuneF1 = (f, t) => { if (reg === 'hi') f1.frequency.setValueAtTime(Math.max(F[0][0], f * 1.08), t) };
         tuneF1(hz[run[0]], t0);
@@ -387,7 +399,12 @@ const AU = {
     return out;
   },
   // reset the expression gain (Stop in the middle of a fermata must not leave everything quieter)
-  calm() { const c = this.ctx; if (c && this.expr) { this.expr.gain.cancelScheduledValues(c.currentTime); this.expr.gain.setValueAtTime(1, c.currentTime) } },
+  // also closes the reverb send (only its input: a tail already ringing finishes), so later tones stay dry
+  calm() {
+    const c = this.ctx; if (!c || !this.expr) return;
+    this.expr.gain.cancelScheduledValues(c.currentTime); this.expr.gain.setValueAtTime(1, c.currentTime);
+    if (this.revSend) this.revSend.gain.setValueAtTime(0, c.currentTime);
+  },
   note(n, t, dur, type, vol) {
     this.calm();
     if (this.voices() && this.get() && this.voxBus) return this.sing([{ n, v: 0, a: 0, b: 1, t, dur, type, vol }], [this.base(n)], null)[0];
