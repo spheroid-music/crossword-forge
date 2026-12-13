@@ -20,13 +20,15 @@ const AU = {
       comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
       this.out = c.createGain(); this.out.gain.value = 3.6;
       const post = c.createGain(); post.gain.value = 2.0;
-      this.out.connect(comp); comp.connect(post); post.connect(c.destination);
+      // expr: an expression gain AFTER the compressor, so swells (the fermata's crescendo) aren't flattened by it
+      this.expr = c.createGain();
+      this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post); post.connect(c.destination);
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
       this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1) };
       // sung vowels: the vox source (rich, sawtooth-like, as a glottal pulse heard through the mouth) feeds parallel
       // band-passes at the vowel's first three formants. Peterson & Barney (1952) averages: men's values for low
-      // lines, women's for high ones. Your line sings "ah", given lines "oh", so yours stands out by vowel.
+      // lines, women's for high ones. Every voice sings "ah" (Izzy's choice); "oh" is built too.
       const F = {
         ah: { lo: [[730, 1], [1090, 0.5], [2440, 0.18]], hi: [[850, 1], [1220, 0.5], [2810, 0.18]] },
         oh: { lo: [[570, 1], [840, 0.45], [2410, 0.12]], hi: [[590, 1], [920, 0.45], [2710, 0.12]] } };
@@ -171,7 +173,36 @@ const AU = {
   // Items: { n, a, b, v, t, dur, type, vol, mute, cont } (a, b in eighths; t, dur in seconds). Callers pass the
   // WHOLE passage even when playing from a bar, so a bar always tunes the same: notes before the start come
   // with mute (tuned, not played); a tied note carried into the start comes with cont (plays its parent's pitch).
-  play(list) {
+  // the ending: a ritardando into the final note and a fermata on it. Time is warped on the eighth-note axis:
+  // local tempo factor k(a) = 1 + slow*u^2 over the last `len` eighths before the final onset (u: 0 -> 1), then the
+  // final note's slot is stretched by (1 + slow) * fermata. W(a) = seconds at eighth a (closed form of the integral).
+  RIT: { len: 12, slow: 0.4, fermata: 1.5 },
+  warp(list) {
+    let p = list[0], q = list[0], a1 = -Infinity, end = -Infinity;
+    for (const x of list) { if (x.a < p.a) p = x; if (x.a > q.a) q = x; a1 = Math.max(a1, x.a); end = Math.max(end, x.b) }
+    const rate = q.a > p.a ? (q.t - p.t) / (q.a - p.a) : 0.2, aS = p.a - p.t / rate, R = this.RIT;
+    const L = Math.max(0, Math.min(R.len, a1 - p.a)), aR = a1 - L;
+    const W = a => {
+      if (a <= aR) return rate * a;
+      if (a <= a1) { const u = (a - aR) / L; return rate * (a + R.slow * L * u * u * u / 3) }
+      return rate * (a1 + R.slow * L / 3) + rate * (1 + R.slow) * R.fermata * (a - a1);
+    };
+    const W0 = W(aS), total = W(end) - W0;
+    // seconds since Play -> eighths (for the playhead); after the fermata, time runs on at the plain rate
+    const at = sec => {
+      if (sec >= total) return end + (sec - total) / rate;
+      let lo = aS, hi = end; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (W(m) - W0 < sec) lo = m; else hi = m }
+      return lo;
+    };
+    return { W: a => W(a) - W0, rate, aS, end, total, at };
+  },
+  play(list0) {
+    // re-time the passage for the ritardando and fermata (durations keep each note's articulation gap)
+    const tw = this.timing = this.warp(list0);
+    const list = list0.map(x => {
+      const slot = (x.b - x.a) * tw.rate, art = slot > 0 ? x.dur / slot : 0.95, fin = x.b >= tw.end;
+      return Object.assign({}, x, { t: tw.W(x.a), dur: (tw.W(x.b) - tw.W(x.a)) * (fin ? 1 : art), fin, src: x });
+    });
     const core = list.filter(x => !x.cont), f = this.freqs(core);
     const hz = list.map(x => {
       if (!x.cont) return f[core.indexOf(x)];
@@ -180,15 +211,23 @@ const AU = {
     });
     const c = this.get(), B = f.bend; let bus = null;
     if (c && B && Math.abs(B.d) > 0.05 && c.createConstantSource) {
-      // seconds per eighth and the eighth that plays at t = 0, read off the list itself
-      let p = list[0], q = list[0]; for (const x of list) { if (x.a < p.a) p = x; if (x.a > q.a) q = x }
-      const rate = q.a > p.a ? (q.t - p.t) / (q.a - p.a) : 0.2, aS = p.a - p.t / rate;
-      const bendAt = a => -B.d * Math.min(1, Math.max(0, (a - B.a0) / (B.a1 - B.a0)));
+      // the bend runs on the passage's (warped) clock: tw.W(a) = seconds after Play at which eighth a sounds
+      const aS = tw.aS, bendAt = a => -B.d * Math.min(1, Math.max(0, (a - B.a0) / (B.a1 - B.a0)));
       const now = c.currentTime, end = Math.max(...list.map(x => x.t + x.dur));
       bus = c.createConstantSource(); bus.offset.setValueAtTime(bendAt(aS), now);
-      if (aS < B.a0) bus.offset.setValueAtTime(0, now + (B.a0 - aS) * rate);
-      if (aS < B.a1) bus.offset.linearRampToValueAtTime(bendAt(B.a1), now + (B.a1 - aS) * rate);
+      if (aS < B.a0) bus.offset.setValueAtTime(0, now + tw.W(B.a0));
+      if (aS < B.a1) bus.offset.linearRampToValueAtTime(bendAt(B.a1), now + tw.W(B.a1));
       bus.start(now); bus.stop(now + end + 1);
+    }
+    // the fermata's crescendo rides on expr (after the compressor): settle ~4 dB under, swell back to full at the cutoff
+    if (c && this.expr) {
+      const E = this.expr.gain, now = c.currentTime; E.cancelScheduledValues(now); E.setValueAtTime(1, now);
+      const fins = list.filter(x => x.fin && !x.mute);
+      if (fins.length) {
+        const ft = now + Math.min(...fins.map(x => x.t)), te = now + Math.max(...fins.map(x => x.t + x.dur)), fd = te - ft;
+        E.setValueAtTime(1, ft); E.linearRampToValueAtTime(0.66, ft + Math.min(0.35, 0.15 * fd)); E.linearRampToValueAtTime(1, te);
+        E.setValueAtTime(1, te + 0.3);
+      }
     }
     const out = this.voices() && this.vox ? this.sing(list, hz, bus)
       : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
@@ -230,7 +269,7 @@ const AU = {
       for (const run of runs) {
         const x0 = list[run[0]], last = list[run[run.length - 1]];
         const mids = run.map(i => CPT.midi(list[i].n)).sort((a, b) => a - b), reg = mids[mids.length >> 1] < 60 ? 'lo' : 'hi';
-        const dest = this.vox[(x0.type === 'triangle' ? 'ah' : 'oh') + reg];
+        const dest = this.vox['ah' + reg]; // everyone sings "ah" (Izzy); the "oh" banks stay built for later
         const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), dep = c.createGain();
         o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(dest);
         lfo.type = 'sine'; lfo.frequency.value = rate; lfo.connect(dep); dep.connect(o.detune); dep.gain.value = 0;
@@ -256,27 +295,39 @@ const AU = {
               o.frequency.exponentialRampToValueAtTime(hz[i], s0 + 0.6 * gl);
             }
           }
-          // swell toward the middle of the note, ease off toward its end
-          if (d > 0.3) { g.gain.linearRampToValueAtTime(vol, s0 + 0.45 * d); g.gain.linearRampToValueAtTime(vol * 0.88, s1 - 0.04) }
+          // swell toward the middle of the note, ease off toward its end (the fermata does its own swell below)
+          const fin = list[i].fin && k === run.length - 1;
+          if (d > 0.3 && !fin) { g.gain.linearRampToValueAtTime(vol, s0 + 0.45 * d); g.gain.linearRampToValueAtTime(vol * 0.88, s1 - 0.04) }
           // vibrato: only on notes long enough to carry it
           if (d >= 0.55) {
             const on = s0 + Math.max(0.22, 0.38 * d), full = Math.min(on + 0.3, s1 - 0.12), off = s1 - 0.08;
             if (full > on) {
               const D = V.depth * (0.85 + Math.random() * 0.3);
               dep.gain.setValueAtTime(0, on); dep.gain.linearRampToValueAtTime(D, full);
-              dep.gain.setValueAtTime(D, Math.max(full, off - 0.06)); dep.gain.linearRampToValueAtTime(0, off);
+              // the fermata's vibrato opens up a little with its crescendo and rides through the cutoff
+              if (fin) dep.gain.linearRampToValueAtTime(D * 1.35, s1);
+              else { dep.gain.setValueAtTime(D, Math.max(full, off - 0.06)); dep.gain.linearRampToValueAtTime(0, off) }
             }
           }
         }
         const tEnd = end(run.length - 1);
-        g.gain.linearRampToValueAtTime(vol * 0.8, tEnd - 0.02); g.gain.linearRampToValueAtTime(0, tEnd + 0.07);
+        if (last.fin) {
+          // the fermata swells into a clean cutoff (Izzy): the crescendo itself is on AU.expr (see play()); here just a
+          // little more voice into the cutoff, then a short release
+          const ft = T(run[run.length - 1]), fd = tEnd - ft;
+          g.gain.linearRampToValueAtTime(vol * 0.85, ft + 0.25 * fd); g.gain.linearRampToValueAtTime(vol * 1.1, tEnd);
+          g.gain.linearRampToValueAtTime(0, tEnd + 0.09);
+        } else { g.gain.linearRampToValueAtTime(vol * 0.8, tEnd - 0.02); g.gain.linearRampToValueAtTime(0, tEnd + 0.07) }
         o.start(t0); lfo.start(t0); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15);
         out.push(o, lfo);
       }
     }
     return out;
   },
+  // reset the expression gain (Stop in the middle of a fermata must not leave everything quieter)
+  calm() { const c = this.ctx; if (c && this.expr) { this.expr.gain.cancelScheduledValues(c.currentTime); this.expr.gain.setValueAtTime(1, c.currentTime) } },
   note(n, t, dur, type, vol) {
+    this.calm();
     if (this.voices() && this.get() && this.vox) return this.sing([{ n, v: 0, a: 0, b: 1, t, dur, type, vol }], [this.base(n)], null)[0];
     return this.tone(this.base(n), t, dur, type, vol, true);
   },
@@ -868,7 +919,7 @@ const CPV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶ Play' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶ Play' }
   // plays from the start of the highlighted bar (or from the top)
   function play(fromTop) {
     if (playing.length) { stop(); return }
@@ -886,7 +937,7 @@ const CPV = (() => {
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now(), total = c.cf.length * 8;
     playTimer = setInterval(() => {
-      const t = s0 + (performance.now() - t0) / 1000 / e8;
+      const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > total + 1.5) { stop(); return }
       const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
@@ -1246,7 +1297,7 @@ const PLV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶ Play' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶ Play' }
   // plays from the start of the highlighted bar (or from the top)
   function play(fromTop) {
     if (playing.length) { stop(); return }
@@ -1267,7 +1318,7 @@ const PLV = (() => {
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now();
     playTimer = setInterval(() => {
-      const t = s0 + (performance.now() - t0) / 1000 / e8;
+      const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > end + 1.5) { stop(); return }
       const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
     }, 40);
@@ -1470,7 +1521,7 @@ const PROJ = (() => {
     strip();
   }
   function nextSection() { if (k + 1 < unlocked()) open(k + 1); else toast(k + 1 < 7 ? `${WD[k + 1]}'s section unlocks ${WD[k + 1]}` : 'That was the last section: play the whole fugue!') }
-  function stop() { playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(timer); const b = $('proj-play'); if (b) b.textContent = '▶ All' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(timer); const b = $('proj-play'); if (b) b.textContent = '▶ All' }
   // every section you've written so far, one after another (context bars play once)
   function playAll() {
     if (playing.length) { stop(); return }
@@ -1493,7 +1544,7 @@ const PROJ = (() => {
     playing = AU.play(list).filter(Boolean);
     const b = $('proj-play'); if (b) b.textContent = '■';
     const t0 = performance.now();
-    timer = setInterval(() => { if ((performance.now() - t0) / 1000 > end + 1) stop() }, 250);
+    timer = setInterval(() => { if ((performance.now() - t0) / 1000 > (AU.timing ? AU.timing.total : end) + 1.5) stop() }, 250);
   }
   function hide() { stop(); $('cp-proj').hidden = true; $('cp-proj').innerHTML = '' }
   return { load, hide, nextSection, stop };

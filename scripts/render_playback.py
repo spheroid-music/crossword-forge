@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 LV = sys.argv[1:] or ['s3', '4v1', 'harm', 'proj']
 JS = """async ([voice]) => {
   const list = window.__list;
-  const SR = 22050, dur = Math.min(14, Math.max(...list.filter(x=>!x.mute).map(x => x.t + x.dur)) + 0.6);
+  const SR = 22050, dur = Math.min(60, Math.max(...list.filter(x=>!x.mute).map(x => x.t + x.dur)) * 1.6 + 1.5);
   const off = new OfflineAudioContext(1, Math.ceil(SR * dur), SR);
   const AC = window.AudioContext; window.AudioContext = function () { return off };
   AU.ctx = null; AU.voices = () => voice === 'voices'; AU.tuning = () => 'choir';
