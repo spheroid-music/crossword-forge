@@ -23,7 +23,25 @@ const AU = {
       this.out.connect(comp); comp.connect(post); post.connect(c.destination);
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
-      this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9) };
+      this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1) };
+      // sung vowels: the vox source (rich, sawtooth-like, as a glottal pulse heard through the mouth) feeds parallel
+      // band-passes at the vowel's first three formants. Peterson & Barney (1952) averages: men's values for low
+      // lines, women's for high ones. Your line sings "ah", given lines "oh", so yours stands out by vowel.
+      const F = {
+        ah: { lo: [[730, 1], [1090, 0.5], [2440, 0.18]], hi: [[850, 1], [1220, 0.5], [2810, 0.18]] },
+        oh: { lo: [[570, 1], [840, 0.45], [2410, 0.12]], hi: [[590, 1], [920, 0.45], [2710, 0.12]] } };
+      this.vox = {};
+      for (const vw in F) for (const reg in F[vw]) {
+        const inp = c.createGain(), sum = c.createGain(); sum.gain.value = 2.5; sum.connect(this.out);
+        for (const [hz, amp] of F[vw][reg]) {
+          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = hz; bp.Q.value = hz / (60 + hz * 0.04);
+          const g = c.createGain(); g.gain.value = amp; inp.connect(bp); bp.connect(g); g.connect(sum);
+        }
+        // a little of the unfiltered source keeps the low harmonics (and the pitch) solid
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; const dg = c.createGain(); dg.gain.value = 0.12;
+        inp.connect(lp); lp.connect(dg); dg.connect(sum);
+        this.vox[vw + reg] = inp;
+      }
     } catch (e) { this.ctx = null }
   },
   // Phones suspend a page's audio when you switch apps, lock the screen or another app plays
@@ -172,11 +190,96 @@ const AU = {
       if (aS < B.a1) bus.offset.linearRampToValueAtTime(bendAt(B.a1), now + (B.a1 - aS) * rate);
       bus.start(now); bus.stop(now + end + 1);
     }
-    const out = list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
+    const out = this.voices() && this.vox ? this.sing(list, hz, bus)
+      : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus));
     if (bus) out.push(bus);
     return out;
   },
-  note(n, t, dur, type, vol) { return this.tone(this.base(n), t, dur, type, vol, true) },
+  // Settings → Counterpoint sound: 'voices' (default, sung) or 'plain' (the old tones)
+  voices() { return !(typeof S !== 'undefined' && S.voice === 'plain') },
+  // sung playback. Each voice's legato run is ONE oscillator (a singer doesn't restart the tone per note), so:
+  //   portamento  pitch glides into each new note, straddling the beat (40% before, 60% after). Measured sung
+  //               transitions run ~130-170 ms (Saitou-style F0 studies, ICPhS 1995); ours are shorter (VX.glide)
+  //               and never more than a quarter of the shorter note, since these are exercises, not lieder.
+  //   vibrato     a per-voice LFO on detune (rate 4.9-5.5 Hz: choral singers measured ~5.1 Hz, slower than solo,
+  //               Mann 2014). Choral singers start notes straight and let vibrato in later (vibrato over ~62% of
+  //               the note in choir vs 78% solo), and blend wants it narrow: ±VX.depth cents, fading in from 38%
+  //               of each note (and never sooner than 0.22 s), out before the next transition, none on short notes.
+  //   envelope    soft 60 ms onset, a small swell toward the middle of each note, a slight dip to re-articulate a
+  //               new note (deeper for a repeated pitch), 70 ms release at the end of the run.
+  //   vowel       through the formant banks built in build().
+  // Every oscillator's detune also takes the choir bend (bus), so drift correction still moves everything together.
+  VX: { glide: 0.11, depth: 17, rate: [4.9, 5.5] },
+  sing(list, hz, bus) {
+    const c = this.get(); if (!c) return [];
+    const now = c.currentTime, V = this.VX, out = [];
+    const byV = new Map();
+    list.forEach((x, i) => { if (x.mute) return; const k = x.v == null ? 0 : x.v; if (!byV.has(k)) byV.set(k, []); byV.get(k).push(i) });
+    let vi = 0;
+    for (const ix of byV.values()) {
+      ix.sort((i, j) => list[i].t - list[j].t);
+      const rate = V.rate[0] + (V.rate[1] - V.rate[0]) * ((vi++ * 0.37 + Math.random() * 0.3) % 1);
+      // split into legato runs: the next note starts where this one's slot ends
+      const runs = []; let cur = [];
+      for (const i of ix) {
+        const p = cur[cur.length - 1];
+        if (p != null && list[i].a > list[p].b + 1e-6) { runs.push(cur); cur = [] }
+        cur.push(i);
+      }
+      if (cur.length) runs.push(cur);
+      for (const run of runs) {
+        const x0 = list[run[0]], last = list[run[run.length - 1]];
+        const mids = run.map(i => CPT.midi(list[i].n)).sort((a, b) => a - b), reg = mids[mids.length >> 1] < 60 ? 'lo' : 'hi';
+        const dest = this.vox[(x0.type === 'triangle' ? 'ah' : 'oh') + reg];
+        const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), dep = c.createGain();
+        o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(dest);
+        lfo.type = 'sine'; lfo.frequency.value = rate; lfo.connect(dep); dep.connect(o.detune); dep.gain.value = 0;
+        if (bus) bus.connect(o.detune);
+        const vol = (x0.vol || 0.12) * 1.0, T = i => now + list[i].t;
+        // slot of note k: from its start to the next note's start (or its own duration for the last one)
+        const end = k => k + 1 < run.length ? T(run[k + 1]) : T(run[k]) + list[run[k]].dur;
+        const t0 = T(run[0]);
+        o.frequency.setValueAtTime(hz[run[0]], t0);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * 0.8, t0 + 0.06);
+        dep.gain.setValueAtTime(0, t0);
+        for (let k = 0; k < run.length; k++) {
+          const i = run[k], s0 = T(i), s1 = end(k), d = s1 - s0;
+          if (k > 0) {
+            const p = run[k - 1], pd = s0 - T(p), same = Math.abs(1200 * Math.log2(hz[i] / hz[p])) < 3;
+            // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable)
+            g.gain.linearRampToValueAtTime(vol * 0.85, s0);
+            g.gain.linearRampToValueAtTime(vol * (same ? 0.4 : 0.68), s0 + 0.03);
+            g.gain.linearRampToValueAtTime(vol * 0.82, s0 + 0.09);
+            if (!same) {
+              const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
+              o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
+              o.frequency.exponentialRampToValueAtTime(hz[i], s0 + 0.6 * gl);
+            }
+          }
+          // swell toward the middle of the note, ease off toward its end
+          if (d > 0.3) { g.gain.linearRampToValueAtTime(vol, s0 + 0.45 * d); g.gain.linearRampToValueAtTime(vol * 0.88, s1 - 0.04) }
+          // vibrato: only on notes long enough to carry it
+          if (d >= 0.55) {
+            const on = s0 + Math.max(0.22, 0.38 * d), full = Math.min(on + 0.3, s1 - 0.12), off = s1 - 0.08;
+            if (full > on) {
+              const D = V.depth * (0.85 + Math.random() * 0.3);
+              dep.gain.setValueAtTime(0, on); dep.gain.linearRampToValueAtTime(D, full);
+              dep.gain.setValueAtTime(D, Math.max(full, off - 0.06)); dep.gain.linearRampToValueAtTime(0, off);
+            }
+          }
+        }
+        const tEnd = end(run.length - 1);
+        g.gain.linearRampToValueAtTime(vol * 0.8, tEnd - 0.02); g.gain.linearRampToValueAtTime(0, tEnd + 0.07);
+        o.start(t0); lfo.start(t0); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15);
+        out.push(o, lfo);
+      }
+    }
+    return out;
+  },
+  note(n, t, dur, type, vol) {
+    if (this.voices() && this.get() && this.vox) return this.sing([{ n, v: 0, a: 0, b: 1, t, dur, type, vol }], [this.base(n)], null)[0];
+    return this.tone(this.base(n), t, dur, type, vol, true);
+  },
   tone(m, t, dur, type = 'triangle', vol = 0.16, isHz = false, bus = null) {
     const c = this.get(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), f = isHz ? m : 440 * Math.pow(2, (m - 69) / 12);

@@ -521,6 +521,7 @@ body:not(.touch) .staffwrap{height:clamp(220px,36vh,380px)}body:not(.touch) .str
   <label class="opt">Show timer<input type="checkbox" id="o-timer"></label>
   <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
   <label class="opt">Counterpoint tuning<select id="o-tune"><option value="equal">Equal temperament</option><option value="just">Just (pure against the bass)</option><option value="choir">Choir (pure chords, smooth lines, drifts and comes home)</option><option value="pyth">Pythagorean</option></select></label>
+  <label class="opt">Counterpoint sound<select id="o-voice"><option value="voices">Singers (vowels, vibrato, glides)</option><option value="plain">Plain tones</option></select></label>
   <div class="bk"><h3>Backup</h3>
     <p>Progress is saved on this device only, and phones sometimes clear it. Copy a backup code now and then and keep it in a note; pasting it back restores everything. It also moves your progress to another device.</p>
     <p id="bk-last"></p>
@@ -863,7 +864,7 @@ $('info-close').onclick=()=>$('m-info').classList.remove('on');
 const info=(h,html)=>{$('info-h').textContent=h;$('info-b').innerHTML=html;$('m-info').classList.add('on')};
 $('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
 const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
-$('o-tune').value=S.tuning||'equal';$('o-tune').onchange=()=>{S.tuning=$('o-tune').value;saveS()};
+$('o-voice').value=S.voice||'voices';$('o-voice').onchange=()=>{S.voice=$('o-voice').value;saveS()};$('o-tune').value=S.tuning||'equal';$('o-tune').onchange=()=>{S.tuning=$('o-tune').value;saveS()};
 for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
 // ---------- backup code: xwf1.<base64url gzip JSON> (xwf0 = uncompressed, for browsers without streams)
 const B64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
