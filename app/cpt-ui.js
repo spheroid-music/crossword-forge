@@ -514,10 +514,10 @@ const SCORE = (() => {
     // that just takes in the final bar, 10 bars as 5 + 5, and never a system of 1 or 2 bars
     // phones (body.phone): two bars a line, and the size comes from the width alone (the page scrolls), so the
     // music is about twice as big as squeezing four bars a line into whatever height was left (Izzy, 2026-12-14);
-    // the box scrolls (SCORE.reveal), and a system shrinks to fit one whole system in the box, never below ls 7.5
+    // the box scrolls (SCORE.reveal), and a system shrinks to fit one whole system in the box, never below ls 6.2
     const phone = typeof document !== 'undefined' && document.body.classList.contains('phone');
     const sys = systemsFor(spec.bars, phone ? 2 : 4), per = Math.max(...sys), n = sys.length;
-    const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), phone ? Math.max(H / U, 7.5) : H / (n * U), phone ? 10 : 11)), left = leftU * ls;
+    const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), phone ? Math.max(H / U, 6.2) : H / (n * U), phone ? 10 : 11)), left = leftU * ls;
     const bw = sys.map(k => (W - 6 - left - ls) / k), start = sys.map((_, i) => sys.slice(0, i).reduce((a, b) => a + b, 0));
     const barW = Math.min(...bw);
     return { ls, U, n, per, sys, start, bw, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: n * U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars };
@@ -604,7 +604,7 @@ const SCORE = (() => {
     const k = svg.clientWidth / g.W, s = sysOf(g, Math.min(g.bars - 1, Math.floor(t / 8)));
     const y0 = sysTop(g, s) * k, y1 = y0 + g.U * g.ls * k;
     if (y0 < wrap.scrollTop + 4) wrap.scrollTop = Math.max(0, y0 - 4);
-    else if (y1 > wrap.scrollTop + wrap.clientHeight - 4) wrap.scrollTop = Math.min(y0 - 4, y1 - wrap.clientHeight + 4);
+    else if (y1 > wrap.scrollTop + wrap.clientHeight - 4) wrap.scrollTop = y1 - y0 + 8 > wrap.clientHeight ? Math.max(0, y0 - 4) : y1 - wrap.clientHeight + 4;
   }
   function draw(svg, spec, g) {
     const ls = g.ls;
@@ -1040,7 +1040,7 @@ const CPV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶ Play' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶\uFE0E Play' }
   // plays from the start of the highlighted bar (or from the top)
   function play(fromTop) {
     if (playing.length) { stop(); return }
@@ -1423,7 +1423,7 @@ const PLV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶ Play' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶\uFE0E Play' }
   // plays from the start of the highlighted bar (or from the top)
   function play(fromTop) {
     if (playing.length) { stop(); return }
@@ -1563,7 +1563,7 @@ const HUNT = (() => {
     el.querySelectorAll('.hc').forEach(b => b.onclick = () => { cur = b.dataset.k; s.cur = cur; save(); PLV.stop(); show(cur); grid() });
   }
   function status() {
-    $('cp-play').textContent = '▶ Play';
+    $('cp-play').textContent = '▶\uFE0E Play';
     LAD.buttons({ hunt: true, found: s.found.length, total: D.total });
   }
   function judge() {
@@ -1633,7 +1633,7 @@ const PROJ = (() => {
     el.hidden = false;
     el.innerHTML = `<div class="proj-top"><b>Week of ${mon.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span class="sp">${esc(D.key)} · ${nd}/7</span>`
       + `<button class="btn mini" data-w="-1" ${view <= 0 ? 'disabled' : ''} aria-label="earlier week">‹</button><button class="btn mini" data-w="1" ${view >= week ? 'disabled' : ''} aria-label="later week">›</button>`
-      + `<button class="btn mini" id="proj-play" aria-label="play the whole fugue so far">${playing.length ? '■' : '▶ All'}</button></div>`
+      + `<button class="btn mini" id="proj-play" aria-label="play the whole fugue so far">${playing.length ? '■' : '▶\uFE0E All'}</button></div>`
       + `<div class="proj-days">` + D.sections.map((sec, i) => `<button class="pday ${done[i] ? 'done' : ''}" data-s="${i}" aria-selected="${i === k}" ${i < un ? '' : 'disabled'} title="${esc(sec.title)}"><b>${WD[i]}</b><small>${esc(short(sec.title))}</small></button>`).join('') + `</div>`;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => open(+b.dataset.s));
     el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { view = Math.max(0, Math.min(week, view + +b.dataset.w)); store.set('xw-proj-view', view); openWeek() });
@@ -1647,7 +1647,7 @@ const PROJ = (() => {
     strip();
   }
   function nextSection() { if (k + 1 < unlocked()) open(k + 1); else toast(k + 1 < 7 ? `${WD[k + 1]}'s section unlocks ${WD[k + 1]}` : 'That was the last section: play the whole fugue!') }
-  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(timer); const b = $('proj-play'); if (b) b.textContent = '▶ All' }
+  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(timer); const b = $('proj-play'); if (b) b.textContent = '▶\uFE0E All' }
   // every section you've written so far, one after another (context bars play once)
   function playAll() {
     if (playing.length) { stop(); return }

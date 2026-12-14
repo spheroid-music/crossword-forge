@@ -25,9 +25,11 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   issues read as red form helper text; the decoy is a full blank cart page with generic labels only.
   Gruvbox palette is in git history before 2026-12-12.
 - **Phones** (Izzy, 2026-12-14; she chose a bottom tab bar): `phoneSync()` sets `body.phone` (touch and
-  min(innerWidth, screen.width) ≤ 600) and `body.chrome-b` (phone + inside an iframe on an iPhone, or Settings →
-  "Extra space at the bottom" auto/on/off, `S.chromeb`): `--chromeb` lifts the bottom bars clear of Safari's floating
-  toolbar when the app runs inside claude.ai. On phones the rail is a bottom tab bar, the screen stops above it, and a
+  min(innerWidth, screen.width) ≤ 600) and `body.chrome-b` (only Settings → "Extra space at the bottom" = on, `S.chromeb`; it
+  was automatic on iPhones until Izzy's screenshot showed claude.ai already keeps the frame above Safari's toolbar, so
+  it only wasted space): `--chromeb` lifts the bottom bars. Izzy's real frame is about 393x572 (claude.ai header above,
+  toolbar below): check there (`ls` floor 6.2 so a 4-voice system fits). Arrow glyphs carry U+FE0E so iOS doesn't
+  draw them as emoji. On phones the rail is a bottom tab bar, the screen stops above it, and a
   view that doesn't fit scrolls with its totals bar pinned (`.tbar` sticky) instead of shrinking: the crossword grid is
   sized by width, steel strings keep 240px. Counterpoint stays a fixed screen: 2 bars per system, score sized by width
   (`ls` capped at 10), the score box scrolls and `SCORE.reveal` keeps the cursor/playhead in view. Check with
