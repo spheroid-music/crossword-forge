@@ -6,9 +6,9 @@
 # browser quits, so progress vanished (Izzy, 2026-12-14). On its own address the storage is first-party and stays.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DEST=work/pages
+DEST="${PAGES_DIR:-../sales-panel}"   # clone of spheroid-music/sales-panel
 [ -d "$DEST/.git" ] || git clone -q https://github.com/spheroid-music/sales-panel.git "$DEST"
-git -C "$DEST" pull -q --ff-only || true
+git -C "$DEST" pull -q --ff-only 2>/dev/null || true
 find "$DEST" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 mkdir -p "$DEST/puzzles/lv"
 # home-screen tags go in only here (the artifact has no manifest or icons to point at)

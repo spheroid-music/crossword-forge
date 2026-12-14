@@ -44,7 +44,7 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   first-party from GitHub Pages, repo `spheroid-music/sales-panel` (public; puzzle answers are public there, Izzy OK'd
   it). `scripts/deploy_pages.sh` copies index.html (+ manifest/icon tags), all puzzle JSON and `pwa/` (manifest,
   icons from `scripts/make_pwa_icons.py`) and pushes. Run it whenever you republish the artifact. This session type
-  can't create repos (`user/repos` is blocked): Izzy creates it on github.com, then add_repo it with push access.
+  can't create repos or change Pages settings (both API paths are blocked): Izzy created the repo and switched on Pages (Settings → Pages → Deploy from a branch, main, / root). Clone it to ../sales-panel (add_repo with push access); the script pushes there.
   Home-screen apps don't share storage with Safari: progress moves via the backup code.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
   Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;
