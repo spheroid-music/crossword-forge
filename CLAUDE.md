@@ -38,8 +38,14 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   every voice's contour, the edited voice in blue, a box for the view; tap/drag to move), and a ResizeObserver
   redraws (`SCORE._redraw`) when rows above the box come and go. Slimmer keypad; key line and voice buttons share a row.
   Not done: the clef scrolls away with bar 1 (a pinned clef was an idea, not asked for). Check with
-  screenshots at 375x812 and 390x640 (chrome-b on). A standalone home-screen version (own host, manifest) is planned;
-  the GitHub repo for it hasn't been created yet.
+  screenshots at 375x812 and 390x640 (chrome-b on). **Standalone home-screen version** (Izzy, 2026-12-14): inside claude.ai the app is a
+  third-party iframe and Safari keeps third-party localStorage AND IndexedDB only until the browser quits (and
+  home-screen bookmarks of claude.ai lose cross-origin storage too), so progress vanished. Fix: the same build served
+  first-party from GitHub Pages, repo `spheroid-music/sales-panel` (public; puzzle answers are public there, Izzy OK'd
+  it). `scripts/deploy_pages.sh` copies index.html (+ manifest/icon tags), all puzzle JSON and `pwa/` (manifest,
+  icons from `scripts/make_pwa_icons.py`) and pushes. Run it whenever you republish the artifact. This session type
+  can't create repos (`user/repos` is blocked): Izzy creates it on github.com, then add_repo it with push access.
+  Home-screen apps don't share storage with Safari: progress moves via the backup code.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
   Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;
   Play · Check · Next + ⋯ menu with Clear / Model answer / Rules / Past days; `CPV.select(i)` jumps levels) ·
