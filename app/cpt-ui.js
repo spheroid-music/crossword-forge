@@ -19,15 +19,21 @@ const AU = {
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
       this.out = c.createGain(); this.out.gain.value = 3.6;
-      const post = c.createGain(); post.gain.value = 2.0;
+      const post = c.createGain(); post.gain.value = this.OUT.post;
       // expr: an expression gain AFTER the compressor, so swells (the fermata's crescendo) aren't flattened by it
       this.expr = c.createGain();
-      // last stop: a soft limiter (tanh waveshaper). Unity for normal levels, rounds off peaks so nothing hard-clips;
-      // the input is scaled by 1/3 so the curve tanh(3x) covers peaks up to ~3x full scale before it saturates.
+      // last stop: a peak limiter (waveshaper). Exactly linear up to OUT.knee (no distortion at normal levels), then a
+      // tanh knee that approaches full scale, so only true peaks are touched and nothing hard-clips. The input is scaled
+      // by 1/3 so the curve covers inputs up to 3x full scale.
       const lim = c.createWaveShaper(), lin = c.createGain(); lin.gain.value = 1 / 3;
-      const curve = new Float32Array(4096); for (let i = 0; i < curve.length; i++) { const x = i / (curve.length - 1) * 2 - 1; curve[i] = Math.tanh(3 * x) }
+      const K = this.OUT.knee, curve = new Float32Array(8192);
+      for (let i = 0; i < curve.length; i++) {
+        const x = (i / (curve.length - 1) * 2 - 1) * 3, a = Math.abs(x);
+        curve[i] = Math.sign(x) * (a <= K ? a : K + (1 - K) * Math.tanh((a - K) / (1 - K)));
+      }
       lim.curve = curve; lim.oversample = '2x';
-      this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post); post.connect(lin); lin.connect(lim); lim.connect(c.destination);
+      this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post);
+      if (this.OUT.limit) { post.connect(lin); lin.connect(lim); lim.connect(c.destination) } else post.connect(c.destination);
       this.comp = comp;
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
@@ -278,6 +284,9 @@ const AU = {
   //   room        everything goes to AU.voxBus: dry plus a generated cathedral-ish reverb (AU.ROOM)
   //   No random pitch wander or extra detuned singers (Izzy: the choir tuning stays exactly as solved).
   // Every oscillator's detune also takes the choir bend (bus), so drift correction still moves everything together.
+  // output stage: gain after the compressor, and the final limiter (limit: false only for measuring)
+  // post was 2.0: that pushed peaks to ~1.5 and kept the limiter distorting about a fifth of the time (Izzy heard it)
+  OUT: { post: 1.3, limit: true, knee: 0.85 },
   VX: { glide: 0.11, depth: 17, rate: [4.9, 5.5] },
   // vowel "ah": F1-F3 are Peterson & Barney's (1952) averages (men's below middle C, women's above); F4/F5 are typical
   // upper formants (not from that study), quieter, and add the "voice" shimmer above 3 kHz a plain filter lacks.
