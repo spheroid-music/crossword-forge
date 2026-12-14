@@ -399,6 +399,54 @@ body.touch .tbar{padding-top:7px;gap:6px}body.touch .staffwrap{min-height:150px}
 body:not(.touch) .staffwrap{height:clamp(220px,36vh,380px)}body:not(.touch) .str{min-height:30px}body:not(.touch) .tbar{padding-top:9px;padding-bottom:9px;gap:8px}
 @media (min-width:700px){.tstats>div,body.touch .tstats>div{font-size:18px}.tstats b,body.touch .tstats b{font-size:17px}.tstats .tot,body.touch .tstats .tot{font-size:24px}.tstats .tot b,body.touch .tstats .tot b{font-size:21px}}
 @media (max-width:560px){.decoy .dh{flex-wrap:wrap}.decoy .dh h2{font-size:20px}.decoy .dcart{font-size:14px}.decoy input:not([type]){min-width:120px}.decoy .dcols{grid-template-columns:1fr}.decoy .drow{flex-wrap:wrap}.decoy .dpage{padding-right:12px}.tb{font-size:14px}}
+
+/* ===== phones (body.phone, set by phoneSync): fixed screen with the keys and totals always in reach, a score box that
+   scrolls by itself (SCORE.reveal follows the cursor and the playhead), two bars a line sized by width, and the rail as a
+   bottom tab bar lifted clear of the home bar / a floating browser toolbar ===== */
+:root{--tabh:56px;--chromeb:0px}
+body.chrome-b{--chromeb:84px}
+body.phone{--botpad:max(env(safe-area-inset-bottom),var(--chromeb))}
+body.phone.touch .app{height:calc(100dvh - var(--tabh) - var(--botpad));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:0}
+body.phone .rail{top:auto;bottom:0;left:0;right:0;width:auto;height:calc(var(--tabh) + var(--botpad));flex-direction:row;justify-content:space-around;align-items:flex-start;padding:5px 4px var(--botpad);gap:0;border-top:1px solid #d6dadf;box-shadow:0 -1px 6px rgba(0,0,0,.05)}
+body.phone .rail .gap,body.phone .rail [data-r=home],body.phone .rail [data-r=globe]{display:none}
+body.phone .rail button{width:46px;height:46px;max-height:46px}
+body.phone .rail button svg{width:25px;height:25px}
+body.phone.touch .staffwrap{flex:1 1 120px;min-height:120px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+body.phone .staffwrap svg{width:100%;height:auto}
+body.phone .tbar{margin:8px -10px 0;padding:8px 12px 10px}
+body.phone.touch .tbar{margin-bottom:0}
+body.phone .tstats{gap:12px}
+body.phone .tbar .btn{min-height:42px}
+/* compact header; the long help lines live in the Rules sheet */
+body.phone.touch header{padding:0 0 3px;min-height:0}
+body.phone .brand{display:block;font-size:16px}
+body.phone .cartid{font-size:12px}
+body.phone .fold svg{width:20px;height:20px}
+body.phone .lvstep{min-width:38px}
+body.phone .lvtitle{padding:5px 8px}
+body.phone #cp-issues .cp-info{display:none}
+body.phone .rk-note{display:none}
+/* everything a little tighter so a short browser window still fits keys + totals (the score box takes the rest) */
+body.phone.touch .cp-issues{min-height:0;max-height:14vh;padding-top:4px}
+body.phone.touch .cp-issues:empty{display:none}
+body.phone.touch .cp-keys{padding-top:6px}
+body.phone.touch .cp-keys .nk{min-height:40px}
+body.phone.touch .lvbar{padding:4px 0 2px}
+body.phone .lvt{font-size:16px}
+body.phone .lvg{font-size:10px}
+body.phone.touch .staffwrap{min-height:96px}
+body.phone .cp-rhythm .nk,body.phone #cp-rhythm button{min-height:34px}
+body.phone.touch .tbar{gap:5px;padding:6px 12px 8px}
+body.phone.touch .tstats>div{font-size:13px;line-height:1.15}body.phone.touch .tstats b{font-size:12px}
+body.phone.touch .tstats .tot{font-size:16px}body.phone.touch .tstats .tot b{font-size:13px}
+body.phone.touch .tbar .btn{min-height:40px}
+/* when a view can't fit (a short browser window), it scrolls instead of crushing: the crossword grid and the steel strings
+   keep a usable minimum size, and the totals bar stays pinned above the tab bar */
+body.phone.touch .app{overflow-y:auto;overscroll-behavior:contain}
+body.phone.touch #view-puzzle main,body.phone.touch #view-puzzle .board{flex:none;min-height:auto}
+body.phone.touch .gridwrap{flex:none;height:min(calc(100vw - 20px),420px);min-height:0}
+body.phone.touch .st-strings{flex:none;min-height:240px}
+body.phone .tbar{position:sticky;bottom:0;z-index:20}
 </style>
 </head>
 <body>
@@ -521,6 +569,7 @@ body:not(.touch) .staffwrap{height:clamp(220px,36vh,380px)}body:not(.touch) .str
   <label class="opt">Show timer<input type="checkbox" id="o-timer"></label>
   <label class="opt">Show clue list on phone<input type="checkbox" id="o-clues"></label>
   <label class="opt">Counterpoint tuning<select id="o-tune"><option value="choir">Choir (pure chords, smooth lines, drifts and comes home)</option><option value="equal">Equal temperament</option><option value="just">Just (pure against the bass)</option><option value="pyth">Pythagorean</option></select></label>
+  <label class="opt">Extra space at the bottom<select id="o-chromeb"><option value="auto">Automatic</option><option value="on">On (clears a browser toolbar)</option><option value="off">Off</option></select></label>
   <label class="opt">Counterpoint sound<select id="o-voice"><option value="voices">Singers (vowels, vibrato, glides)</option><option value="plain">Plain tones</option></select></label>
   <div class="bk"><h3>Backup</h3>
     <p>Progress is saved on this device only, and phones sometimes clear it. Copy a backup code now and then and keep it in a note; pasting it back restores everything. It also moves your progress to another device.</p>
@@ -544,6 +593,15 @@ body:not(.touch) .staffwrap{height:clamp(220px,36vh,380px)}body:not(.touch) .str
 {
 const $=id=>document.getElementById(id);
 const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
+/* Phones (touch, up to 600 px wide): body.phone = a scrolling page, the score sized by width at two bars a line, the
+   rail as a bottom tab bar, the totals bar pinned above it (Izzy, 2026-12-14). chrome-b: inside a frame on an iPhone
+   (the claude.ai artifact page in Safari) the browser's floating toolbar covers the bottom ~84 px and the page can't
+   see it, so the bottom bars get lifted clear; a standalone home-screen app doesn't need it. Settings can force it. */
+const IN_FRAME=(()=>{try{return window.self!==window.top}catch(e){return true}})(),IPHONE=/iPhone|iPod/.test(navigator.userAgent);
+function phoneSync(){const ph=TOUCH&&Math.min(innerWidth,screen.width||innerWidth)<=600;document.body.classList.toggle('phone',ph);
+  let cb;try{cb=(JSON.parse(localStorage.getItem('xw-settings')||'{}').chromeb)||'auto'}catch(e){cb='auto'}
+  document.body.classList.toggle('chrome-b',cb==='on'||(cb==='auto'&&ph&&IN_FRAME&&IPHONE))}
+phoneSync();addEventListener('resize',phoneSync);
 // ---------- storage
 // Progress lives in localStorage, mirrored to IndexedDB. Phones sometimes purge a framed page's
 // storage; if one copy survives, guard() puts the other back before the app starts. The backup
@@ -864,7 +922,7 @@ $('info-close').onclick=()=>$('m-info').classList.remove('on');
 const info=(h,html)=>{$('info-h').textContent=h;$('info-b').innerHTML=html;$('m-info').classList.add('on')};
 $('ptitle').onclick=()=>{if(pr&&pr.done&&P.notes){$('done-h').textContent=P.title;$('done-p').textContent='Solved in '+fmt(pr.t)+'.';$('done-notes').innerHTML='<h3>Constructor notes</h3>'+md(P.notes);$('m-done').classList.add('on')}};
 const opts={skip:'o-skip',jump:'o-jump',arrow:'o-arrow',timer:'o-timer',clues:'o-clues'};
-$('o-voice').value=S.voice||'voices';$('o-voice').onchange=()=>{S.voice=$('o-voice').value;saveS()};$('o-tune').value=S.tuning||'choir';$('o-tune').onchange=()=>{S.tuning=$('o-tune').value;saveS()};
+$('o-chromeb').value=S.chromeb||'auto';$('o-chromeb').onchange=()=>{S.chromeb=$('o-chromeb').value;saveS();phoneSync()};$('o-voice').value=S.voice||'voices';$('o-voice').onchange=()=>{S.voice=$('o-voice').value;saveS()};$('o-tune').value=S.tuning||'choir';$('o-tune').onchange=()=>{S.tuning=$('o-tune').value;saveS()};
 for(const [k,id] of Object.entries(opts)){$(id).checked=S[k];$(id).onchange=()=>{S[k]=$(id).checked;saveS();updateTimer();$('clues').classList.toggle('hidecoarse',!S.clues)}}
 // ---------- backup code: xwf1.<base64url gzip JSON> (xwf0 = uncompressed, for browsers without streams)
 const B64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};

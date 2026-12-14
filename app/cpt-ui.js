@@ -512,13 +512,24 @@ const SCORE = (() => {
     const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.0 + sig * 0.95 + (sig ? 0.5 : 0);
     // fixed system breaks, so nothing ever moves while you edit: four bars a system, five when
     // that just takes in the final bar, 10 bars as 5 + 5, and never a system of 1 or 2 bars
-    const sys = systemsFor(spec.bars), per = Math.max(...sys), n = sys.length;
-    const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), H / (n * U), 11)), left = leftU * ls;
+    // phones (body.phone): two bars a line, and the size comes from the width alone (the page scrolls), so the
+    // music is about twice as big as squeezing four bars a line into whatever height was left (Izzy, 2026-12-14);
+    // the box scrolls (SCORE.reveal), and a system shrinks to fit one whole system in the box, never below ls 7.5
+    const phone = typeof document !== 'undefined' && document.body.classList.contains('phone');
+    const sys = systemsFor(spec.bars, phone ? 2 : 4), per = Math.max(...sys), n = sys.length;
+    const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), phone ? Math.max(H / U, 7.5) : H / (n * U), phone ? 10 : 11)), left = leftU * ls;
     const bw = sys.map(k => (W - 6 - left - ls) / k), start = sys.map((_, i) => sys.slice(0, i).reduce((a, b) => a + b, 0));
     const barW = Math.min(...bw);
     return { ls, U, n, per, sys, start, bw, left, barW, ppe: (barW - 2.1 * ls) / 8, W, H: n * U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars };
   }
-  function systemsFor(N) {
+  function systemsFor(N, per = 4) {
+    if (per === 2) {
+      // phones: two bars a line; an odd count puts three on the last line (never a lone bar)
+      if (N <= 3) return [N];
+      const out = []; for (let left = N; left > 0; left -= 2) out.push(Math.min(2, left));
+      if (out[out.length - 1] === 1) { out.pop(); out[out.length - 1] += 1 }
+      return out;
+    }
     if (N <= 5) return [N];
     if (N === 10) return [5, 5];
     const out = []; let left = N;
@@ -584,6 +595,17 @@ const SCORE = (() => {
   }
   const sounding = (ev, t) => { for (const e of ev) if (e.start <= t && t < e.start + e.dur) return e.kind === 'r' || !e.p ? null : e; return null };
 
+  // phones: the score box scrolls (keys and totals stay put), so keep a time point's system in view.
+  // Called after drawing (the selection) and from the playhead timers.
+  function reveal(g, t) {
+    if (typeof document === 'undefined' || !document.body.classList.contains('phone')) return;
+    const wrap = document.getElementById('cp-wrap'), svg = document.getElementById('cp-staff');
+    if (!wrap || !svg || !g || !svg.clientWidth) return;
+    const k = svg.clientWidth / g.W, s = sysOf(g, Math.min(g.bars - 1, Math.floor(t / 8)));
+    const y0 = sysTop(g, s) * k, y1 = y0 + g.U * g.ls * k;
+    if (y0 < wrap.scrollTop + 4) wrap.scrollTop = Math.max(0, y0 - 4);
+    else if (y1 > wrap.scrollTop + wrap.clientHeight - 4) wrap.scrollTop = Math.min(y0 - 4, y1 - wrap.clientHeight + 4);
+  }
   function draw(svg, spec, g) {
     const ls = g.ls;
     svg.setAttribute('width', g.W); svg.setAttribute('height', g.H); svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
@@ -713,7 +735,7 @@ const SCORE = (() => {
     c.sort((a, b) => Math.abs(a - ref) - Math.abs(b - ref));
     return c.find(d => d >= lo - 3 && d <= hi + 3) ?? c[0];
   }
-  return { layout, draw, hit, pos, playhead, nearest };
+  return { layout, draw, hit, pos, playhead, nearest, reveal };
 })();
 const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(150, w.clientHeight - 2)] };
 
@@ -954,6 +976,7 @@ const CPV = (() => {
     const sp = spec(), [W, H] = boxSize();
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
+    if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
     const el = $('cp-issues'), ev = C.build(rhythm(), flat());
@@ -1037,7 +1060,7 @@ const CPV = (() => {
     playTimer = setInterval(() => {
       const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > total + 1.5) { stop(); return }
-      const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
+      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) }
     }, 40);
   }
 
@@ -1274,6 +1297,7 @@ const PLV = (() => {
     const sp = spec(), [W, H] = boxSize();
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
+    if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
     if (ro) return;
@@ -1422,7 +1446,7 @@ const PLV = (() => {
     playTimer = setInterval(() => {
       const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > end + 1.5) { stop(); return }
-      const ph = $('cp-ph'); if (ph && g) ph.innerHTML = SCORE.playhead(g, t);
+      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) }
     }, 40);
   }
   function cmd(k) {

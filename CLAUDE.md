@@ -24,6 +24,15 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   Line/Errors/Notes/TOTAL = levels solved today via `CPV.solvedCount()`, steel Fret/Found/Left/TOTAL); checker
   issues read as red form helper text; the decoy is a full blank cart page with generic labels only.
   Gruvbox palette is in git history before 2026-12-12.
+- **Phones** (Izzy, 2026-12-14; she chose a bottom tab bar): `phoneSync()` sets `body.phone` (touch and
+  min(innerWidth, screen.width) ≤ 600) and `body.chrome-b` (phone + inside an iframe on an iPhone, or Settings →
+  "Extra space at the bottom" auto/on/off, `S.chromeb`): `--chromeb` lifts the bottom bars clear of Safari's floating
+  toolbar when the app runs inside claude.ai. On phones the rail is a bottom tab bar, the screen stops above it, and a
+  view that doesn't fit scrolls with its totals bar pinned (`.tbar` sticky) instead of shrinking: the crossword grid is
+  sized by width, steel strings keep 240px. Counterpoint stays a fixed screen: 2 bars per system, score sized by width
+  (`ls` capped at 10), the score box scrolls and `SCORE.reveal` keeps the cursor/playhead in view. Check with
+  screenshots at 375x812 and 390x640 (chrome-b on). A standalone home-screen version (own host, manifest) is planned;
+  the GitHub repo for it hasn't been created yet.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
   Counterpoint (the 40-level ladder: `‹ title ›` level bar with group dots, tap the title for the level map;
   Play · Check · Next + ⋯ menu with Clear / Model answer / Rules / Past days; `CPV.select(i)` jumps levels) ·
