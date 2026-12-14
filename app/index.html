@@ -411,8 +411,26 @@ body.phone .rail{top:auto;bottom:0;left:0;right:0;width:auto;height:calc(var(--t
 body.phone .rail .gap,body.phone .rail [data-r=home],body.phone .rail [data-r=globe]{display:none}
 body.phone .rail button{width:46px;height:46px;max-height:46px}
 body.phone .rail button svg{width:25px;height:25px}
-body.phone.touch .staffwrap{flex:1 1 120px;min-height:120px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
-body.phone .staffwrap svg{width:100%;height:auto}
+body.phone.touch .staffwrap{flex:1 1 120px;min-height:120px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;display:flex;align-items:safe center}
+body.phone .staffwrap::-webkit-scrollbar{display:none}
+body.phone .staffwrap svg{flex:none;max-width:none;width:auto;height:auto}
+/* minimap under the one-line score (SCORE.mini) */
+.cp-mini{display:none}
+body.phone .cp-mini{display:block;position:relative;height:30px;margin-top:4px;background:var(--cell);border:1px solid var(--bg3);border-radius:4px;overflow:hidden;touch-action:none;flex:none}
+.cp-mini svg{display:block;width:100%;height:100%}
+.cp-mini .mbar{stroke:var(--bg3);stroke-width:1;vector-effect:non-scaling-stroke}
+.cp-mini .mline{fill:none;stroke:var(--ink2);stroke-width:2;opacity:.55;vector-effect:non-scaling-stroke}
+.cp-mini .mline.me{stroke:var(--blue);opacity:1;stroke-width:2.5}
+.cp-mini .mbox{position:absolute;top:0;bottom:0;border:2px solid var(--ink);border-radius:3px;background:rgba(30,99,181,.08);pointer-events:none}
+/* key line and voice buttons share one row on phones */
+body.phone .cp-head{flex-wrap:nowrap;align-items:center;gap:6px}
+body.phone .cp-head .cp-info{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+body.phone .cp-tools{flex-wrap:nowrap}
+body.phone .cp-tools .btn{min-height:30px;padding:0 9px;font-size:14px}
+/* slimmer keypad on phones */
+body.phone.touch .cp-keys .nk{min-height:36px!important;padding-top:0;padding-bottom:0}
+body.phone.touch .cp-ctrl.cp-edit .btn{min-height:34px;padding-top:0;padding-bottom:0}
+body.phone.touch .cp-ctrl.cp-edit{margin-top:5px;gap:5px}
 body.phone .tbar{margin:8px -10px 0;padding:8px 12px 10px}
 body.phone.touch .tbar{margin-bottom:0}
 body.phone .tstats{gap:12px}
@@ -430,7 +448,6 @@ body.phone .rk-note{display:none}
 body.phone.touch .cp-issues{min-height:0;max-height:14vh;padding-top:4px}
 body.phone.touch .cp-issues:empty{display:none}
 body.phone.touch .cp-keys{padding-top:6px}
-body.phone.touch .cp-keys .nk{min-height:40px}
 body.phone.touch .lvbar{padding:4px 0 2px}
 body.phone .lvt{font-size:16px}
 body.phone .lvg{font-size:10px}
@@ -514,6 +531,7 @@ body.phone .tbar{position:sticky;bottom:0;z-index:20}
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
+    <div class="cp-mini" id="cp-mini" aria-hidden="true"></div>
     <div class="cp-keys" id="cp-rhy" hidden></div>
     <div class="cp-keys cp-edit">
       <button class="nk" data-c="L0">C</button><button class="nk" data-c="L1">D</button><button class="nk" data-c="L2">E</button><button class="nk" data-c="L3">F</button><button class="nk" data-c="L4">G</button><button class="nk" data-c="L5">A</button><button class="nk" data-c="L6">B</button>

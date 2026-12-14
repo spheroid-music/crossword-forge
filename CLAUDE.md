@@ -31,8 +31,13 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   toolbar below): check there (`ls` floor 6.2 so a 4-voice system fits). Arrow glyphs carry U+FE0E so iOS doesn't
   draw them as emoji. On phones the rail is a bottom tab bar, the screen stops above it, and a
   view that doesn't fit scrolls with its totals bar pinned (`.tbar` sticky) instead of shrinking: the crossword grid is
-  sized by width, steel strings keep 240px. Counterpoint stays a fixed screen: 2 bars per system, score sized by width
-  (`ls` capped at 10), the score box scrolls and `SCORE.reveal` keeps the cursor/playhead in view. Check with
+  sized by width, steel strings keep 240px. Counterpoint stays a fixed screen with the score on ONE line (Izzy, 2026-12-14: scrolling
+  a stack of systems "kinda sucks"): `layout` returns `g.one`, size from the box height (`ls` 4.6-10), each bar a
+  third of the box width; `SCORE.reveal` slides it so the current bar sits in the middle with the bars before and
+  after it (the cursor while editing, the playhead while playing). `SCORE.mini` draws the minimap under it (`#cp-mini`:
+  every voice's contour, the edited voice in blue, a box for the view; tap/drag to move), and a ResizeObserver
+  redraws (`SCORE._redraw`) when rows above the box come and go. Slimmer keypad; key line and voice buttons share a row.
+  Not done: the clef scrolls away with bar 1 (a pinned clef was an idea, not asked for). Check with
   screenshots at 375x812 and 390x640 (chrome-b on). A standalone home-screen version (own host, manifest) is planned;
   the GitHub repo for it hasn't been created yet.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·

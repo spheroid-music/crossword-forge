@@ -516,6 +516,15 @@ const SCORE = (() => {
     // music is about twice as big as squeezing four bars a line into whatever height was left (Izzy, 2026-12-14);
     // the box scrolls (SCORE.reveal), and a system shrinks to fit one whole system in the box, never below ls 6.2
     const phone = typeof document !== 'undefined' && document.body.classList.contains('phone');
+    if (phone) {
+      // phones (Izzy, 2026-12-14): the whole exercise on ONE line that slides sideways (SCORE.reveal keeps the
+      // current bar in the middle, with the bar before and after it in view), sized by the box height; the
+      // minimap under it (SCORE.mini) shows every voice's contour and where the view is
+      const ls = Math.max(4.6, Math.min((H - 6) / U, 10)), left = leftU * ls;
+      const bw0 = Math.max(barU * ls, (W - 8) / 3);
+      return { ls, U, n: 1, per: spec.bars, sys: [spec.bars], start: [0], bw: [bw0], left, barW: bw0, ppe: (bw0 - 2.1 * ls) / 8,
+        W: Math.ceil(left + spec.bars * bw0 + ls + 8), H: U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars, one: true };
+    }
     const sys = systemsFor(spec.bars, phone ? 2 : 4), per = Math.max(...sys), n = sys.length;
     const ls = Math.max(4.5, Math.min((W - 6) / (leftU + per * barU + 1), phone ? Math.max(H / U, 6.2) : H / (n * U), phone ? 10 : 11)), left = leftU * ls;
     const bw = sys.map(k => (W - 6 - left - ls) / k), start = sys.map((_, i) => sys.slice(0, i).reduce((a, b) => a + b, 0));
@@ -601,10 +610,57 @@ const SCORE = (() => {
     if (typeof document === 'undefined' || !document.body.classList.contains('phone')) return;
     const wrap = document.getElementById('cp-wrap'), svg = document.getElementById('cp-staff');
     if (!wrap || !svg || !g || !svg.clientWidth) return;
+    if (g.one) {
+      // keep bar b in the middle: the bar before it at the left edge (the start shows the clef)
+      const b = Math.max(0, Math.min(g.bars - 1, Math.floor(t / 8)));
+      const x = b <= 1 ? 0 : g.left + (b - 1) * g.bw[0] - Math.max(0, (wrap.clientWidth - 3 * g.bw[0]) / 2);
+      const L = Math.max(0, Math.min(Math.round(x), wrap.scrollWidth - wrap.clientWidth));
+      if (Math.abs(L - (wrap._goal ?? wrap.scrollLeft)) > 2) { wrap._goal = L; wrap.scrollTo({ left: L, behavior: 'smooth' }) }
+      return;
+    }
     const k = svg.clientWidth / g.W, s = sysOf(g, Math.min(g.bars - 1, Math.floor(t / 8)));
     const y0 = sysTop(g, s) * k, y1 = y0 + g.U * g.ls * k;
     if (y0 < wrap.scrollTop + 4) wrap.scrollTop = Math.max(0, y0 - 4);
     else if (y1 > wrap.scrollTop + wrap.clientHeight - 4) wrap.scrollTop = y1 - y0 + 8 > wrap.clientHeight ? Math.max(0, y0 - 4) : y1 - wrap.clientHeight + 4;
+  }
+  // phones: a strip under the score with every voice's contour (the voice you're writing in the accent colour)
+  // and a box for what the score shows; tap or drag it to move the view
+  function mini(spec, g) {
+    const el = typeof document !== 'undefined' && document.getElementById('cp-mini'), wrap = document.getElementById('cp-wrap');
+    if (!el || !wrap) return;
+    if (!g || !g.one) { el.innerHTML = ''; return }
+    const T = g.bars * 8, ds = spec.voices.flatMap(v => v ? v.ev.filter(e => e.p).map(e => e.p.d) : []);
+    const lo = Math.min(...ds, 99) - 1, hi = Math.max(...ds, 0) + 1, span = Math.max(4, hi - lo);
+    const X = t => (g.left + (t / 8) * g.bw[0]) / g.W * 1000, Y = d => 2 + (1 - (d - lo) / span) * 26;
+    let h = '';
+    for (let b = 1; b < g.bars; b++) h += `<line x1="${X(b * 8)}" x2="${X(b * 8)}" y1="0" y2="30" class="mbar"/>`;
+    spec.voices.forEach((v, i) => {
+      if (!v) return;
+      const me = spec.sel && spec.sel.v === i;
+      let path = '';
+      for (const e of v.ev) if (e.p) path += `M${X(e.start).toFixed(1)} ${Y(e.p.d).toFixed(1)}H${X(e.start + e.dur).toFixed(1)}`;
+      if (path) h += `<path d="${path}" class="mline${me ? ' me' : ''}"/>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 1000 30" preserveAspectRatio="none">${h}</svg><div class="mbox" id="cp-mbox"></div>`;
+    const box = () => {
+      const b = document.getElementById('cp-mbox'); if (!b) return;
+      const sw = wrap.scrollWidth || 1;
+      b.style.left = (wrap.scrollLeft / sw * 100) + '%'; b.style.width = (wrap.clientWidth / sw * 100) + '%';
+    };
+    box();
+    if (!el._wired) {
+      el._wired = true;
+      // the box changes height when rows above it come and go (rhythm row, voice buttons): redraw to fit
+      let lastH = wrap.clientHeight;
+      new ResizeObserver(() => { const h = wrap.clientHeight; if (Math.abs(h - lastH) > 3 && document.body.classList.contains('phone')) { lastH = h; if (SCORE._redraw) requestAnimationFrame(() => SCORE._redraw()) } }).observe(wrap);
+      wrap.addEventListener('scroll', () => { const b = document.getElementById('cp-mbox'); if (b) { const sw = wrap.scrollWidth || 1; b.style.left = (wrap.scrollLeft / sw * 100) + '%'; b.style.width = (wrap.clientWidth / sw * 100) + '%' } }, { passive: true });
+      const go = ev => {
+        const r = el.getBoundingClientRect(), f = (ev.clientX - r.left) / r.width;
+        wrap._goal = undefined; wrap.scrollTo({ left: f * wrap.scrollWidth - wrap.clientWidth / 2 });
+      };
+      el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); go(ev) });
+      el.addEventListener('pointermove', ev => { if (el.hasPointerCapture(ev.pointerId)) go(ev) });
+    }
   }
   function draw(svg, spec, g) {
     const ls = g.ls;
@@ -735,7 +791,7 @@ const SCORE = (() => {
     c.sort((a, b) => Math.abs(a - ref) - Math.abs(b - ref));
     return c.find(d => d >= lo - 3 && d <= hi + 3) ?? c[0];
   }
-  return { layout, draw, hit, pos, playhead, nearest, reveal };
+  return { layout, draw, hit, pos, playhead, nearest, reveal, mini };
 })();
 const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(150, w.clientHeight - 2)] };
 
@@ -976,6 +1032,7 @@ const CPV = (() => {
     const sp = spec(), [W, H] = boxSize();
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
+    SCORE.mini(sp, g); SCORE._redraw = draw;
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
@@ -1297,6 +1354,7 @@ const PLV = (() => {
     const sp = spec(), [W, H] = boxSize();
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
+    SCORE.mini(sp, g); SCORE._redraw = draw;
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
