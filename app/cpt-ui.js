@@ -99,8 +99,9 @@ const AU = {
     const r = Math.pow(3, k), oct = Math.round(Math.log2(ref * r / et));
     return ref * r / Math.pow(2, oct);
   },
-  // tuning (Settings): 'equal' = equal temperament (default), 'just' = adaptive just intonation, 'choir' = least-squares choir, 'pyth' = Pythagorean
-  tuning() { return (typeof S !== 'undefined' && S.tuning) || 'equal' },
+  // tuning (Settings): 'choir' = least-squares choir (default, Izzy 2026-12-14), 'equal' = equal temperament,
+  // 'just' = adaptive just intonation, 'pyth' = Pythagorean
+  tuning() { return (typeof S !== 'undefined' && S.tuning) || 'choir' },
   // a lone note: equal temperament, or the key's Pythagorean pitch (the anchor just intonation builds on)
   base(n) { return this.tuning() === 'equal' ? 440 * Math.pow(2, (CPT.midi(n) - 69) / 12) : this.hz(n) },
   // the pure (5-limit) ratio of the interval from lo up to hi, by its spelling
