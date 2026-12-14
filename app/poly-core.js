@@ -472,8 +472,22 @@ const POLY = (() => {
         if (t % BAR !== 0 || t === 0 || t + BAR >= endT) continue;
         let all = true; for (let v = 0; v < nv; v++) if (!sound(v, t)) all = false;
         if (!all) continue;
-        const bass = bassAt(t), bn = sound(bass, t)[1];
-        let imp = false; for (let v = 0; v < nv; v++) if (v !== bass && harm(sound(v, t)[1], bn).imperfect) imp = true;
+        // a suspension stands for its resolution (Fux judges the sonority by what the dissonance resolves to; Izzy,
+        // 2026-12-13): a tied-over note making a 2nd/7th with some voice, or dissonant with the bass, is replaced by
+        // the next note of its voice
+        const bass = bassAt(t), at = []; for (let v = 0; v < nv; v++) at.push(sound(v, t));
+        const heard = at.map(([i, n], v) => {
+          if (evs[v][i].kind !== 't') return n;
+          let susp = false;
+          for (let w = 0; w < nv; w++) if (w !== v) {
+            const h = harm(n, at[w][1]);
+            if (h.k === 1 || h.k === 6 || ((v === bass || w === bass) && !h.consonant)) susp = true;
+          }
+          const nx = evs[v][i + 1];
+          return susp && nx && nx.kind === 'a' && nx.p ? nx.p : n;
+        });
+        const bn = heard[bass];
+        let imp = false; for (let v = 0; v < nv; v++) if (v !== bass && harm(heard[v], bn).imperfect) imp = true;
         if (!imp) {
           let pick = null;
           for (let v = 0; v < nv; v++) { const i = sound(v, t)[0]; if (evs[v][i].start === t) { pick = [v, i]; break } }

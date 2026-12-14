@@ -857,8 +857,30 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 continue;
             }
             let bass = bass_at(t).unwrap();
-            let bn = sound(bass, t).unwrap().1;
-            if !(0..nv).any(|v| v != bass && harm(sound(v, t).unwrap().1, bn).imperfect()) {
+            // a suspension stands for its resolution (Fux judges the sonority by what the dissonance resolves to):
+            // a tied-over note making a 2nd/7th with some voice, or dissonant with the bass, is replaced by the
+            // next note of its voice
+            let at: Vec<(usize, Note)> = (0..nv).map(|v| sound(v, t).unwrap()).collect();
+            let heard: Vec<Note> = (0..nv)
+                .map(|v| {
+                    let (i, n) = at[v];
+                    if evs[v][i].kind != Kind::Tie {
+                        return n;
+                    }
+                    let susp = (0..nv).any(|w| {
+                        w != v && {
+                            let h = harm(n, at[w].1);
+                            h.k == 1 || h.k == 6 || ((v == bass || w == bass) && !h.consonant())
+                        }
+                    });
+                    match evs[v].get(i + 1) {
+                        Some(nx) if susp && nx.kind == Kind::Attack && nx.p.is_some() => nx.p.unwrap(),
+                        _ => n,
+                    }
+                })
+                .collect();
+            let bn = heard[bass];
+            if !(0..nv).any(|v| v != bass && harm(heard[v], bn).imperfect()) {
                 let (v, i) = (0..nv).map(|v| (v, sound(v, t).unwrap().0)).find(|&(v, i)| evs[v][i].start == t).unwrap_or((0, sound(0, t).unwrap().0));
                 push(&mut out, "empty", false, v, i, "no third or sixth in this sonority".into());
             }
