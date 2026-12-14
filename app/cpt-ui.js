@@ -40,7 +40,7 @@ const AU = {
       this.comp = comp;
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
-      this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1), glot: wave(64, 1.55) };
+      this.waves = { bright: wave(10, 1.35), warm: wave(6, 1.9), vox: wave(48, 1.1) };
       // sung vowels (AU.sing): each run builds its own formant bank from AU.FORM (so a soprano's first formant can
       // follow her pitch), feeding one shared voice bus: dry to the output plus a room (convolution reverb).
       this.voxBus = c.createGain(); this.voxBus.connect(this.out);
@@ -297,9 +297,8 @@ const AU = {
   FORM: { lo: [[730, 1], [1090, 0.5], [2440, 0.18], [3350, 0.08], [4200, 0.04]],
           hi: [[850, 1], [1220, 0.5], [2810, 0.18], [3900, 0.08], [4750, 0.04]] },
   ROOM: { rt: 2.1, pre: 0.022, wet: 0.14 }, // wet 0.24 -> 0.14 (Izzy: dial it back)
-  // brightness follows loudness: a low-pass on the source, cutoff = BR.base * (level/vol)^BR.k (louder = brighter).
-  // Gentle on purpose (k 0.6, only the slow swells move it): a fast, wide sweep reads as a synth filter envelope.
-  BR: { lo: 2300, hi: 3100, k: 0.6, min: 900 },
+  // brightness follows loudness: a low-pass on the source, cutoff = BR.base * (level/vol)^BR.k (louder = brighter)
+  BR: { lo: 2300, hi: 3100, k: 1.3, min: 500 },
   // breath: noise through the same vowel, a faint stream under the tone (no "h" attacks: Izzy)
   BREATH: { steady: 0.07 },
   sing(list, hz, bus) {
@@ -336,9 +335,7 @@ const AU = {
         bank.connect(lowp); lowp.connect(dg); dg.connect(sum);
         const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), dep = c.createGain();
         lp.type = 'lowpass'; lp.Q.value = 0.5;
-        // source: a glottal-like spectrum (harmonics fall ~9 dB/octave, 1/k^1.55) instead of the near-sawtooth vox wave
-        // (1/k^1.1), whose buzz at 2-4 kHz made the tenor sound like a synth
-        o.setPeriodicWave(this.waves.glot); o.connect(g); g.connect(lp); lp.connect(bank);
+        o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(lp); lp.connect(bank);
         lfo.type = 'sine'; lfo.frequency.value = rate; lfo.connect(dep); dep.connect(o.detune); dep.gain.value = 0;
         if (bus) bus.connect(o.detune);
         const vol = (x0.vol || 0.12) * 1.0, T = i => now + list[i].t;
@@ -368,9 +365,7 @@ const AU = {
           if (k > 0) {
             const p = run[k - 1], pd = s0 - T(p), same = Math.abs(1200 * Math.log2(hz[i] / hz[p])) < 3;
             // re-articulate: a slight dip (a repeated pitch needs a clearer one, like a new syllable)
-            // (the dip moves only the level: sweeping the brightness filter on every note sounded like a Moog, Izzy)
-            g.gain.linearRampToValueAtTime(vol * 0.85, s0); g.gain.linearRampToValueAtTime(vol * (same ? 0.4 : 0.68), s0 + 0.03);
-            g.gain.linearRampToValueAtTime(vol * 0.82, s0 + 0.09);
+            env(vol * 0.85, s0); env(vol * (same ? 0.4 : 0.68), s0 + 0.03); env(vol * 0.82, s0 + 0.09);
             if (!same) {
               const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
               o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
