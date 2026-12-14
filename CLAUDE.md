@@ -1,17 +1,20 @@
 # crossword-forge: instructions for Claude
 
 Izzy's personal crossword factory. When Izzy asks for "today's crossword" (or a mini),
-follow this file. Izzy solves in the published artifact; **never show answers in chat**.
+follow this file. Izzy solves in the app on GitHub Pages; **never show answers in chat**.
 
 ## Facts you need
-- Solver artifact: slug `76aa53ef-ac16-45fc-95bd-d566b1f2ae10`
-  (https://claude.ai/artifact/Feti9wrFDvd4RZvr1L68wZ). The first one (`59a41ba5-…`) was deleted by accident on
-  2026-12-13 and can't be republished; this one was rebuilt from the repo (all 177 files: `index.html`, every
-  `puzzles/*.json`, `puzzles/lv/*.json`). If it ever happens again: publish_files with no slug and that full list. Files: `index.html` (= **`build/index.html`**,
-  made by `python3 scripts/build_app.py`, which inlines `app/cpt-core.js`, `app/poly-core.js`,
-  `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`), `puzzles/index.json`, `puzzles/<id>.json`. Republish with `publish_files` in
-  **patch** mode, sending only new puzzle JSONs plus `puzzles/index.json` (and `index.html` if the
-  app changed). The app only shows puzzles dated on or before the viewer's today.
+- **Canonical app = GitHub Pages** (Izzy, 2026-12-14): https://spheroid-music.github.io/sales-panel/ (repo
+  `spheroid-music/sales-panel`, public, served from `main` / root; she runs it from her iPhone home screen).
+  **Publish = `python3 scripts/build_app.py` then `scripts/deploy_pages.sh`** (copies `build/index.html` plus
+  home-screen tags, every `puzzles/*.json` and `puzzles/lv/*.json`, and `pwa/`, into the clone at `../sales-panel`
+  and pushes). In a new session: add_repo `spheroid-music/sales-panel` with push access and clone it to
+  `/home/claude/sales-panel` first. `index.html` is made by `build_app.py`, which inlines `app/cpt-core.js`,
+  `app/poly-core.js`, `app/cpt-ui.js`, `app/steel-ui.js` into `app/index.html`. The app only shows puzzles dated on or
+  before the viewer's today.
+- The old claude.ai artifact (slug `76aa53ef-ac16-45fc-95bd-d566b1f2ae10`, "Sales Panel") is retired: no longer
+  updated (Izzy: "the github version can be canonical now"). It lost progress because Safari wipes third-party
+  iframe storage when the browser quits.
 - **Sales Panel skin** (Izzy, 2026-12-12, always on): she studies at her retail job, so the app is dressed as a plain
   light-grey sales tablet app: artifact + page title "Sales Panel", Source Sans 3, left icon rail (`#rail`: search =
   Crossword, cart = Counterpoint, dolly = Steel, card = `#archive-xw`, chart = `#archive-cpt`, ? = Settings,
@@ -43,7 +46,7 @@ follow this file. Izzy solves in the published artifact; **never show answers in
   home-screen bookmarks of claude.ai lose cross-origin storage too), so progress vanished. Fix: the same build served
   first-party from GitHub Pages, repo `spheroid-music/sales-panel` (public; puzzle answers are public there, Izzy OK'd
   it). `scripts/deploy_pages.sh` copies index.html (+ manifest/icon tags), all puzzle JSON and `pwa/` (manifest,
-  icons from `scripts/make_pwa_icons.py`) and pushes. Run it whenever you republish the artifact. This session type
+  icons from `scripts/make_pwa_icons.py`) and pushes. It is the only publish step now. This session type
   can't create repos or change Pages settings (both API paths are blocked): Izzy created the repo and switched on Pages (Settings → Pages → Deploy from a branch, main, / root). Clone it to ../sales-panel (add_repo with push access); the script pushes there.
   Home-screen apps don't share storage with Safari: progress moves via the backup code.
 - Tabs (2026-11-30 nav overhaul): Crossword (Daily | Mini switch `#seg-*`, calendar → `#archive-xw`) ·
@@ -107,7 +110,7 @@ fill words or the mechanism in chat or progress messages (tool calls are fine). 
 8. **Verify:** `python3 scripts/playtest.py <id> <id>-mini` (Playwright; types every answer and expects
    the Solved modal; serve the repo root on :8765 first), or at least open the JSON
    and check every answer against its clue for facts.
-9. **Publish** (patch) and commit/push to `main`.
+9. **Publish** (`scripts/deploy_pages.sh`) and commit/push crossword-forge to `main`.
 
 ## Mini (5x5)
 `xwf fill` on a 5x5 template (`#---#` corners or open) with `--min-score 60 --want 60`,
@@ -180,14 +183,14 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
 - Audio: `AU.get()` wakes a suspended/interrupted context on every gesture and rebuilds a stuck one
   (Izzy had to reload to get sound back on her phone).
   Playtest: `python3 scripts/playtest_ladder.py` seeds every level (today's bank item; `LADDER_DATE=` to override) with its model and expects Correct.
-- After changing a rule, regenerate the affected banks (models must still pass) and republish
-  them plus `index.html`.
+- After changing a rule, regenerate the affected banks (models must still pass), rebuild and run
+  `scripts/deploy_pages.sh`.
 
 ## Counterpoint + steel games (pre-generated, no daily work needed)
 - Rust crate `games/` (binary `dailies`): `dailies gen --from YYYY-MM-DD --days N` writes
   `puzzles/<date>-cpt.json` (five challenges, species 1-5, Fux strict, each proven solvable with a
   stored model answer) and `puzzles/<date>-steel.json` (all 3-string grips of the day's triad).
-  Then `python3 -m forge.puzzle index`, build, publish. **Generated through 2027-01-31**;
+  Then `python3 -m forge.puzzle index`, build, `scripts/deploy_pages.sh`. **Generated through 2027-01-31**;
   extend before then.
 - Izzy's choices: Fux strict rulebook; five challenges a day (one per species); a steel voicing =
   bar fret 0-11 + legal pedal/lever combo + 3 strings sounding exactly the triad, within a

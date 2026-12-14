@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the standalone Sales Panel (home-screen web app) to GitHub Pages: spheroid-music/sales-panel, branch main.
-# Same files as the claude.ai artifact (build/index.html, puzzles/*.json, puzzles/lv/*.json) plus the home-screen bits
-# in pwa/. Run after `python3 scripts/build_app.py`, whenever you republish the artifact.
+# The canonical app (2026-12-14). Files: build/index.html, puzzles/*.json, puzzles/lv/*.json) plus the home-screen bits
+# in pwa/. Run after `python3 scripts/build_app.py`, after any app or puzzle change.
 # Why it exists: inside claude.ai the app is a third-party iframe, and Safari keeps third-party storage only until the
 # browser quits, so progress vanished (Izzy, 2026-12-14). On its own address the storage is first-party and stays.
 set -euo pipefail
