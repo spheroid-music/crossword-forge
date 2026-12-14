@@ -17,8 +17,11 @@ const AU = {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
       const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       const comp = c.createDynamicsCompressor();
-      comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.18;
-      this.out = c.createGain(); this.out.gain.value = 3.6;
+      // gentle "glue" compression (AU.OUT.comp). It was 12:1 with a 3 ms attack on 3.6x input: fast enough to pump inside
+      // a single cycle of a low note, which Izzy heard as distortion.
+      const CO = this.OUT.comp;
+      comp.threshold.value = CO.threshold; comp.knee.value = CO.knee; comp.ratio.value = CO.ratio; comp.attack.value = CO.attack; comp.release.value = CO.release;
+      this.out = c.createGain(); this.out.gain.value = this.OUT.in;
       const post = c.createGain(); post.gain.value = this.OUT.post;
       // expr: an expression gain AFTER the compressor, so swells (the fermata's crescendo) aren't flattened by it
       this.expr = c.createGain();
@@ -286,7 +289,7 @@ const AU = {
   // Every oscillator's detune also takes the choir bend (bus), so drift correction still moves everything together.
   // output stage: gain after the compressor, and the final limiter (limit: false only for measuring)
   // post was 2.0: that pushed peaks to ~1.5 and kept the limiter distorting about a fifth of the time (Izzy heard it)
-  OUT: { post: 1.3, limit: true, knee: 0.85 },
+  OUT: { in: 1.6, post: 1.3, limit: true, knee: 0.85, comp: { threshold: -24, knee: 12, ratio: 3, attack: 0.02, release: 0.3 } },
   VX: { glide: 0.11, depth: 17, rate: [4.9, 5.5] },
   // vowel "ah": F1-F3 are Peterson & Barney's (1952) averages (men's below middle C, women's above); F4/F5 are typical
   // upper formants (not from that study), quieter, and add the "voice" shimmer above 3 kHz a plain filter lacks.
