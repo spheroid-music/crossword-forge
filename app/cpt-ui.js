@@ -804,7 +804,7 @@ const SCORE = (() => {
 // when fewer than two notes sound or the canvas is hidden. Look: plain dark line on the card (Sales Panel disguise).
 const SCOPE = (() => {
   let items = [], f = [], key = '', t = 0, cur = 0, raf = 0;
-  const CYC = 16, N = 1600;
+  const CYC = 16;
   function set(list, at) {
     const k = AU.tuning() + '|' + list.filter(x => !x.cont).map(x => `${x.v},${x.n.d},${x.n.a || 0},${x.a},${x.b}`).join(';');
     if (k !== key) { key = k; items = list.filter(x => !x.cont); f = items.length ? AU.freqs(items) : [] }
@@ -822,18 +822,25 @@ const SCOPE = (() => {
   function place() {
     const cv = document.getElementById('cp-scope'), wrap = document.getElementById('cp-wrap');
     if (!cv || !wrap) return;
+    // phones: beside the minimap; wider screens: a square to the right of the note keys, as tall as the two key rows
+    const phone = document.body.classList.contains('phone');
+    const home = phone ? document.querySelector('.cp-minirow') : document.getElementById('cp-scope-slot');
+    if (home && cv.parentNode !== home) home.appendChild(cv);
+    const cols = document.querySelector('.cp-keycols');
+    const side = !phone && cols ? Math.max(60, cols.offsetHeight - 8) : 0;
     const big = document.body.classList.contains('scope-big') && wrap.offsetParent;
     if (big) {
       const r = wrap.getBoundingClientRect();
       Object.assign(cv.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 30 });
-    } else cv.removeAttribute('style');
+    } else if (side) Object.assign(cv.style, { position: '', left: '', top: '', zIndex: '', width: side + 'px', height: side + 'px' });
+    else cv.removeAttribute('style');
     kick();
   }
   if (typeof document !== 'undefined') document.addEventListener('click', ev => {
     if (!ev.target.closest || !ev.target.closest('#cp-scope')) return;
     document.body.classList.toggle('scope-big'); place();
   });
-  if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (document.body.classList.contains('scope-big')) place() });
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => place());
   function frame(now) {
     raf = 0;
     const cv = document.getElementById('cp-scope');
@@ -851,6 +858,7 @@ const SCOPE = (() => {
     // phase = fract(f * T0) first, so a long-running clock doesn't eat the precision
     const p0 = up.map(fu => (fu * T0) % 1), b0 = (fb * T0) % 1, TAU = 2 * Math.PI;
     c.strokeStyle = 'rgba(42,46,51,.85)'; c.lineWidth = r > 60 ? 1.3 : 1; c.lineJoin = 'round';
+    const N = r > 60 ? 5000 : 1600; // more points when it's big, so the curves stay smooth
     c.beginPath();
     for (let k = 0; k <= N; k++) {
       const tau = Tw * k / N, x = Math.sin(TAU * (b0 + fb * tau));
@@ -1106,7 +1114,7 @@ const CPV = (() => {
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
     SCORE.mini(sp, g); SCORE._redraw = draw;
-    if (g && g.one) { SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place() }
+    SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place();
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
@@ -1434,7 +1442,7 @@ const PLV = (() => {
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
     SCORE.mini(sp, g); SCORE._redraw = draw;
-    if (g && g.one) { SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place() }
+    SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place();
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {

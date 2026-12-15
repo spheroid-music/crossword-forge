@@ -160,6 +160,11 @@ body.touch #view-archive .bar{flex-wrap:wrap}
 .staffwrap svg{display:block;height:100%}
 .staffwrap text.clef{font-family:"Noto Music","Segoe UI Symbol",serif}
 .cp-ctrl{display:flex;gap:6px;padding-top:8px}
+/* wide layouts: the Lissajous scope sits to the right of the note keys (SCOPE.place moves the canvas here) */
+.cp-keypad{display:flex;gap:8px}
+.cp-keycols{flex:1 1 auto;min-width:0}
+.cp-scope-slot{flex:none;padding-top:8px;display:flex}
+.cp-scope-slot:empty{display:none}
 .cp-keys{display:flex;gap:6px;padding-top:8px}
 .nk{flex:1;min-height:46px;border:1px solid var(--bg3);background:var(--bg1);color:var(--ink);font:700 19px "Source Sans 3",Inter,sans-serif;border-radius:14px;box-shadow:0 2px 0 var(--bg3);touch-action:manipulation}
 @supports (corner-shape:squircle){.nk{border-radius:40%;corner-shape:squircle}}
@@ -536,6 +541,7 @@ body.phone .tbar{position:sticky;bottom:0;z-index:20}
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
     <div class="cp-minirow"><div class="cp-mini" id="cp-mini" aria-hidden="true"></div><canvas class="cp-scope" id="cp-scope" aria-label="Lissajous scope"></canvas></div>
     <div class="cp-keys" id="cp-rhy" hidden></div>
+    <div class="cp-keypad"><div class="cp-keycols">
     <div class="cp-keys cp-edit">
       <button class="nk" data-c="L0">C</button><button class="nk" data-c="L1">D</button><button class="nk" data-c="L2">E</button><button class="nk" data-c="L3">F</button><button class="nk" data-c="L4">G</button><button class="nk" data-c="L5">A</button><button class="nk" data-c="L6">B</button>
     </div>
@@ -545,6 +551,7 @@ body.phone .tbar{position:sticky;bottom:0;z-index:20}
       <button class="btn oct" data-c="oct-" aria-label="Down an octave">8<sup>vb</sup></button><button class="btn oct" data-c="oct+" aria-label="Up an octave">8<sup>va</sup></button>
       <button class="btn" data-c="del" aria-label="Clear note">⌫</button><button class="btn" data-c="next" aria-label="Next note">▶&#xFE0E;</button>
     </div>
+    </div><div class="cp-scope-slot" id="cp-scope-slot"></div></div>
     <div class="tbar"><div class="tstats" id="ts-cpt"></div>
     <div class="cp-ctrl cp-act">
       <button class="btn" data-c="play" id="cp-play">▶&#xFE0E; Play</button><button class="btn" data-c="check" id="cp-check" aria-pressed="false" aria-label="Check: mark mistakes as you write">Check</button>
