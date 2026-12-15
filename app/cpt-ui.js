@@ -286,11 +286,13 @@ const AU = {
         E.setValueAtTime(1, te + 0.3);
       }
     }
-    // a simple two-voice exercise ending on a perfect consonance (unison, fifth, octave) holds its final note
-    // straight, with no vibrato (Izzy): a bare open sonority shimmers on its own
-    const fins = list.filter(x => x.fin), fm = fins.map(x => CPT.midi(x.n));
-    const ic = fins.length === 2 ? Math.abs(fm[0] - fm[1]) % 12 : -1;
-    this.straightEnd = new Set(list.map(x => x.v)).size === 2 && (ic === 0 || ic === 7);
+    // a final sonority with no third in it (unisons, fifths, octaves only), in any number of voices, is held straight,
+    // with no vibrato (Izzy; first for two voices, then 3 and 4): a bare open sonority shimmers on its own.
+    // "A third" = any pair of final notes a third or sixth apart (the sixth is the third inverted)
+    const fins = list.filter(x => x.fin && !x.mute), fm = fins.map(x => CPT.midi(x.n));
+    let third = false;
+    for (let i = 0; i < fm.length; i++) for (let j = i + 1; j < fm.length; j++) if ([3, 4, 8, 9].includes(Math.abs(fm[i] - fm[j]) % 12)) third = true;
+    this.straightEnd = fins.length >= 2 && !third;
     if (c && this.revSend) this.revSend.gain.setValueAtTime(this.voices() ? 1 : 0, c.currentTime);
     const out = this.voices() && this.voxBus ? this.sing(list, hz, bus)
       : list.map((x, i) => x.mute ? null : this.tone(hz[i], x.t, x.dur, x.type, x.vol, true, bus, this.tap(x.v)));
