@@ -362,6 +362,27 @@ fn parity_poly(out: &str, per: usize) {
                 let f = k % 3 != 1;
                 cases.push(json!({"puzzle": p, "user": u, "notes": full, "full": f, "issues": poly::check(&p, &full, f)}));
             }
+            // fourth species in 3-4 voices with the chain of ties broken in some bars (the app's tie key):
+            // the bar's downbeat becomes an attack, a new note goes in (a step from the held one)
+            for v4 in 0..p.voices.len() {
+                if p.voices[v4].species != 4 { continue }
+                for _ in 0..per.max(1) {
+                    let mut q = p.clone();
+                    let mut u = model.clone();
+                    let nb = q.voices[v4].rhythm.len();
+                    for b in 1..nb.saturating_sub(1) {
+                        if rng.below(3) != 0 || q.voices[v4].rhythm[b][0].1 != Kind::Tie { continue }
+                        let idx = q.voices[v4].rhythm[..b].iter().flatten().filter(|e| e.1 == Kind::Attack).count();
+                        q.voices[v4].rhythm[b][0].1 = Kind::Attack;
+                        q.voices[v4].given.insert(idx, None);
+                        let prev = if idx > 0 { u[v4].get(idx - 1).copied().flatten() } else { None };
+                        let n = prev.map(|n| poly::shift(n, if rng.below(2) == 0 { 1 } else { -1 }, 4));
+                        if u[v4].len() >= idx { u[v4].insert(idx, if rng.below(6) == 0 { None } else { n }) }
+                    }
+                    let full = poly::assemble(&q, &u);
+                    cases.push(json!({"puzzle": q, "user": u, "notes": full, "full": true, "issues": poly::check(&q, &full, true)}));
+                }
+            }
             // a free countersubject written in the subject's own rhythm (a third above it)
             if let Some([uv, sv]) = p.cfg.indep {
                 let mut q = p.clone();

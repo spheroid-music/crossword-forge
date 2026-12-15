@@ -187,6 +187,11 @@ each section's bar 0 is the previous section's last bar, replaced in the app by 
 - Empty sonorities (`empty`, 3+ voices, style note: no third/sixth over the bass on a downbeat): a suspension counts as its resolution (Izzy, 2026-12-13): a tied-over note that makes a 2nd/7th with any voice, or is dissonant with the bass, is replaced by the next note of its voice before the check. Both checkers, parity 100%.
 - Fourth species (two voices): the tie key unties a beat-3 note (Fux's broken ligature); that bar follows
   second species and each break is a `lig` style note. No downbeat-start option: Fux always opens with a half rest.
+  Three/four voices too (Izzy, 2026-12-14): PLV shows the same tie row for a species-4 voice (`ligTarget`, `ligTie`;
+  the selected beat-3 note, or the one before a broken bar's downbeat so a second press re-ties). Broken bars live in
+  `s.lig[v]` (bar indices); `broke()` turns that bar's opening tie into an attack and shifts the given notes, and
+  `s.user[v]` gets a slot spliced in / out. Both poly checkers: no `upbeat-diss` in a broken bar (second species),
+  a `lig` style note per break; `parity-poly` now includes random broken bars (100%).
 - Parity: `dailies parity --n 4000 && dailies parity-poly && node scripts/parity.mjs` (100%).
 - Score layout: fixed system breaks (4 bars, 5 to take in a final bar, 10 = 5 + 5; Izzy asked that
   nothing reflows while editing) and note spacing fixed per exercise.

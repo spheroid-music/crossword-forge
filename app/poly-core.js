@@ -397,7 +397,9 @@ const POLY = (() => {
             continue;
           }
           if (t % BAR === 0) { push('diss', true, v, i, 'dissonance on the downbeat'); continue }
-          if (sp === 4) { push('upbeat-diss', true, v, i, 'in fourth species the attacks must be consonant'); continue }
+          // a bar where the chain of ties is broken follows second species (Fux; Izzy 2026-12-14 for 3-4 voices)
+          const broken = sp === 4 && t >= BAR && ev.some(e => e.start === Math.floor(t / BAR) * BAR && e.kind === 'a');
+          if (sp === 4 && !broken) { push('upbeat-diss', true, v, i, 'in fourth species the attacks must be consonant'); continue }
           if (prv === null || nxt === null) { push('diss', true, v, i, 'a dissonance must be approached and left by step'); continue }
           let gap = false;
           for (let k = prv + 1; k < i; k++) if (ev[k].kind === 'r') gap = true;
@@ -411,6 +413,16 @@ const POLY = (() => {
           if (ev[i].dur === 2 && t % BAR === 2 && mp.step && mp.dm < 0 && mn.dd === -2) continue;
           push('diss', true, v, i, 'dissonance must be a passing tone');
         }
+      }
+    }
+
+    // fourth species: each break in the chain of ties is a style note (as in two voices)
+    for (let v = 0; v < nv; v++) {
+      if ((p.voices[v].species || 0) !== 4) continue;
+      const ev = evs[v], nb = p.voices[v].rhythm.length;
+      for (let b = 1; b < nb - 1; b++) {
+        const i = ev.findIndex(e => e.start === b * BAR);
+        if (i >= 0 && ev[i].kind === 'a') push('lig', false, v, i, 'the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works');
       }
     }
 

@@ -763,7 +763,9 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                     push(&mut out, "diss", true, v, i, "dissonance on the downbeat".into());
                     continue;
                 }
-                if sp == 4 {
+                // a bar where the chain of ties is broken follows second species (Fux; Izzy 2026-12-14 for 3-4 voices)
+                let broken = sp == 4 && t >= BAR && ev.iter().any(|e| e.start == t.div_euclid(BAR) * BAR && e.kind == Kind::Attack);
+                if sp == 4 && !broken {
                     push(&mut out, "upbeat-diss", true, v, i, "in fourth species the attacks must be consonant".into());
                     continue;
                 }
@@ -788,6 +790,22 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                     continue; // nota cambiata
                 }
                 push(&mut out, "diss", true, v, i, "dissonance must be a passing tone".into());
+            }
+        }
+    }
+
+    // fourth species: each break in the chain of ties is a style note (as in two voices)
+    for v in 0..nv {
+        if p.voices[v].species != 4 {
+            continue;
+        }
+        let ev = &evs[v];
+        let nb = p.voices[v].rhythm.len() as i32;
+        for b in 1..(nb - 1).max(1) {
+            if let Some(i) = ev.iter().position(|e| e.start == b * BAR) {
+                if ev[i].kind == Kind::Attack {
+                    push(&mut out, "lig", false, v, i, "the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works".into());
+                }
             }
         }
     }

@@ -1389,9 +1389,22 @@ const PLV = (() => {
   const origClef = v => { const st = staves.find(x => x.voices.includes(v)); return st ? st.clef : 'treble' };
   const flipStaves = q => q.voices.map((v, i) => { const ns = v.given.filter(Boolean), o = i === 0 ? 1 : i === 1 ? 0 : i; return { clef: ns.length ? (ns.reduce((a, x) => a + x.d, 0) / ns.length < 26 ? 'bass' : 'treble') : origClef(o), voices: [i] } });
   function cur() { return flip ? flipped() : base() }
+  // fourth species in 3-4 voices (Izzy, 2026-12-14): bars where you broke the chain of ties (s.lig[v] = bar
+  // indices) start with an attack, so that bar follows second species; the given notes make room for it
+  const ligBars = v => (s && s.lig && s.lig[v]) || [];
+  function broke(pv, bars) {
+    const rhythm = pv.rhythm.map((bar, b) => bars.includes(b) && bar[0][1] === 't' ? [[bar[0][0], 'a'], ...bar.slice(1)] : bar);
+    const given = []; let k = 0;
+    pv.rhythm.forEach((bar, b) => bar.forEach((e, j) => {
+      if (j === 0 && e[1] === 't' && bars.includes(b)) given.push(null);
+      else if (e[1] === 'a') given.push(pv.given[k++]);
+    }));
+    return { ...pv, rhythm, given };
+  }
   function base() {
-    if (showModel || !free.some(Boolean)) return p;
-    const voices = p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: lockGiven(v) } : pv);
+    const lig = p.voices.some((pv, v) => ligBars(v).length);
+    if (showModel || (!free.some(Boolean) && !lig)) return p;
+    const voices = p.voices.map((pv, v) => free[v] ? { ...pv, rhythm: s.fr[v], given: lockGiven(v) } : ligBars(v).length ? broke(pv, ligBars(v)) : pv);
     if (D.canon && free[D.canon.lead]) voices[D.canon.foll] = follower();
     return { cfg: p.cfg, voices };
   }
@@ -1549,6 +1562,16 @@ const PLV = (() => {
   function selectAt(t) { const i = slots().findIndex(z => z.start >= t); sel = i < 0 ? slots().length - 1 : i }
   function rhythmKeys() {
     const el = $('cp-rhy');
+    if (!ro && !readonly() && !free[av] && p.voices[av].species === 4) {
+      // fourth species: the chain of ties, which Fux lets you break when no tie works (as in two voices)
+      const sl = ligTarget(), R = cur().voices[av].rhythm;
+      const ct = !!sl, on = ct && R[sl.b + 1][0][1] === 't';
+      el.hidden = false;
+      el.innerHTML = `<button class="nk rk" data-k="tie" aria-pressed="${on}" aria-label="tie into the next bar" ${ct ? '' : 'disabled'}>${ICON.tie}</button>`
+        + `<span class="rk-note">${!ct ? 'Select a note on beat 3 to tie or untie it.' : on ? 'Tied over the barline. Tap to break the chain here.' : 'Chain broken: the next bar is second species. Tap to tie again.'}</span>`;
+      el.querySelector('[data-k=tie]').onclick = ligTie;
+      return;
+    }
     if (ro || !free[av] || readonly()) { if (!ro) { el.hidden = true; el.innerHTML = '' } return }
     RHY.keys(el, s.fr[av], cursor(), dur, { dur: setDur, rest, tie }, { dots: !!D.canon || harmonic || !!D.dots, prev: sel > 0 ? cursor(sel - 1) : null });
   }
@@ -1566,6 +1589,29 @@ const PLV = (() => {
     const d = RHY.restLen(dur), b = bach ? cu.b : 0, x = bach ? cu.x : 0;
     writeFree(b, x, d, 'r', null); selectAt(b * 8 + x + d); verdict = null; save(); refresh();
   }
+  // break or remake the tie from the selected beat-3 note into the next bar (fourth-species voices)
+  // the beat-3 note the tie key works on: the selected one, or (right after breaking) the one before the selected
+  // downbeat of a broken bar, so a second press puts the tie back
+  function ligTarget() {
+    const ss = slots(), sl = ss[sel], R = cur().voices[av].rhythm;
+    const ok = z => !!z && z.start % 8 === 4 && z.dur === 4 && z.b < R.length - 2;
+    if (ok(sl)) return sl;
+    if (sl && sl.start % 8 === 0 && ligBars(av).includes(sl.b) && ok(ss[sel - 1])) return ss[sel - 1];
+    return null;
+  }
+  function ligTie() {
+    const sl = ligTarget(), R = cur().voices[av].rhythm;
+    if (!sl) return;
+    const b = sl.b + 1, on = R[b][0][1] === 't';
+    // the attack index of bar b's downbeat: your notes after it shift by one
+    const k = R.slice(0, b).flat().filter(e => e[1] === 'a').length;
+    s.lig = s.lig || {}; const L = new Set(ligBars(av));
+    if (on) { L.add(b); s.user[av].splice(k, 0, null) } else { L.delete(b); s.user[av].splice(k, 1) }
+    s.lig[av] = [...L].sort((x, y) => x - y);
+    selectAtT(on ? b * 8 : sl.start); // broken: on to the new downbeat note, which you write next
+    verdict = null; save(); refresh();
+  }
+  const selectAtT = t => { const i = slots().findIndex(z => z.start >= t && !z.rest); sel = i < 0 ? slots().length - 1 : i };
   let lastTie = null; // as in CPV: a repeated tie press keeps cycling the tie it just made
   function tie() {
     const again = lastTie && lastTie.sel === sel && lastTie.av === av && s.fr[av][lastTie.src.b + 1][0][1] === 't';
@@ -1617,6 +1663,7 @@ const PLV = (() => {
     confirmBox('Clear your notes?', 'All your notes in this exercise are erased. Stars you already earned stay.').then(y => {
       if (!y) return;
       free.forEach((f, v) => { if (f) s.fr[v] = freshFor(v) });
+      s.lig = {};
       s.user = cur().voices.map(v => Array(P.attacks(v.rhythm)).fill(null));
       sel = 0; if (free[av]) sel = Math.max(0, slots().findIndex(z => !z.rest)); save(); refresh();
     });
