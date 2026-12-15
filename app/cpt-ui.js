@@ -244,19 +244,34 @@ const AU = {
       return Object.assign({}, x, { t: tw.W(x.a), dur: (tw.W(x.b) - tw.W(x.a)) * (fin ? 1 : art), fin, src: x });
     });
     const core = list.filter(x => !x.cont), f = this.freqs(core);
-    const avg = new Map(); list.forEach(x => { if (x.mute) return; const a = avg.get(x.v) || [0, 0]; a[0] += CPT.midi(x.n); a[1]++; avg.set(x.v, a) });
-    let lowV = null, lowM = 1e9; for (const [v, [m, n]] of avg) if (m / n < lowM) { lowM = m / n; lowV = v }
-    this.bassV = lowV;
     const hz = list.map(x => {
       if (!x.cont) return f[core.indexOf(x)];
       const k = core.findIndex(y => y.v === x.v && y.a <= x.a && x.a < y.b);
       return k >= 0 ? f[k] : this.base(x.n);
     });
-    // scope filters: just above the highest note each side will sing (x = bass, y = the rest)
-    if (this.scopeLX) {
+    // scope routing (Izzy): at every onset, the LOWEST WRITTEN pitch sounding goes to x and every other voice to y,
+    // so with the bass still unwritten the tenor is x against the alto and soprano. Each voice gets a tap that splits
+    // into an x gain and a y gain, switched at the onsets; the scope filters sit just above the highest note each side
+    // will get.
+    this.taps = new Map();
+    if (this.get() && this.scopeLX) {
+      const c0 = this.ctx.currentTime, snd = list.map((x, i) => i).filter(i => !list[i].mute);
+      for (const i of snd) {
+        const v = list[i].v; if (this.taps.has(v)) continue;
+        const tin = this.ctx.createGain(), gx = this.ctx.createGain(), gy = this.ctx.createGain();
+        tin.connect(gx); tin.connect(gy); gx.connect(this.scopeLX[0]); gy.connect(this.scopeLY[0]);
+        gx.gain.value = 0; gy.gain.value = 1; this.taps.set(v, { i: tin, gx, gy });
+      }
       let hx = 0, hy = 0;
-      list.forEach((x, i) => { if (x.mute) return; if (x.v === lowV) hx = Math.max(hx, hz[i]); else hy = Math.max(hy, hz[i]) });
-      const c0 = this.ctx.currentTime, setF = (L, h) => L.forEach(b => b.frequency.setValueAtTime(Math.max(80, (h || 400) * this.SCOPEF), c0));
+      const ons = [...new Set(snd.map(i => list[i].a))].sort((a, b) => a - b);
+      for (const a of ons) {
+        const now = snd.filter(i => list[i].a <= a && a < list[i].b);
+        if (!now.length) continue;
+        const lo = now.reduce((m, i) => hz[i] < hz[m] ? i : m), at = c0 + Math.max(0, list[snd.find(i => list[i].a === a)].t);
+        for (const [v, q] of this.taps) { const isX = v === list[lo].v; q.gx.gain.setValueAtTime(isX ? 1 : 0, at); q.gy.gain.setValueAtTime(isX ? 0 : 1, at) }
+        for (const i of now) if (i === lo) hx = Math.max(hx, hz[i]); else hy = Math.max(hy, hz[i]);
+      }
+      const setF = (L, h) => L.forEach(b => b.frequency.setValueAtTime(Math.max(80, (h || 400) * this.SCOPEF), c0));
       setF(this.scopeLX, hx); setF(this.scopeLY, hy);
     }
     const c = this.get(), B = f.bend; let bus = null;
@@ -290,8 +305,8 @@ const AU = {
     if (bus) out.push(bus);
     return out;
   },
-  // the scope analyser a voice feeds: the bass voice -> x, everyone else -> y
-  tap(v) { return this.scopeLX ? (v === this.bassV ? this.scopeLX : this.scopeLY)[0] : null },
+  // the scope tap a voice feeds (play() switches it between x and y at every onset)
+  tap(v) { const q = this.taps && this.taps.get(v); return q ? q.i : null },
   SCOPEF: 1.3, // scope low-pass = this x the side's highest note (Infinity-ish = raw audio)
   // Settings → Counterpoint sound: 'voices' (default, sung) or 'plain' (the old tones)
   voices() { return !(typeof S !== 'undefined' && S.voice === 'plain') },

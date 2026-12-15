@@ -42,13 +42,15 @@ follow this file. Izzy solves in the app on GitHub Pages; **never show answers i
   redraws (`SCORE._redraw`) when rows above the box come and go. Slimmer keypad; key line and voice buttons share a row.
   **Lissajous scope** (`SCOPE`, Izzy, 2026-12-14): bass on x, every other voice summed on y. During playback it
   draws the REAL audio (Izzy: "actually analyzing whatever audio is playing"): `AU.scopeX` / `AU.scopeY` analysers
-  tapped dry (before the room) from each sung run's `sum` node or each plain tone (`AU.tap(v)`; `AU.bassV` = the voice
-  with the lowest average pitch), each behind two low-passes set per passage at `AU.SCOPEF` (1.3) x that side's
+  tapped dry (before the room) from each sung run's `sum` node or each plain tone (`AU.tap(v)`). Routing (Izzy): the
+  LOWEST WRITTEN pitch sounding is x, everything else y, re-decided at every onset (`AU.taps`: per voice a split into
+  an x gain and a y gain, switched by automation), so an unwritten bass leaves e.g. tenor vs alto+soprano. Each side sits behind two low-passes set per passage at `AU.SCOPEF` (1.3) x that side's
   highest note: the raw "ah" is mostly formant overtones and drew a scribble. So it shows the tuning, the vibrato
   (strands) and the glides. Per-axis auto gain (peak, slow fall). Editing or paused (Izzy kept it): a steady preview,
   sines at `AU.freqs()` of the editor's `passage(0)` at the cursor (`SCOPE.set`). Play timers call `SCOPE.at`, stop
   calls `SCOPE.back`. Placement: phones = beside the minimap (`.cp-minirow`); wider screens = `#cp-scope-slot`, a
   square right of the note keys (`SCOPE.place` moves the one canvas). Tap to cover the score box (`body.scope-big`).
+  The preview does the same per instant (lowest written pitch vs the rest).
   `boxSize` no longer floors the height at 150 on phones (that clipped 4-voice scores).
   Not done: the clef scrolls away with bar 1 (a pinned clef was an idea, not asked for). Check with
   screenshots at 375x812 and 390x640 (chrome-b on). **Standalone home-screen version** (Izzy, 2026-12-14): inside claude.ai the app is a
