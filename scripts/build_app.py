@@ -21,4 +21,8 @@ for marker, srcs in PARTS.items():
 out = root / "build" / "index.html"
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
+# the self-hosted fonts sit next to index.html (deploy_pages.sh copies pwa/ to the site root too)
+import shutil
+for f in (root / "pwa").glob("*.woff2"):
+    shutil.copy(f, out.parent / f.name)
 print(f"wrote {out} ({len(html)//1024} KB)")

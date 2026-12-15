@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Sales Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Noto Music ships with the app (pwa/*.woff2, OFL): same glyphs in the app and in the score video -->
+<style>@font-face{font-family:"Noto Music";src:url(noto-music-music.woff2) format("woff2")}@font-face{font-family:"Noto Music";src:url(noto-music-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=Inter:wght@400;600;800&family=Noto+Music&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday puzzle page, calm and quick, nothing between Izzy and the grid
    IDEA "Sales Panel" (2026-12-12): dressed as a plain retail sales tablet app so Izzy can study at work
@@ -359,6 +361,17 @@ body.touch .tbar{margin-bottom:max(-6px,calc(-1 * env(safe-area-inset-bottom)))}
 .tbar .cp-ctrl,.tbar .st-foot{padding:0;gap:8px}
 .tbar .btn,.tb{background:#3d4349;border:0;color:#e9ecef;min-height:44px;border-radius:4px;font-weight:600}
 .tbar .btn:hover{background:#4a5157}
+/* the ⋯ menu opens out of the dark bar: it must not inherit the bar's near-white text (Izzy: "crazy low contrast") */
+.tbar .drop,.tbar .drop button{color:var(--ink)}
+/* score video overlay (VIDEO) */
+.vid-ov{position:fixed;inset:0;z-index:200;background:rgb(0 0 0 / .55);display:flex;align-items:center;justify-content:center;padding:16px}
+.vid-box{background:var(--bg1);color:var(--ink);border-radius:8px;padding:14px;max-width:min(420px,100%);width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgb(0 0 0 / .35)}
+.vid-head{display:flex;justify-content:space-between;align-items:center}
+.vid-stage canvas,.vid-stage video{display:block;width:100%;max-height:62vh;object-fit:contain;background:#fff;border:1px solid var(--bg3);border-radius:4px}
+.vid-bar{height:4px;background:var(--bg2);border-radius:2px;overflow:hidden}.vid-bar i{display:block;height:100%;width:0;background:var(--blue)}
+.vid-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.vid-act .btn{text-decoration:none}
+.vid-note{font-size:13px;color:var(--mute)}
+.tbar .drop [aria-pressed=true]::after{color:var(--green)}
 .tbar #cp-next,.tbar #cp-next.go,.tb.blue{background:#1f5fae;color:#fff}
 .tbar .btn[aria-pressed=true]{background:#1f5fae;color:#fff}
 .tbar .st-foot .btn{flex:1}
@@ -558,7 +571,7 @@ body.phone .tbar{position:sticky;bottom:0;z-index:20}
       <button class="btn" id="cp-next" aria-label="Another puzzle at this level">Next ›</button>
       <div class="menu"><button class="btn more" id="cp-more" aria-label="More" aria-haspopup="true">⋯</button>
         <div class="drop up" id="cp-drop">
-          <button data-c="clear" id="cp-clear">Clear my notes</button><button data-c="model" id="cp-model" aria-pressed="false">Model answer</button><hr>
+          <button data-c="video" id="cp-video">Make a video</button><button data-c="clear" id="cp-clear">Clear my notes</button><button data-c="model" id="cp-model" aria-pressed="false">Model answer</button><hr>
           <button id="cp-rules">Rules</button><button id="cp-past">Past days</button>
         </div></div>
     </div></div>

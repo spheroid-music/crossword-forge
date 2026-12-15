@@ -37,6 +37,7 @@ const AU = {
       lim.curve = curve; lim.oversample = '2x';
       this.out.connect(comp); comp.connect(this.expr); this.expr.connect(post);
       if (this.OUT.limit) { post.connect(lin); lin.connect(lim); lim.connect(c.destination) } else post.connect(c.destination);
+      this.final = this.OUT.limit ? lim : post; // VIDEO records from here (exactly what you hear)
       this.comp = comp;
       // custom timbres: more harmonics than a sine or triangle, far fewer than a saw
       const wave = (n, p) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) im[k] = 1 / Math.pow(k, p); return c.createPeriodicWave(re, im) };
@@ -552,7 +553,7 @@ const SCORE = (() => {
   const BOT = { treble: 30, bass: 18 };
   const SIGPOS = { 1: { treble: [38, 35, 39, 36, 33, 37, 34], bass: [24, 21, 25, 22, 19, 23, 20] }, '-1': { treble: [34, 37, 33, 36, 32, 35, 31], bass: [20, 23, 19, 22, 18, 21, 17] } };
 
-  function layout(spec, W, H) {
+  function layout(spec, W, H, opts) {
     const ns = spec.staves.length;
     const staffOf = v => spec.staves.findIndex(st => st.voices.includes(v));
     // interval rows sit above each system, motion rows below it (one row per pair of voices)
@@ -565,14 +566,14 @@ const SCORE = (() => {
     const durs = spec.voices.flatMap(v => v.ev.filter(e => e.kind !== 'r').map(e => e.dur));
     const minDur = spec.minDur || (durs.length ? Math.min(...durs) : 8);
     const f = minDur >= 8 ? 0.5 : minDur >= 4 ? 0.8 : minDur >= 2 ? 1.1 : 1.4;
-    const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.0 + sig * 0.95 + (sig ? 0.5 : 0);
+    const barU = 8 * f + 2.2, sig = Math.abs(spec.sig || 0), leftU = 4.7 + sig * 0.95 + (sig ? 0.5 : 0);
     // fixed system breaks, so nothing ever moves while you edit: four bars a system, five when
     // that just takes in the final bar, 10 bars as 5 + 5, and never a system of 1 or 2 bars
     // phones (body.phone): two bars a line, and the size comes from the width alone (the page scrolls), so the
     // music is about twice as big as squeezing four bars a line into whatever height was left (Izzy, 2026-12-14);
     // the box scrolls (SCORE.reveal), and a system shrinks to fit one whole system in the box, never below ls 6.2
     const phone = typeof document !== 'undefined' && document.body.classList.contains('phone');
-    if (phone) {
+    if (phone || (opts && opts.one)) {
       // phones (Izzy, 2026-12-14): the whole exercise on ONE line that slides sideways (SCORE.reveal keeps the
       // current bar in the middle, with the bar before and after it in view), sized by the box height; the
       // minimap under it (SCORE.mini) shows every voice's contour and where the view is
@@ -739,10 +740,14 @@ const SCORE = (() => {
         const top = staffTop(g, s, si);
         for (let i = 0; i < 5; i++) h += `<line x1="2" x2="${end}" y1="${top + i * ls}" y2="${top + i * ls}" class="sl"/>`;
         const tr = st.clef === 'treble';
-        h += `<text x="${ls * 0.6}" y="${top + (tr ? 3.1 : 1.05) * ls}" class="clef" font-size="${ls * (tr ? 4.4 : 3.6)}" fill="var(--ink)">${tr ? '𝄞' : '𝄢'}</text>`;
+        // placed from measured Noto Music metrics (2026-12-15; the font now ships with the app, pwa/): 𝄞 rises 1.34 em
+        // above its baseline and drops 0.40 em below, so at 4.0 ls it spans 1.5 spaces above the staff to 1.5 below;
+        // 𝄢 sits 0.10-0.90 em above its baseline, so at 4.25 ls it runs from the top line down 3.4 spaces, dots
+        // either side of the F line. (The old numbers had the bass clef a space above its staff.)
+        h += `<text x="${ls * 0.6}" y="${top + (tr ? 3.9 : 3.73) * ls}" class="clef" font-size="${ls * (tr ? 4.0 : 4.25)}" fill="var(--ink)">${tr ? '𝄞' : '𝄢'}</text>`;
         if (spec.sig) {
           const ps = SIGPOS[spec.sig > 0 ? 1 : '-1'][st.clef];
-          for (let i = 0; i < Math.abs(spec.sig); i++) h += `<text x="${ls * 3.7 + i * ls * 0.95}" y="${top + 4 * ls - (ps[i] - BOT[st.clef]) * ls / 2 + ls * 0.4}" class="acc" font-size="${ls * 1.45}">${spec.sig > 0 ? '♯' : '♭'}</text>`;
+          for (let i = 0; i < Math.abs(spec.sig); i++) h += `<text x="${ls * 4.4 + i * ls * 0.95}" y="${top + 4 * ls - (ps[i] - BOT[st.clef]) * ls / 2 + ls * 0.4}" class="acc" font-size="${ls * 1.45}">${spec.sig > 0 ? '♯' : '♭'}</text>`;
         }
         if (s === 0 && st.voices.length === 1 && spec.voices[st.voices[0]].name) h += `<text x="2" y="${top - ls * 1.3}" class="vlab" font-size="${ls * 1.0}">${esc(spec.voices[st.voices[0]].name)}</text>`;
       });
@@ -858,12 +863,12 @@ const SCORE = (() => {
 // idealized, still preview (set/preview): sines in pure tuning. Phones: beside the minimap; wider screens: right of the note keys. Tap it to cover the score
 // box, tap again to go back.
 const SCOPE = (() => {
-  let raf = 0, live = false, pkX = 0, pkY = 0, bx = null, by = null;
+  let raf = 0, live = false, bx = null, by = null;
   let items = [], t = 0;
   // editing / paused: an IDEALIZED preview of the sonority at the cursor (Izzy): sines in pure tuning, i.e. every
   // written note at its pure (5-limit, by spelling: AU.ratio) ratio to the lowest written note. It never moves.
   function set(list, at) { items = list.filter(x => !x.cont); t = at; kick() }
-  function at() { if (!live) { live = true; pkX = pkY = 0 } kick() }
+  function at() { if (!live) { live = true; own.x = own.y = 0 } kick() }
   function back() { live = false; kick() }
   // frequency ratios to the lowest written note sounding at the cursor (lowest first)
   function sounding() {
@@ -926,24 +931,152 @@ const SCOPE = (() => {
     c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.stroke();
     c.strokeStyle = 'rgba(42,46,51,.85)'; c.lineWidth = r > 60 ? 1.2 : 0.9; c.lineJoin = 'round';
     if (!live || !AU.scopeX) { preview(c, cx, cy, r); return }
+    paint(c, cx, cy, r);
+    raf = requestAnimationFrame(frame);
+  }
+  // the live figure from the analysers (also drawn into the score video, which keeps its own peaks in `pk`)
+  const own = { x: 0, y: 0 };
+  function paint(c, cx, cy, r, pk = own) {
+    if (!AU.scopeX) return;
     const n = AU.scopeX.fftSize;
     if (!bx || bx.length !== n) { bx = new Float32Array(n); by = new Float32Array(n) }
     AU.scopeX.getFloatTimeDomainData(bx); AU.scopeY.getFloatTimeDomainData(by);
     // per-axis auto gain: follow the peak up at once, let it fall slowly (so the figure doesn't pump)
     let mx = 0, my = 0;
     for (let i = 0; i < n; i++) { const a = Math.abs(bx[i]), b = Math.abs(by[i]); if (a > mx) mx = a; if (b > my) my = b }
-    pkX = Math.max(mx, pkX * 0.97); pkY = Math.max(my, pkY * 0.97);
-    const kx = pkX > 1e-4 ? r / pkX : 0, ky = pkY > 1e-4 ? r / pkY : 0;
+    pk.x = Math.max(mx, pk.x * 0.97); pk.y = Math.max(my, pk.y * 0.97);
+    const kx = pk.x > 1e-4 ? r / pk.x : 0, ky = pk.y > 1e-4 ? r / pk.y : 0;
     if (kx || ky) {
       c.beginPath();
       for (let i = 0; i < n; i++) { const X = cx + kx * bx[i], Y = cy - ky * by[i]; if (i) c.lineTo(X, Y); else c.moveTo(X, Y) }
       c.stroke();
     }
-    raf = requestAnimationFrame(frame);
   }
-  return { set, at, back, place };
+  return { set, at, back, place, paint };
 })();
 if (typeof window !== 'undefined') window.SCOPE = SCOPE;
+
+// ---------------------------------------------------------------- score video (Izzy, 2026-12-14: "for when I'm proud
+// of my work"). ⋯ → Make a video: plays the exercise once from the top and records a 1080x1920 (9:16) canvas plus
+// exactly what you hear (AU.final -> a MediaStreamDestination). Clean engraving (white page, black notes, no Sales
+// Panel look, no selection, marks or interval rows): the whole exercise on one line (SCORE.layout(..., {one:true}))
+// rendered once as an image at 1080 px per three bars, sliding so the playhead sits 40% across, and below it the
+// live Lissajous scope (SCOPE.paint). MP4 where the browser records it (Safari), else WebM. The SVG is drawn into the
+// canvas as an image, which can't see the page's web fonts, so the clef/accidental and label fonts (shipped with the
+// app in pwa/) are inlined as data URLs.
+const VIDEO = (() => {
+  const W = 1080, H = 1920, NS = 'http://www.w3.org/2000/svg';
+  const PAL = { ink: '#111418', ink2: '#2b3036', mute: '#6b7178', bg: '#ffffff', bg1: '#ffffff', bg2: '#f1f3f5', bg3: '#c9ced3',
+    blue: '#1e63b5', red: '#c0392b', orange: '#d9822b', green: '#2f8a4c', yellow: '#b58900', purple: '#7b4bb5', aqua: '#2a8a86', gray: '#7b838b' };
+  let fonts = null, busy = false;
+  // the fonts ship with the app (pwa/*.woff2, OFL: Noto Music for clefs/accidentals, Source Sans 3 for labels),
+  // same-origin, inlined into the SVG as data URLs
+  const FONTS = [['Noto Music', 'noto-music-music.woff2', 400], ['Noto Music', 'noto-music-latin.woff2', 400],
+    ['Source Sans 3', 'source-sans-3-400.woff2', 400], ['Source Sans 3', 'source-sans-3-600.woff2', 600]];
+  async function fontCSS() {
+    if (fonts !== null) return fonts;
+    let css = '';
+    for (const [fam, file, wt] of FONTS) {
+      try {
+        const r = await fetch(new URL(file, location.href)); if (!r.ok) continue;
+        const d = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); r.blob().then(b => fr.readAsDataURL(b)) });
+        css += `@font-face{font-family:"${fam}";font-weight:${wt};src:url(${d}) format("woff2")}`;
+      } catch (e) { }
+    }
+    // the page's stylesheet (which sets these fonts on the live score) doesn't reach an SVG drawn as an image
+    css += 'text.clef,text.acc,.rc{font-family:"Noto Music",serif}text.fig,text.vlab{font-family:"Source Sans 3",sans-serif}';
+    return fonts = css;
+  }
+  async function scoreImage(sp, k) {
+    const g = SCORE.layout(sp, 393, 250, { one: true });
+    const svg = document.createElementNS(NS, 'svg');
+    SCORE.draw(svg, sp, g);
+    let src = svg.outerHTML.replace(/var\(--([a-z0-9]+)[^)]*\)/g, (m, n) => PAL[n] || PAL.ink);
+    const css = await fontCSS();
+    src = src.replace(/^<svg[^>]*>/, `<svg xmlns="${NS}" width="${Math.ceil(g.W * k)}" height="${Math.ceil(g.H * k)}" viewBox="0 0 ${g.W} ${g.H}"><style>${css}</style>`);
+    const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url });
+    return { img, g, url };
+  }
+  function pickType() {
+    // H.264 MP4 first (Safari; plays and posts anywhere); otherwise WebM. Plain 'video/mp4' comes last: Chrome
+    // accepts it but records VP9 inside, which iPhones may not play
+    const T = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    return T.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  }
+  function overlay() {
+    const o = document.createElement('div'); o.className = 'vid-ov';
+    o.innerHTML = `<div class="vid-box"><div class="vid-head"><b id="vid-title">Recording…</b><button class="btn mini" id="vid-x">Cancel</button></div>
+      <div class="vid-stage"></div><div class="vid-bar"><i id="vid-prog"></i></div><div class="vid-act" id="vid-act"></div></div>`;
+    document.body.appendChild(o); return o;
+  }
+  // sp: the editor's spec; play(): starts playback from the top; playing(): still sounding?; stop(): stops it; name: file name
+  async function make({ sp, play, playing, stop, name }) {
+    if (busy) return;
+    const c = AU.get();
+    if (!c || !AU.final || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      if (typeof toast === 'function') toast('This browser can\'t record video here.', 4000); return;
+    }
+    busy = true;
+    const o = overlay(), cv = document.createElement('canvas'); cv.width = W; cv.height = H; o.querySelector('.vid-stage').appendChild(cv);
+    let cancelled = false, rec = null, dest = null, raf = 0;
+    const finish = () => { busy = false; cancelAnimationFrame(raf); if (dest) { try { AU.final.disconnect(dest) } catch (e) { } } };
+    o.querySelector('#vid-x').onclick = () => { cancelled = true; try { stop() } catch (e) { } if (rec && rec.state !== 'inactive') rec.stop(); else { finish(); o.remove() } };
+    const k = W / 393, x = cv.getContext('2d');
+    const { img, g, url } = await scoreImage({ ...sp, sel: null, marks: [], pairs: [], rcells: null }, k);
+    // the music is the focus (Izzy): the score strip sits in the vertical middle; the scope is a small afterthought,
+    // centred in the space under it
+    const SH = Math.min(img.height, 760), SY = Math.round((H - SH) / 2), scopeR = 110, scopeY = Math.round(SY + SH + (H - SY - SH) / 2);
+    const total = sp.bars * 8, pk = { x: 0, y: 0 };
+    let t0 = 0, started = false, endAt = 0;
+    const draw = () => {
+      const t = started && AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : 0;
+      x.fillStyle = PAL.bg; x.fillRect(0, 0, W, H);
+      const px = SCORE.pos(g, Math.min(t, total)).x * k;
+      const off = Math.max(0, Math.min(px - W * 0.4, img.width - W));
+      x.drawImage(img, -off, SY + (SH - img.height) / 2);
+      if (started && t <= total) { x.fillStyle = 'rgba(217,130,43,.16)'; x.fillRect(px - off - 14, SY, 28, SH) }
+      // scope: faint cross, then the live figure
+      x.strokeStyle = 'rgba(17,20,24,.08)'; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(W / 2, scopeY - scopeR); x.lineTo(W / 2, scopeY + scopeR); x.moveTo(W / 2 - scopeR, scopeY); x.lineTo(W / 2 + scopeR, scopeY); x.stroke();
+      x.strokeStyle = 'rgba(17,20,24,.55)'; x.lineWidth = 1.6; x.lineJoin = 'round';
+      if (started) SCOPE.paint(x, W / 2, scopeY, scopeR * 0.92, pk);
+      const pr = o.querySelector('#vid-prog'); if (pr) pr.style.width = Math.min(100, t / total * 100) + '%';
+    };
+    draw();
+    dest = c.createMediaStreamDestination(); AU.final.connect(dest);
+    const type = pickType(), stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : { videoBitsPerSecond: 6e6 });
+    const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
+    rec.onstop = () => {
+      finish(); URL.revokeObjectURL(url);
+      if (cancelled || !chunks.length) { o.remove(); return }
+      const mime = rec.mimeType || type || 'video/webm', ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type: mime }), vu = URL.createObjectURL(blob), file = `${name}.${ext}`;
+      o.querySelector('#vid-title').textContent = 'Your video';
+      o.querySelector('.vid-stage').innerHTML = `<video src="${vu}" controls playsinline></video>`;
+      const act = o.querySelector('#vid-act');
+      act.innerHTML = `<a class="btn" href="${vu}" download="${file}">Save ${ext.toUpperCase()}</a>` +
+        (navigator.canShare && navigator.canShare({ files: [new File([blob], file, { type: mime })] }) ? `<button class="btn" id="vid-share">Share…</button>` : '') +
+        (ext === 'webm' ? `<span class="vid-note">This browser records WebM. Safari on iPhone records MP4, which posts anywhere.</span>` : '');
+      const sh = o.querySelector('#vid-share'); if (sh) sh.onclick = () => navigator.share({ files: [new File([blob], file, { type: mime })] }).catch(() => { });
+      const xb = o.querySelector('#vid-x'); xb.textContent = 'Close'; xb.onclick = () => { URL.revokeObjectURL(vu); o.remove() };
+    };
+    rec.start(250);
+    // a beat of silence on screen, then play from the top; stop 1.5 s after the music ends (the room's tail)
+    setTimeout(() => { if (cancelled) return; play(); t0 = performance.now(); started = true }, 600);
+    const loop = () => {
+      draw();
+      if (started && !playing() && !endAt) endAt = performance.now() + 1500;
+      if (endAt && performance.now() > endAt) { if (rec.state !== 'inactive') rec.stop(); return }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  }
+  return { make };
+})();
+if (typeof window !== 'undefined') window.VIDEO = VIDEO;
 const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(document.body.classList.contains('phone') ? 60 : 150, w.clientHeight - 2)] };
 
 // ---------------------------------------------------------------- two-voice species (levels 1-8)
@@ -1287,6 +1420,7 @@ const CPV = (() => {
     else if (k === 'del') setNote(null);
     else if (k === 'clear') clearAll();
     else if (k === 'play') play();
+    else if (k === 'video') { if (playing.length) stop(); VIDEO.make({ sp: spec(), play: () => play(true), playing: () => playing.length > 0, stop, name: 'counterpoint-' + new Date().toISOString().slice(0, 10) }) }
     else if (k === 'check') check();
     else if (k === 'model') {
       if (!showModel && !s.solved) confirmBox('Show the model answer?', 'You can still solve it yourself afterwards.').then(y => { if (y) { showModel = true; refresh() } });
@@ -1726,6 +1860,7 @@ const PLV = (() => {
     else if (k === 'del') setNote(null);
     else if (k === 'clear') clearAll();
     else if (k === 'play') play();
+    else if (k === 'video') { if (playing.length) stop(); VIDEO.make({ sp: spec(), play: () => play(true), playing: () => playing.length > 0, stop, name: 'counterpoint-' + new Date().toISOString().slice(0, 10) }) }
     else if (k === 'check') check();
     else if (k === 'model') {
       if (!showModel && !s.solved) confirmBox('Show the model answer?', 'You can still solve it yourself afterwards.').then(y => { if (y) { showModel = true; refresh() } });

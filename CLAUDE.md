@@ -53,6 +53,19 @@ follow this file. Izzy solves in the app on GitHub Pages; **never show answers i
   spelling) to the lowest written note (`SCOPE.set` gets the editor's `passage(0)`). Play timers call `SCOPE.at`, stop
   calls `SCOPE.back`. Placement: phones = beside the minimap (`.cp-minirow`); wider screens = `#cp-scope-slot`, a
   square right of the note keys (`SCOPE.place` moves the one canvas). Tap to cover the score box (`body.scope-big`).
+  **Score video** (`VIDEO`, Izzy 2026-12-15, "for when I'm proud of my work"; ⋯ → Make a video, both editors' `cmd('video')`):
+  plays from the top once and records a 1080x1920 canvas + exactly what you hear (`AU.final` -> MediaStreamDestination)
+  with MediaRecorder: H.264 MP4 where possible (Safari), else WebM (plain 'video/mp4' last: Chrome records VP9 in it).
+  Izzy's choices: vertical 9:16, clean engraving (white, no selection/marks/interval rows: `pairs: []`), the MUSIC
+  vertically centred (her correction: the scope is "an afterthought"), a small Lissajous (r 110 px, `SCOPE.paint`)
+  under it. The one-line score (`SCORE.layout(.., {one:true})`) is serialized to an SVG image once (CSS vars swapped for
+  `VIDEO.PAL`, fonts inlined as data URLs: an SVG drawn as an image can't see the page's fonts or stylesheet) and
+  slides so the playhead sits 40% across. Overlay shows the live canvas, then Save / Share (navigator.share files).
+  **Fonts**: Noto Music now ships with the app (`pwa/noto-music-*.woff2`, Source Sans 3 400/600 too, OFL in
+  `pwa/fonts-OFL.txt`, from npm @fontsource; `build_app.py` copies them next to build/index.html) instead of Google
+  Fonts, so the app and the video draw the same glyphs. Clefs placed from measured metrics (𝄞 4.0 ls at top+3.9 ls,
+  𝄢 4.25 ls at top+3.73 ls; the bass clef used to sit a space above its staff), `leftU` 4.7.
+  The ⋯ menu sits in the dark totals bar: `.tbar .drop` resets its text colour (it inherited near-white, unreadable).
   `boxSize` no longer floors the height at 150 on phones (that clipped 4-voice scores).
   Not done: the clef scrolls away with bar 1 (a pinned clef was an idea, not asked for). Check with
   screenshots at 375x812 and 390x640 (chrome-b on). **Standalone home-screen version** (Izzy, 2026-12-14): inside claude.ai the app is a
