@@ -40,13 +40,15 @@ follow this file. Izzy solves in the app on GitHub Pages; **never show answers i
   after it (the cursor while editing, the playhead while playing). `SCORE.mini` draws the minimap under it (`#cp-mini`:
   every voice's contour, the edited voice in blue, a box for the view; tap/drag to move), and a ResizeObserver
   redraws (`SCORE._redraw`) when rows above the box come and go. Slimmer keypad; key line and voice buttons share a row.
-  **Lissajous scope** (`SCOPE`, Izzy, 2026-12-14): bass on x, every other voice summed on y. During playback it
-  draws the REAL audio (Izzy: "actually analyzing whatever audio is playing"): `AU.scopeX` / `AU.scopeY` analysers
-  tapped dry (before the room) from each sung run's `sum` node or each plain tone (`AU.tap(v)`). Routing (Izzy): the
-  LOWEST WRITTEN pitch sounding is x, everything else y, re-decided at every onset (`AU.taps`: per voice a split into
-  an x gain and a y gain, switched by automation), so an unwritten bass leaves e.g. tenor vs alto+soprano. Each side sits behind two low-passes set per passage at `AU.SCOPEF` (1.3) x that side's
-  highest note: the raw "ah" is mostly formant overtones and drew a scribble. So it shows the tuning, the vibrato
-  (strands) and the glides. Per-axis auto gain (peak, slow fall). Editing or paused (Izzy kept it): a steady preview,
+  **Lissajous scope** (`SCOPE`, Izzy, 2026-12-14): lowest written pitch on x, every other voice summed on y. During
+  playback (Izzy's design): every voice has a SILENT SINE TWIN running in parallel, with exactly its pitch moves
+  (`AU.sing`: the same frequency automation via `FQ()`, incl. glides, plus the vibrato LFO `dep` and the choir bend
+  `bus` on its detune; `AU.tone`: same pitch and bend), but no vowel, breath or room. Twins feed only the scope taps
+  (`AU.tap(v)` -> `AU.taps`: per voice a split into an x gain and a y gain, switched at every onset so the lowest
+  WRITTEN pitch sounding is x; an unwritten bass leaves e.g. tenor vs alto+soprano) -> `AU.scopeX` / `AU.scopeY`
+  analysers -> a silent gain into the destination. So the scope moves in real time with the tuning, vibrato and glides
+  but draws clean figures. (Analysing the real singer audio drew a scribble: the "ah" is mostly formant overtones;
+  low-passing it was the step before this.) Per-axis auto gain. Editing or paused (Izzy kept it): a steady preview,
   sines at `AU.freqs()` of the editor's `passage(0)` at the cursor (`SCOPE.set`). Play timers call `SCOPE.at`, stop
   calls `SCOPE.back`. Placement: phones = beside the minimap (`.cp-minirow`); wider screens = `#cp-scope-slot`, a
   square right of the note keys (`SCOPE.place` moves the one canvas). Tap to cover the score box (`body.scope-big`).

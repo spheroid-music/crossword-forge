@@ -50,10 +50,6 @@ const AU = {
       this.scopeX = c.createAnalyser(); this.scopeY = c.createAnalyser();
       const mute0 = c.createGain(); mute0.gain.value = 0; mute0.connect(c.destination);
       for (const a of [this.scopeX, this.scopeY]) { a.fftSize = 2048; a.connect(mute0) }
-      // the taps go through two low-passes each (set per passage in play(), just above that side's highest note):
-      // the raw "ah" is mostly formant overtones and draws a scribble; filtered, the scope sees the fundamentals
-      const lp2 = a => { const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = f2.type = 'lowpass'; f1.Q.value = f2.Q.value = 0.6; f1.connect(f2); f2.connect(a); return [f1, f2] };
-      this.scopeLX = lp2(this.scopeX); this.scopeLY = lp2(this.scopeY);
       // the room: a generated impulse response, no file to download. Stereo noise with an exponential decay
       // (RT60 = ROOM.rt), a short pre-delay, and a one-pole low-pass that closes as the tail goes on, since high
       // frequencies die first in a stone room. Two independent channels give width.
@@ -251,28 +247,24 @@ const AU = {
     });
     // scope routing (Izzy): at every onset, the LOWEST WRITTEN pitch sounding goes to x and every other voice to y,
     // so with the bass still unwritten the tenor is x against the alto and soprano. Each voice gets a tap that splits
-    // into an x gain and a y gain, switched at the onsets; the scope filters sit just above the highest note each side
-    // will get.
+    // into an x gain and a y gain, switched at the onsets. What feeds a tap is the voice's silent sine twin (sing/tone).
     this.taps = new Map();
-    if (this.get() && this.scopeLX) {
+    if (this.get() && this.scopeX) {
       const c0 = this.ctx.currentTime, snd = list.map((x, i) => i).filter(i => !list[i].mute);
       for (const i of snd) {
         const v = list[i].v; if (this.taps.has(v)) continue;
         const tin = this.ctx.createGain(), gx = this.ctx.createGain(), gy = this.ctx.createGain();
-        tin.connect(gx); tin.connect(gy); gx.connect(this.scopeLX[0]); gy.connect(this.scopeLY[0]);
+        tin.connect(gx); tin.connect(gy);
         gx.gain.value = 0; gy.gain.value = 1; this.taps.set(v, { i: tin, gx, gy });
+        gx.connect(this.scopeX); gy.connect(this.scopeY);
       }
-      let hx = 0, hy = 0;
       const ons = [...new Set(snd.map(i => list[i].a))].sort((a, b) => a - b);
       for (const a of ons) {
         const now = snd.filter(i => list[i].a <= a && a < list[i].b);
         if (!now.length) continue;
         const lo = now.reduce((m, i) => hz[i] < hz[m] ? i : m), at = c0 + Math.max(0, list[snd.find(i => list[i].a === a)].t);
         for (const [v, q] of this.taps) { const isX = v === list[lo].v; q.gx.gain.setValueAtTime(isX ? 1 : 0, at); q.gy.gain.setValueAtTime(isX ? 0 : 1, at) }
-        for (const i of now) if (i === lo) hx = Math.max(hx, hz[i]); else hy = Math.max(hy, hz[i]);
       }
-      const setF = (L, h) => L.forEach(b => b.frequency.setValueAtTime(Math.max(80, (h || 400) * this.SCOPEF), c0));
-      setF(this.scopeLX, hx); setF(this.scopeLY, hy);
     }
     const c = this.get(), B = f.bend; let bus = null;
     if (c && B && Math.abs(B.d) > 0.05 && c.createConstantSource) {
@@ -307,7 +299,6 @@ const AU = {
   },
   // the scope tap a voice feeds (play() switches it between x and y at every onset)
   tap(v) { const q = this.taps && this.taps.get(v); return q ? q.i : null },
-  SCOPEF: 1.3, // scope low-pass = this x the side's highest note (Infinity-ish = raw audio)
   // Settings → Counterpoint sound: 'voices' (default, sung) or 'plain' (the old tones)
   voices() { return !(typeof S !== 'undefined' && S.voice === 'plain') },
   // sung playback. Each voice's legato run is ONE oscillator (a singer doesn't restart the tone per note), so:
@@ -363,7 +354,6 @@ const AU = {
         // the chain: source -> g (level) -> lp (brightness, follows level) -> this run's "ah" formant bank -> voice bus
         //            breath noise -> hp -> bg (its own envelope) -> the same formant bank, so the breath is vowel-shaped
         const F = this.FORM[reg], bank = c.createGain(), sum = c.createGain(); sum.gain.value = 2.9; sum.connect(this.voxBus);
-        const tp = this.tap(x0.v); if (tp) sum.connect(tp);
         let f1 = null;
         for (const [fhz, amp] of F) {
           const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fhz; bp.Q.value = fhz / (60 + fhz * 0.04);
@@ -378,6 +368,11 @@ const AU = {
         o.setPeriodicWave(this.waves.vox); o.connect(g); g.connect(lp); lp.connect(bank);
         lfo.type = 'sine'; lfo.frequency.value = rate; lfo.connect(dep); dep.connect(o.detune); dep.gain.value = 0;
         if (bus) bus.connect(o.detune);
+        // the scope's twin (Izzy): a pure sine, never heard, with exactly this singer's pitch moves (the same
+        // frequency automation, vibrato and choir bend) but no vowel, breath or room, feeding only the scope tap
+        const tp = this.tap(x0.v), os = tp ? c.createOscillator() : null, gs = os ? c.createGain() : null;
+        if (os) { os.type = 'sine'; dep.connect(os.detune); if (bus) bus.connect(os.detune); os.connect(gs); gs.connect(tp) }
+        const FQ = (m, v, t) => { o.frequency[m](v, t); if (os) os.frequency[m](v, t) };
         const vol = (x0.vol || 0.12) * 1.0, T = i => now + list[i].t;
         // level envelope: every point moves the gain and the brightness together (louder = brighter, like a voice)
         const B = this.BR, base = B[reg], fc = v => Math.max(B.min, base * Math.pow(Math.max(v, 0) / vol, B.k));
@@ -392,7 +387,8 @@ const AU = {
         // slot of note k: from its start to the next note's start (or its own duration for the last one)
         const end = k => k + 1 < run.length ? T(run[k + 1]) : T(run[k]) + list[run[k]].dur;
         const t0 = T(run[0]);
-        o.frequency.setValueAtTime(hz[run[0]], t0);
+        FQ('setValueAtTime', hz[run[0]], t0);
+        if (gs) { gs.gain.setValueAtTime(0, t0); gs.gain.linearRampToValueAtTime(1, t0 + 0.06) }
         env(0, t0, true); env(vol * 0.8, t0 + 0.06);
         // no breath attack (Izzy): the breath only lives inside the tone, fading in with it
         bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.steady, t0 + 0.06);
@@ -408,8 +404,8 @@ const AU = {
             env(vol * 0.85, s0); env(vol * (same ? 0.4 : 0.68), s0 + 0.03); env(vol * 0.82, s0 + 0.09);
             if (!same) {
               const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
-              o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
-              o.frequency.exponentialRampToValueAtTime(hz[i], s0 + 0.6 * gl);
+              FQ('setValueAtTime', hz[p], s0 - 0.4 * gl);
+              FQ('exponentialRampToValueAtTime', hz[i], s0 + 0.6 * gl);
             }
             tuneF1(hz[i], s0);
           }
@@ -441,6 +437,7 @@ const AU = {
         bg.gain.setTargetAtTime(0, tEnd, 0.03);
         o.start(t0); lfo.start(t0); nz.start(t0, Math.random() * 1.5); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15); nz.stop(tEnd + 0.2);
         out.push(o, lfo, nz);
+        if (os) { gs.gain.setValueAtTime(1, tEnd); gs.gain.linearRampToValueAtTime(0, tEnd + 0.07); os.start(t0); os.stop(tEnd + 0.15); out.push(os) }
       }
     }
     return out;
@@ -463,8 +460,15 @@ const AU = {
     // 'triangle' (your notes) and 'sine' (given notes) use the custom timbres
     const w = this.waves && (type === 'triangle' ? this.waves.bright : type === 'sine' ? this.waves.warm : null);
     if (w) o.setPeriodicWave(w); else o.type = type;
-    o.frequency.value = f; if (bus) bus.connect(o.detune); o.connect(g); g.connect(this.out || c.destination); if (tap) g.connect(tap);
+    o.frequency.value = f; if (bus) bus.connect(o.detune); o.connect(g); g.connect(this.out || c.destination);
     const t0 = c.currentTime + t;
+    // the scope's silent sine twin (same pitch, same bend, same on/off)
+    if (tap) {
+      const os = c.createOscillator(), gs = c.createGain(); os.type = 'sine'; os.frequency.value = f; if (bus) bus.connect(os.detune);
+      os.connect(gs); gs.connect(tap); gs.gain.setValueAtTime(0, t0); gs.gain.linearRampToValueAtTime(1, t0 + 0.012);
+      gs.gain.setTargetAtTime(0, t0 + Math.max(0.05, dur - 0.06), 0.03); os.start(t0); os.stop(t0 + dur + 0.3);
+      o.addEventListener('ended', () => { try { os.stop() } catch (e) { } });
+    }
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
     g.gain.setTargetAtTime(vol * 0.55, t0 + 0.05, 0.25); g.gain.setTargetAtTime(0, t0 + Math.max(0.05, dur - 0.06), 0.03);
     o.start(t0); o.stop(t0 + dur + 0.3);
@@ -833,12 +837,13 @@ const SCORE = (() => {
   return { layout, draw, hit, pos, playhead, nearest, reveal, mini };
 })();
 
-// Lissajous scope (Izzy, 2026-12-14). During playback: the real audio. x = the bass singer's own signal, y = every
-// other singer summed (AU.scopeX / AU.scopeY analysers, tapped dry before the room, each behind a low-pass just above
-// that side's highest note, AU.SCOPEF, since the raw vowel is mostly formant overtones and drew a scribble). So it
-// shows what you hear: the tuning (pure intervals hold still, tempered ones turn at their beat rate), vibrato and
-// glides. Each axis is scaled by its own recent peak. Editing or paused: the steady preview (set/preview). Phones:
-// beside the minimap; wider screens: right of the note keys. Tap it to cover the score box, tap again to go back.
+// Lissajous scope (Izzy, 2026-12-14). During playback: every voice has a silent sine twin running alongside it with
+// exactly its pitch moves (frequency automation incl. glides, the vibrato LFO, the choir bend; no vowel, breath or
+// room), and the scope analyses those (AU.scopeX = the lowest written pitch sounding, AU.scopeY = the others summed,
+// re-routed at every onset). So it moves in real time with the tuning, vibrato and glides, but draws clean figures:
+// pure intervals hold still, tempered ones turn at their beat rate. Per-axis auto gain. Editing or paused: a steady
+// preview (set/preview). Phones: beside the minimap; wider screens: right of the note keys. Tap it to cover the score
+// box, tap again to go back.
 const SCOPE = (() => {
   let raf = 0, live = false, pkX = 0, pkY = 0, bx = null, by = null;
   let items = [], f = [], key = '', t = 0;
