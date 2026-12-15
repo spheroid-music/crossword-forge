@@ -80,6 +80,8 @@ follow this file. Izzy solves in the app on GitHub Pages; **never show answers i
   Diminished scale = whole-half by default.
 - Code style: performance-heavy work goes in **Rust** (`engine/`); Python is glue only.
 
+- `docs/counterpoint-handbook.md`: the counterpoint decisions, rulings and lessons in one place (for new projects).
+
 ## Session setup (about 1 minute)
 ```bash
 scripts/setup.sh          # fetches the Nexus word list, builds the Rust engine
