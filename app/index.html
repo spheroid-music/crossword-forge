@@ -415,8 +415,11 @@ body.phone.touch .staffwrap{flex:1 1 120px;min-height:120px;overflow-x:auto;over
 body.phone .staffwrap::-webkit-scrollbar{display:none}
 body.phone .staffwrap svg{flex:none;max-width:none;width:auto;height:auto}
 /* minimap under the one-line score (SCORE.mini) */
-.cp-mini{display:none}
-body.phone .cp-mini{display:block;position:relative;height:30px;margin-top:4px;background:var(--cell);border:1px solid var(--bg3);border-radius:4px;overflow:hidden;touch-action:none;flex:none}
+.cp-minirow{display:none}
+body.scope-big .staffwrap{visibility:hidden}
+body.phone .cp-minirow{display:flex;gap:6px;margin-top:4px;flex:none;height:44px}
+.cp-scope{flex:none;width:44px;height:44px;cursor:pointer;background:var(--cell);border:1px solid var(--bg3);border-radius:4px}
+body.phone .cp-mini{flex:1 1 auto;min-width:0;position:relative;height:auto;background:var(--cell);border:1px solid var(--bg3);border-radius:4px;overflow:hidden;touch-action:none}
 .cp-mini svg{display:block;width:100%;height:100%}
 .cp-mini .mbar{stroke:var(--bg3);stroke-width:1;vector-effect:non-scaling-stroke}
 .cp-mini .mline{fill:none;stroke:var(--ink2);stroke-width:2;opacity:.55;vector-effect:non-scaling-stroke}
@@ -531,7 +534,7 @@ body.phone .tbar{position:sticky;bottom:0;z-index:20}
     <div class="hunt-wrap" id="cp-hunt" hidden></div>
     <div class="cp-rhythm" id="cp-rhythm"></div>
     <div class="staffwrap" id="cp-wrap"><svg id="cp-staff" aria-label="Staff"></svg></div>
-    <div class="cp-mini" id="cp-mini" aria-hidden="true"></div>
+    <div class="cp-minirow"><div class="cp-mini" id="cp-mini" aria-hidden="true"></div><canvas class="cp-scope" id="cp-scope" aria-label="Lissajous scope"></canvas></div>
     <div class="cp-keys" id="cp-rhy" hidden></div>
     <div class="cp-keys cp-edit">
       <button class="nk" data-c="L0">C</button><button class="nk" data-c="L1">D</button><button class="nk" data-c="L2">E</button><button class="nk" data-c="L3">F</button><button class="nk" data-c="L4">G</button><button class="nk" data-c="L5">A</button><button class="nk" data-c="L6">B</button>

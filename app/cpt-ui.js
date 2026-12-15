@@ -520,7 +520,7 @@ const SCORE = (() => {
       // phones (Izzy, 2026-12-14): the whole exercise on ONE line that slides sideways (SCORE.reveal keeps the
       // current bar in the middle, with the bar before and after it in view), sized by the box height; the
       // minimap under it (SCORE.mini) shows every voice's contour and where the view is
-      const ls = Math.max(4.6, Math.min((H - 6) / U, 10)), left = leftU * ls;
+      const ls = Math.max(4.2, Math.min((H - 6) / U, 10)), left = leftU * ls;
       const bw0 = Math.max(barU * ls, (W - 8) / 3);
       return { ls, U, n: 1, per: spec.bars, sys: [spec.bars], start: [0], bw: [bw0], left, barW: bw0, ppe: (bw0 - 2.1 * ls) / 8,
         W: Math.ceil(left + spec.bars * bw0 + ls + 8), H: U * ls + 2, top, gap, rc, figs, ns, staffOf, bars: spec.bars, one: true };
@@ -615,7 +615,7 @@ const SCORE = (() => {
       const b = Math.max(0, Math.min(g.bars - 1, Math.floor(t / 8)));
       const x = b <= 1 ? 0 : g.left + (b - 1) * g.bw[0] - Math.max(0, (wrap.clientWidth - 3 * g.bw[0]) / 2);
       const L = Math.max(0, Math.min(Math.round(x), wrap.scrollWidth - wrap.clientWidth));
-      if (Math.abs(L - (wrap._goal ?? wrap.scrollLeft)) > 2) { wrap._goal = L; wrap.scrollTo({ left: L, behavior: 'smooth' }) }
+      if (Math.abs(L - wrap.scrollLeft) > 2 && L !== wrap._goal) { wrap._goal = L; wrap.scrollTo({ left: L, behavior: 'smooth' }); setTimeout(() => { if (wrap._goal === L) wrap._goal = undefined }, 600) }
       return;
     }
     const k = svg.clientWidth / g.W, s = sysOf(g, Math.min(g.bars - 1, Math.floor(t / 8)));
@@ -793,7 +793,80 @@ const SCORE = (() => {
   }
   return { layout, draw, hit, pos, playhead, nearest, reveal, mini };
 })();
-const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(150, w.clientHeight - 2)] };
+
+// Lissajous scope (Izzy, 2026-12-14), phones, beside the minimap. x = the bass, y = every upper voice summed (sines),
+// at the cursor while editing (works on mute) or at the playhead while playing. The frequencies are AU.freqs() of the
+// same passage playback uses, so the picture shows the current tuning: a sonority in pure ratios (4:5:6 ...) repeats
+// at its common period, so the figure is closed and stands still; a tempered interval drifts at its real beat rate
+// (an equal-tempered fifth on A220 turns about 0.75 times a second). Dissonances draw as dense tangles.
+// The choir drift bend moves every voice together, so it doesn't change the picture and is left out.
+// Drawing: 16 bass cycles from the current wall-clock time, 1600 points, one requestAnimationFrame loop that stops
+// when fewer than two notes sound or the canvas is hidden. Look: plain dark line on the card (Sales Panel disguise).
+const SCOPE = (() => {
+  let items = [], f = [], key = '', t = 0, cur = 0, raf = 0;
+  const CYC = 16, N = 1600;
+  function set(list, at) {
+    const k = AU.tuning() + '|' + list.filter(x => !x.cont).map(x => `${x.v},${x.n.d},${x.n.a || 0},${x.a},${x.b}`).join(';');
+    if (k !== key) { key = k; items = list.filter(x => !x.cont); f = items.length ? AU.freqs(items) : [] }
+    cur = at; t = at; kick();
+  }
+  function at(x) { t = x; kick() }
+  function back() { t = cur; kick() }
+  function sounding() {
+    const out = [];
+    items.forEach((x, i) => { if (x.a <= t + 1e-6 && t < x.b && f[i]) out.push(f[i]) });
+    return out.sort((a, b) => a - b);
+  }
+  function kick() { if (!raf && typeof requestAnimationFrame !== 'undefined') raf = requestAnimationFrame(frame) }
+  // tap the scope: it covers the score box (the score is hidden under it); tap again to go back
+  function place() {
+    const cv = document.getElementById('cp-scope'), wrap = document.getElementById('cp-wrap');
+    if (!cv || !wrap) return;
+    const big = document.body.classList.contains('scope-big') && wrap.offsetParent;
+    if (big) {
+      const r = wrap.getBoundingClientRect();
+      Object.assign(cv.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 30 });
+    } else cv.removeAttribute('style');
+    kick();
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    if (!ev.target.closest || !ev.target.closest('#cp-scope')) return;
+    document.body.classList.toggle('scope-big'); place();
+  });
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (document.body.classList.contains('scope-big')) place() });
+  function frame(now) {
+    raf = 0;
+    const cv = document.getElementById('cp-scope');
+    if (!cv || !cv.getClientRects().length) return; // hidden (offsetParent is null for the fixed big scope)
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr) }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.42;
+    c.strokeStyle = 'rgba(42,46,51,.12)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.stroke();
+    const fs = sounding();
+    if (!fs.length) return;
+    const fb = fs[0], up = fs.slice(1), T0 = now / 1000, Tw = CYC / fb;
+    // phase = fract(f * T0) first, so a long-running clock doesn't eat the precision
+    const p0 = up.map(fu => (fu * T0) % 1), b0 = (fb * T0) % 1, TAU = 2 * Math.PI;
+    c.strokeStyle = 'rgba(42,46,51,.85)'; c.lineWidth = r > 60 ? 1.3 : 1; c.lineJoin = 'round';
+    c.beginPath();
+    for (let k = 0; k <= N; k++) {
+      const tau = Tw * k / N, x = Math.sin(TAU * (b0 + fb * tau));
+      let y = 0;
+      for (let j = 0; j < up.length; j++) y += Math.sin(TAU * (p0[j] + up[j] * tau));
+      if (up.length) y /= up.length;
+      const X = cx + r * x, Y = cy - r * y;
+      if (k) c.lineTo(X, Y); else c.moveTo(X, Y);
+    }
+    c.stroke();
+    if (up.length) raf = requestAnimationFrame(frame);
+  }
+  return { set, at, back, place };
+})();
+if (typeof window !== 'undefined') window.SCOPE = SCOPE;
+const boxSize = () => { const w = $('cp-wrap'); return [Math.max(240, w.clientWidth - 2), Math.max(document.body.classList.contains('phone') ? 60 : 150, w.clientHeight - 2)] };
 
 // ---------------------------------------------------------------- two-voice species (levels 1-8)
 // ---------------------------------------------------------------- fifth species: rhythm chosen as you go
@@ -1033,6 +1106,7 @@ const CPV = (() => {
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
     SCORE.mini(sp, g); SCORE._redraw = draw;
+    if (g && g.one) { SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place() }
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
@@ -1097,13 +1171,11 @@ const CPV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶\uFE0E Play' }
-  // plays from the start of the highlighted bar (or from the top)
-  function play(fromTop) {
-    if (playing.length) { stop(); return }
-    const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8;
+  function stop() { SCOPE.back(); AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; $('cp-play').textContent = '▶\uFE0E Play' }
+  // the whole passage as AU.play items (so a bar tunes the same wherever playback starts); notes before s0 are muted.
+  // SCOPE uses the same list (s0 = 0) so the scope shows exactly the tuning playback would use
+  function passage(s0) {
     const ev = C.build(rhythm(), flat()), e8 = 0.21, list = [];
-    // the whole passage goes to AU.play (so a bar tunes the same wherever playback starts); earlier notes are muted
     ch().cf.forEach((n, b) => list.push({ v: 'cf', n, a: b * 8, b: b * 8 + 8, t: (b * 8 - s0) * e8, dur: 8 * e8 * 0.98, type: 'sine', vol: 0.12, mute: b * 8 < s0 }));
     ev.forEach((e, i) => {
       const cont = e.kind === 't' && e.start === s0;
@@ -1111,13 +1183,20 @@ const CPV = (() => {
       let dur = e.dur; const nx = ev[i + 1]; if (nx && nx.kind === 't') dur += nx.dur;
       list.push({ v: 'u', n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: 'triangle', vol: 0.15, mute: e.start < s0, cont });
     });
+    return list;
+  }
+  // plays from the start of the highlighted bar (or from the top)
+  function play(fromTop) {
+    if (playing.length) { stop(); return }
+    const sl = slots()[sel], s0 = fromTop || readonly() || !sl ? 0 : sl.b * 8, e8 = 0.21;
+    const list = passage(s0);
     playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now(), total = c.cf.length * 8;
     playTimer = setInterval(() => {
       const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > total + 1.5) { stop(); return }
-      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) }
+      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) } SCOPE.at(t)
     }, 40);
   }
 
@@ -1355,6 +1434,7 @@ const PLV = (() => {
     g = SCORE.layout(sp, W, H);
     SCORE.draw($('cp-staff'), sp, g);
     SCORE.mini(sp, g); SCORE._redraw = draw;
+    if (g && g.one) { SCOPE.set(passage(0), sp.sel ? sp.sel.t : 0); SCOPE.place() }
     if (sp.sel) SCORE.reveal(g, sp.sel.t);
   }
   function issueList() {
@@ -1481,30 +1561,36 @@ const PLV = (() => {
     if (CHK.on) { s.checks = (s.checks || 0) + 1; save() }
     refresh();
   }
-  function stop() { AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶\uFE0E Play' }
-  // plays from the start of the highlighted bar (or from the top)
-  function play(fromTop) {
-    if (playing.length) { stop(); return }
-    // the answer level always plays from the top, so you hear the subject and then your answer
-    const sl = slots()[sel], s0 = fromTop === true || readonly() || D.level === 'ans' ? 0 : listen ? listen.t : !sl ? 0 : Math.floor(sl.start / 8) * 8;
+  function stop() { SCOPE.back(); AU.calm(); playing.forEach(o => { try { o.stop() } catch (e) { } }); playing = []; clearInterval(playTimer); const ph = $('cp-ph'); if (ph) ph.innerHTML = ''; const b = $('cp-play'); if (b) b.textContent = '▶\uFE0E Play' }
+  // the whole passage as AU.play items (so a bar tunes the same wherever playback starts); notes before s0 are muted.
+  // list.end = the last eighth. SCOPE uses the same list (s0 = 0)
+  function passage(s0) {
     const evs = events(), e8 = p.cfg.block ? 0.26 : 0.21;
     let end = 0; const list = [];
     evs.forEach((ev, v) => ev.forEach((e, i) => {
       end = Math.max(end, e.start + e.dur);
-      // the whole passage goes to AU.play (so a bar tunes the same wherever playback starts); earlier notes are muted
       const cont = e.kind === 't' && e.start === s0;
       if (!e.p || !(e.kind === 'a' || cont)) return;
       let dur = e.dur; for (let j = i + 1; j < ev.length && ev[j].kind === 't'; j++) dur += ev[j].dur;
       const r = flip ? (v === 1 ? 'us' : 'gv') : role(v, Math.max(0, ev.slice(0, i + 1).filter(x => x.kind === 'a').length - 1));
       list.push({ v, n: e.p, a: e.start, b: e.start + dur, t: (e.start - s0) * e8, dur: dur * e8 * 0.95, type: r === 'us' ? 'triangle' : 'sine', vol: r === 'us' ? 0.13 : 0.1, mute: e.start < s0, cont });
     }));
+    list.end = end;
+    return list;
+  }
+  // plays from the start of the highlighted bar (or from the top)
+  function play(fromTop) {
+    if (playing.length) { stop(); return }
+    // the answer level always plays from the top, so you hear the subject and then your answer
+    const sl = slots()[sel], s0 = fromTop === true || readonly() || D.level === 'ans' ? 0 : listen ? listen.t : !sl ? 0 : Math.floor(sl.start / 8) * 8;
+    const e8 = p.cfg.block ? 0.26 : 0.21, list = passage(s0), end = list.end;
     playing = AU.play(list).filter(Boolean);
     $('cp-play').textContent = '■ Stop';
     const t0 = performance.now();
     playTimer = setInterval(() => {
       const t = AU.timing ? AU.timing.at((performance.now() - t0) / 1000) : s0 + (performance.now() - t0) / 1000 / e8;
       if (t > end + 1.5) { stop(); return }
-      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) }
+      const ph = $('cp-ph'); if (ph && g) { ph.innerHTML = SCORE.playhead(g, t); SCORE.reveal(g, t) } SCOPE.at(t)
     }, 40);
   }
   function cmd(k) {
