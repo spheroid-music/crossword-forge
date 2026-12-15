@@ -305,6 +305,8 @@ const AU = {
   sing(list, hz, bus) {
     const c = this.get(); if (!c) return [];
     const now = c.currentTime, V = this.VX, out = [];
+    // every run's pitch moves, recorded as they're scheduled (SCOPE draws the live vibrato and glides from these)
+    this.track = [];
     const byV = new Map();
     list.forEach((x, i) => { if (x.mute) return; const k = x.v == null ? 0 : x.v; if (!byV.has(k)) byV.set(k, []); byV.get(k).push(i) });
     let vi = 0;
@@ -354,6 +356,7 @@ const AU = {
         const end = k => k + 1 < run.length ? T(run[k + 1]) : T(run[k]) + list[run[k]].dur;
         const t0 = T(run[0]);
         o.frequency.setValueAtTime(hz[run[0]], t0);
+        const FQ = [{ k: 'set', t: t0, v: hz[run[0]] }], DP = [{ k: 'set', t: t0, v: 0 }];
         env(0, t0, true); env(vol * 0.8, t0 + 0.06);
         // no breath attack (Izzy): the breath only lives inside the tone, fading in with it
         bg.gain.setValueAtTime(0, t0); bg.gain.linearRampToValueAtTime(vol * BR.steady, t0 + 0.06);
@@ -371,6 +374,7 @@ const AU = {
               const gl = Math.min(V.glide * (hz[i] > hz[p] ? 1.15 : 0.9), 0.25 * Math.min(pd, d));
               o.frequency.setValueAtTime(hz[p], s0 - 0.4 * gl);
               o.frequency.exponentialRampToValueAtTime(hz[i], s0 + 0.6 * gl);
+              FQ.push({ k: 'set', t: s0 - 0.4 * gl, v: hz[p] }, { k: 'exp', t: s0 + 0.6 * gl, v: hz[i] });
             }
             tuneF1(hz[i], s0);
           }
@@ -383,9 +387,13 @@ const AU = {
             if (full > on) {
               const D = V.depth * (0.85 + Math.random() * 0.3);
               dep.gain.setValueAtTime(0, on); dep.gain.linearRampToValueAtTime(D, full);
+              DP.push({ k: 'set', t: on, v: 0 }, { k: 'lin', t: full, v: D });
               // the fermata's vibrato opens up a little with its crescendo and rides through the cutoff
-              if (fin) dep.gain.linearRampToValueAtTime(D * 1.35, s1);
-              else { dep.gain.setValueAtTime(D, Math.max(full, off - 0.06)); dep.gain.linearRampToValueAtTime(0, off) }
+              if (fin) { dep.gain.linearRampToValueAtTime(D * 1.35, s1); DP.push({ k: 'lin', t: s1, v: D * 1.35 }) }
+              else {
+                dep.gain.setValueAtTime(D, Math.max(full, off - 0.06)); dep.gain.linearRampToValueAtTime(0, off);
+                DP.push({ k: 'set', t: Math.max(full, off - 0.06), v: D }, { k: 'lin', t: off, v: 0 });
+              }
             }
           }
         }
@@ -400,6 +408,7 @@ const AU = {
           env(0, tEnd + 0.09);
         } else { env(vol * 0.8, tEnd - 0.02); env(0, tEnd + 0.07) }
         bg.gain.setTargetAtTime(0, tEnd, 0.03);
+        this.track.push({ v: x0.v, t0, t1: tEnd + 0.05, rate, FQ, DP });
         o.start(t0); lfo.start(t0); nz.start(t0, Math.random() * 1.5); o.stop(tEnd + 0.15); lfo.stop(tEnd + 0.15); nz.stop(tEnd + 0.2);
         out.push(o, lfo, nz);
       }
@@ -803,15 +812,36 @@ const SCORE = (() => {
 // Drawing: 16 bass cycles from the current wall-clock time, 1600 points, one requestAnimationFrame loop that stops
 // when fewer than two notes sound or the canvas is hidden. Look: plain dark line on the card (Sales Panel disguise).
 const SCOPE = (() => {
-  let items = [], f = [], key = '', t = 0, cur = 0, raf = 0;
+  let items = [], f = [], key = '', t = 0, cur = 0, raf = 0, live = false;
+  // live mode (sung playback): each run's real pitch at audio time t, from the moves AU.sing recorded in AU.track:
+  // the glides (FQ, set/exponential ramps) and the vibrato (DP = depth in cents, set/linear ramps, times a sine LFO
+  // at the run's own rate that starts at t0), evaluated exactly as Web Audio evaluates the automation
+  function auto(E, x) {
+    let v = E[0].v, pt = E[0].t;
+    for (const e of E) {
+      if (e.t <= x) { v = e.v; pt = e.t; continue }
+      if (e.k === 'lin') return v + (e.v - v) * (x - pt) / (e.t - pt);
+      if (e.k === 'exp') return v * Math.pow(e.v / v, (x - pt) / (e.t - pt));
+      return v;
+    }
+    return v;
+  }
+  const hzAt = (r, x) => auto(r.FQ, x) * Math.pow(2, auto(r.DP, x) * Math.sin(2 * Math.PI * r.rate * (x - r.t0)) / 1200);
+  // each run's oscillator phase (in cycles), integrated from its start in 1 ms steps and kept between frames, so the
+  // figure turns continuously instead of jumping
+  function phaseAt(r, x) {
+    if (r.pt == null) { r.pt = r.t0; r.ph = 0 }
+    while (r.pt < x) { const dt = Math.min(0.001, x - r.pt); r.ph = (r.ph + hzAt(r, r.pt + dt / 2) * dt) % 1; r.pt += dt }
+    return r.ph;
+  }
   const CYC = 16;
   function set(list, at) {
     const k = AU.tuning() + '|' + list.filter(x => !x.cont).map(x => `${x.v},${x.n.d},${x.n.a || 0},${x.a},${x.b}`).join(';');
     if (k !== key) { key = k; items = list.filter(x => !x.cont); f = items.length ? AU.freqs(items) : [] }
     cur = at; t = at; kick();
   }
-  function at(x) { t = x; kick() }
-  function back() { t = cur; kick() }
+  function at(x) { t = x; live = true; kick() }
+  function back() { t = cur; live = false; kick() }
   function sounding() {
     const out = [];
     items.forEach((x, i) => { if (x.a <= t + 1e-6 && t < x.b && f[i]) out.push(f[i]) });
@@ -852,6 +882,33 @@ const SCOPE = (() => {
     const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.42;
     c.strokeStyle = 'rgba(42,46,51,.12)'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.stroke();
+    // sung playback: draw what the singers are really doing right now (vibrato, glides), from the audio clock
+    const ac = AU.ctx, tr = live && AU.voices() && AU.track;
+    if (tr && ac) {
+      const tn = ac.currentTime, rs = tr.filter(q => q.t0 <= tn && tn < q.t1);
+      if (rs.length) {
+        const ph = rs.map(q => phaseAt(q, tn)), fn = rs.map(q => hzAt(q, tn));
+        const bi = fn.indexOf(Math.min(...fn)), Tw = CYC / fn[bi], N = r > 60 ? 5000 : 1600, dt = Tw / N, TAU = 2 * Math.PI;
+        // frequencies along the window on a 1 ms grid (the vibrato moves slowly next to the waveform)
+        const G = Math.ceil(Tw / 0.001) + 1, fg = rs.map(q => { const a = new Float64Array(G); for (let k = 0; k < G; k++) a[k] = hzAt(q, tn + k * 0.001); return a });
+        const p = ph.slice();
+        c.strokeStyle = 'rgba(42,46,51,.85)'; c.lineWidth = r > 60 ? 1.3 : 1; c.lineJoin = 'round';
+        c.beginPath();
+        for (let k = 0; k <= N; k++) {
+          const x = Math.sin(TAU * p[bi]);
+          let y = 0, n = 0;
+          for (let j = 0; j < rs.length; j++) if (j !== bi) { y += Math.sin(TAU * p[j]); n++ }
+          if (n) y /= n;
+          const X = cx + r * x, Y = cy - r * y;
+          if (k) c.lineTo(X, Y); else c.moveTo(X, Y);
+          const gi = Math.min(G - 1, Math.floor(k * dt / 0.001));
+          for (let j = 0; j < rs.length; j++) p[j] += fg[j][gi] * dt;
+        }
+        c.stroke();
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+    }
     const fs = sounding();
     if (!fs.length) return;
     const fb = fs[0], up = fs.slice(1), T0 = now / 1000, Tw = CYC / fb;
