@@ -75,7 +75,11 @@ const AU = {
       const nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       this.noise = nb;
-    } catch (e) { this.ctx = null }
+    } catch (e) {
+      // say why (it used to fail silently, which hid a Firefox-only problem on 2026-12-14)
+      console.error('[Sales Panel] audio setup failed:', e && e.name, e && e.message, e && e.stack);
+      this.setupError = e; this.ctx = null;
+    }
   },
   // Phones suspend a page's audio when you switch apps, lock the screen or another app plays
   // ('suspended', or 'interrupted' on iOS). Wake it on every use; if it stays stuck, start a
@@ -83,7 +87,14 @@ const AU = {
   get() {
     if (this.ctx && this.ctx.state === 'closed') this.ctx = null;
     if (!this.ctx) this.build();
-    const c = this.ctx; if (!c) return null;
+    const c = this.ctx;
+    if (!c) {
+      // no Web Audio at all (a privacy add-on or setting can hide it per site): say so once instead of failing silently
+      if (!(window.AudioContext || window.webkitAudioContext) && !this.warned && typeof toast === 'function') {
+        this.warned = true; toast('This browser is blocking audio for this page (Web Audio is turned off, often by a privacy add-on).', 6000);
+      }
+      return null;
+    }
     if (c.state !== 'running') {
       try { c.resume().catch(() => { }) } catch (e) { }
       clearTimeout(this.stuck);
