@@ -843,32 +843,30 @@ const SCORE = (() => {
 // exactly its pitch moves (frequency automation incl. glides, the vibrato LFO, the choir bend; no vowel, breath or
 // room), and the scope analyses those (AU.scopeX = the lowest written pitch sounding, AU.scopeY = the others summed,
 // re-routed at every onset). So it moves in real time with the tuning, vibrato and glides, but draws clean figures:
-// pure intervals hold still, tempered ones turn at their beat rate. Per-axis auto gain. Editing or paused: a steady
-// preview (set/preview). Phones: beside the minimap; wider screens: right of the note keys. Tap it to cover the score
+// pure intervals hold still, tempered ones turn at their beat rate. Per-axis auto gain. Editing or paused: an
+// idealized, still preview (set/preview): sines in pure tuning. Phones: beside the minimap; wider screens: right of the note keys. Tap it to cover the score
 // box, tap again to go back.
 const SCOPE = (() => {
   let raf = 0, live = false, pkX = 0, pkY = 0, bx = null, by = null;
-  let items = [], f = [], key = '', t = 0;
-  // editing / paused (Izzy kept it): a preview of the sonority at the cursor, as plain sines at the tuned
-  // frequencies AU.freqs() gives the same passage playback uses. Pure ratios hold still, tempered ones turn.
-  function set(list, at) {
-    const k = AU.tuning() + '|' + list.filter(x => !x.cont).map(x => `${x.v},${x.n.d},${x.n.a || 0},${x.a},${x.b}`).join(';');
-    if (k !== key) { key = k; items = list.filter(x => !x.cont); f = items.length ? AU.freqs(items) : [] }
-    t = at; kick();
-  }
+  let items = [], t = 0;
+  // editing / paused: an IDEALIZED preview of the sonority at the cursor (Izzy): sines in pure tuning, i.e. every
+  // written note at its pure (5-limit, by spelling: AU.ratio) ratio to the lowest written note. It never moves.
+  function set(list, at) { items = list.filter(x => !x.cont); t = at; kick() }
   function at() { if (!live) { live = true; pkX = pkY = 0 } kick() }
   function back() { live = false; kick() }
+  // frequency ratios to the lowest written note sounding at the cursor (lowest first)
   function sounding() {
-    const out = [];
-    items.forEach((x, i) => { if (x.a <= t + 1e-6 && t < x.b && f[i]) out.push(f[i]) });
-    return out.sort((a, b) => a - b);
+    const now = items.filter(x => x.a <= t + 1e-6 && t < x.b);
+    if (!now.length) return [];
+    const lo = now.reduce((m, x) => CPT.midi(x.n) < CPT.midi(m.n) ? x : m);
+    return now.map(x => x === lo ? 1 : AU.ratio(lo.n, x.n)).sort((a, b) => a - b);
   }
-  function preview(c, cx, cy, r, now) {
+  function preview(c, cx, cy, r) {
     const fs = sounding();
-    if (fs.length < 2) return false;
-    const fb = fs[0], up = fs.slice(1), T0 = now / 1000, Tw = 16 / fb, TAU = 2 * Math.PI, N = r > 60 ? 5000 : 1600;
-    // phase = fract(f * T0) first, so a long-running clock doesn't eat the precision
-    const p0 = up.map(fu => (fu * T0) % 1), b0 = (fb * T0) % 1;
+    if (fs.length < 2) return;
+    // pure ratios repeat within the lowest note's denominator count of cycles (at most 128 for 5-limit spellings
+    // here); 16 cycles covers every consonance, and a dissonance just draws as a tangle
+    const fb = fs[0], up = fs.slice(1), Tw = 16 / fb, TAU = 2 * Math.PI, N = r > 60 ? 5000 : 1600, p0 = up.map(() => 0), b0 = 0;
     c.beginPath();
     for (let k = 0; k <= N; k++) {
       const tau = Tw * k / N, x = Math.sin(TAU * (b0 + fb * tau));
@@ -879,7 +877,6 @@ const SCOPE = (() => {
       if (k) c.lineTo(X, Y); else c.moveTo(X, Y);
     }
     c.stroke();
-    return true;
   }
   function kick() { if (!raf && typeof requestAnimationFrame !== 'undefined') raf = requestAnimationFrame(frame) }
   // tap the scope: it covers the score box (the score is hidden under it); tap again to go back
@@ -917,7 +914,7 @@ const SCOPE = (() => {
     c.strokeStyle = 'rgba(42,46,51,.12)'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.stroke();
     c.strokeStyle = 'rgba(42,46,51,.85)'; c.lineWidth = r > 60 ? 1.2 : 0.9; c.lineJoin = 'round';
-    if (!live || !AU.scopeX) { if (preview(c, cx, cy, r, now)) raf = requestAnimationFrame(frame); return }
+    if (!live || !AU.scopeX) { preview(c, cx, cy, r); return }
     const n = AU.scopeX.fftSize;
     if (!bx || bx.length !== n) { bx = new Float32Array(n); by = new Float32Array(n) }
     AU.scopeX.getFloatTimeDomainData(bx); AU.scopeY.getFloatTimeDomainData(by);

@@ -48,11 +48,11 @@ follow this file. Izzy solves in the app on GitHub Pages; **never show answers i
   WRITTEN pitch sounding is x; an unwritten bass leaves e.g. tenor vs alto+soprano) -> `AU.scopeX` / `AU.scopeY`
   analysers -> a silent gain into the destination. So the scope moves in real time with the tuning, vibrato and glides
   but draws clean figures. (Analysing the real singer audio drew a scribble: the "ah" is mostly formant overtones;
-  low-passing it was the step before this.) Per-axis auto gain. Editing or paused (Izzy kept it): a steady preview,
-  sines at `AU.freqs()` of the editor's `passage(0)` at the cursor (`SCOPE.set`). Play timers call `SCOPE.at`, stop
+  low-passing it was the step before this.) Per-axis auto gain. Editing or paused (Izzy kept it): an IDEALIZED, still
+  preview of the sonority at the cursor (Izzy): sines in pure tuning, each written note at `AU.ratio` (5-limit, by
+  spelling) to the lowest written note (`SCOPE.set` gets the editor's `passage(0)`). Play timers call `SCOPE.at`, stop
   calls `SCOPE.back`. Placement: phones = beside the minimap (`.cp-minirow`); wider screens = `#cp-scope-slot`, a
   square right of the note keys (`SCOPE.place` moves the one canvas). Tap to cover the score box (`body.scope-big`).
-  The preview does the same per instant (lowest written pitch vs the rest).
   `boxSize` no longer floors the height at 150 on phones (that clipped 4-voice scores).
   Not done: the clef scrolls away with bar 1 (a pinned clef was an idea, not asked for). Check with
   screenshots at 375x812 and 390x640 (chrome-b on). **Standalone home-screen version** (Izzy, 2026-12-14): inside claude.ai the app is a
