@@ -58,6 +58,10 @@ quarter long, and chromatic passing tones and half-step leading tones are allowe
 - **Breaking the chain** (Fux's broken ligature): allowed when no tie works. The tie key unties a
   beat-3 note, that bar follows second species (no upbeat-dissonance error there), and each break
   costs a `lig` style note. Two voices first; three and four voices added 2026-12-14.
+- **9–8 suspensions are fine** (Izzy, 2026-12-15). Fux (Mann) lists the ninth resolving to the octave among the
+  ligatures and forbids only moving from an octave into a ninth, i.e. chained 9–8s (hidden successive octaves).
+  7–6 and 4–3 are preferred because they resolve to imperfect consonances, an aim, not a rule. Some textbooks
+  (Hutchinson, Feurzeig) ban 9–8 outright; Ito says "sparingly, never chained".
 - Upper-voice 2nds in fourth species stay errors. The 4th/tritone exception (Magnuson, Benjamin)
   doesn't extend to 2nds/7ths.
 

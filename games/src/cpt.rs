@@ -317,10 +317,9 @@ pub fn check(ch: &Challenge, r: &Rhythm, pitches: &[Option<Note>], full: bool) -
             let num = if ch.above { p.d - c.d } else { c.d - p.d };
             let k = num.rem_euclid(7);
             if ch.above {
-                if k == 1 && num >= 8 {
-                    push(&mut out, "susp98", false, i, "9–8 suspension (Fux prefers 7–6 and 4–3)".into());
-                } else if !(k == 6 || k == 3) {
-                    push(&mut out, "susp", true, i, "only 7–6 and 4–3 suspensions above the cantus".into());
+                // a lone 9–8 is fine (Izzy, 2026-12-15); two in a row are caught as octaves on successive attacks
+                if !(k == 6 || k == 3 || (k == 1 && num >= 8)) {
+                    push(&mut out, "susp", true, i, "only 7–6, 4–3 and 9–8 suspensions above the cantus".into());
                 }
             } else if k != 1 {
                 push(&mut out, "susp", true, i, "below the cantus only the 2–3 (9–10) suspension resolves well".into());

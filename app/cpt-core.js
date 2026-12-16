@@ -166,8 +166,10 @@ const CPT = (() => {
         const num = ch.above ? p.d - c.d : c.d - p.d;
         const k = mod(num, 7);
         if (ch.above) {
-          if (k === 1 && num >= 8) push('susp98', false, i, '9–8 suspension (Fux prefers 7–6 and 4–3)');
-          else if (!(k === 6 || k === 3)) push('susp', true, i, 'only 7–6 and 4–3 suspensions above the cantus');
+          // a lone 9–8 is fine (Izzy, 2026-12-15: 7–6 and 4–3 are better because they resolve to imperfect
+          // consonances, which is an aim, not a fault). Two in a row are octaves on successive attacks, which the
+          // parallels check already calls an error.
+          if (!(k === 6 || k === 3 || (k === 1 && num >= 8))) push('susp', true, i, 'only 7–6, 4–3 and 9–8 suspensions above the cantus');
         } else if (k !== 1) push('susp', true, i, 'below the cantus only the 2–3 (9–10) suspension resolves well');
         const n = nxt(i);
         if (n !== undefined && ev[n].p) {
