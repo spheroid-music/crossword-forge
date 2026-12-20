@@ -50,6 +50,12 @@ quarter long, and chromatic passing tones and half-step leading tones are allowe
   with any voice, or a dissonance with the bass, is replaced by the next note of its voice before the
   check. A 4-3 suspension over an open fifth is not "empty".
 
+### 2.3b The modal leading tone (musica ficta)
+- In modal levels the raised leading tone is ficta: it exists only to lead up into the final, so it must step up to
+  the final, and only one voice may carry it at the cadence (no doubled leading tone). The raised 6th just before it
+  in Aeolian (F♯ → G♯ → A) is the one other allowed alteration. A G♯ leaping to C♯ in A Aeolian slipped through
+  the checkers once, into model answers too (fixed 2026-12-19).
+
 ### 2.4 Fourth species
 - Always opens with a half rest (Fux). Researched 2026-12-14: Open Music Theory, Brick (Stevens),
   Rothfarb (UCSB), Ito (CMU) and Hutchinson all require the rest. Only one handout found (Feurzeig,

@@ -157,6 +157,7 @@ const POLY = (() => {
     const arpeggio = (ta, a, tb, b) => harmonic && chordIx(ta) === chordIx(tb) && inChord(ta, a) && inChord(tb, b);
 
     // --- per voice: vocabulary and melody
+    const ltSpans = []; // modal levels: where each voice holds the raised cadential leading tone [start, end, v, i]
     for (let v = 0; v < nv; v++) {
       const ev = evs[v];
       const att = ev.map((e, i) => i).filter(i => ev[i].kind === 'a');
@@ -182,6 +183,17 @@ const POLY = (() => {
         if (n && !r6 && !freeOk && !pitchOk(kk, n, i === pen, i === last)) {
           const what = cfg.tonal ? 'key (only the raised 6th and 7th of minor are allowed)' : 'mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)';
           push('chromatic', true, v, i, `${name(n)} is outside the ${what}`);
+        }
+      }
+      // modal (Fux): the raised leading tone is ficta, raised only because it leads up into the final, so it must
+      // step up to the final (Izzy, 2026-12-19: a G♯ leaping to C♯ in A Aeolian got through, even in a model answer)
+      if (!cfg.tonal && !free && !harmonic && pen !== null && ev[pen].p) {
+        const n = ev[pen].p, kk = keyAt(cfg, ev[pen].start);
+        if (n.a === 1 && letter(n) === fictaLetter(kk.fin)) {
+          const nx = last !== null ? ev[last].p : null;
+          if (nx && nx.d !== n.d + 1) push('lt-res', true, v, pen, 'the raised leading tone must rise to the final');
+          let end = ev[pen].start + ev[pen].dur; for (let k = pen + 1; k < ev.length && ev[k].kind === 't'; k++) end += ev[k].dur;
+          ltSpans.push([ev[pen].start, end, v, pen]);
         }
       }
       if (cfg.tonal) {
@@ -424,6 +436,12 @@ const POLY = (() => {
         const i = ev.findIndex(e => e.start === b * BAR);
         if (i >= 0 && ev[i].kind === 'a') push('lig', false, v, i, 'the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works');
       }
+    }
+
+    // modal cadence: only one voice carries the raised leading tone (a doubled leading tone is a fault)
+    for (let a = 0; a < ltSpans.length; a++) for (let b = a + 1; b < ltSpans.length; b++) {
+      const A = ltSpans[a], B = ltSpans[b];
+      if (A[0] < B[1] && B[0] < A[1]) { const L = A[0] >= B[0] ? A : B; push('double-lt', true, L[2], L[3], 'the leading tone is doubled') }
     }
 
     // --- parallels and hidden perfects

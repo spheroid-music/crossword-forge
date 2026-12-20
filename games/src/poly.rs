@@ -378,6 +378,7 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
     let arpeggio = |ta: i32, a: Note, tb: i32, b: Note| -> bool { harmonic && chord_ix(ta) == chord_ix(tb) && in_chord(ta, a) && in_chord(tb, b) };
 
     // --- per voice: vocabulary and melody
+    let mut lt_spans: Vec<(i32, i32, usize, usize)> = Vec::new(); // modal: raised cadential leading tones held
     for v in 0..nv {
         let ev = &evs[v];
         let att: Vec<usize> = (0..ev.len()).filter(|&i| ev[i].kind == Kind::Attack).collect();
@@ -405,6 +406,25 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 if !r6 && !free_ok && !pitch_ok(&kk, n, Some(i) == pen, Some(i) == last) {
                     let what = if cfg.tonal { "key (only the raised 6th and 7th of minor are allowed)" } else { "mode (only the cadential leading tone, the Aeolian 6th just before it, and a final major third are raised)" };
                     push(&mut out, "chromatic", true, v, i, format!("{} is outside the {}", n.name(), what));
+                }
+            }
+        }
+        // modal (Fux): the raised leading tone is ficta and must step up to the final (Izzy, 2026-12-19)
+        if !cfg.tonal && !free && !harmonic {
+            if let Some(pi) = pen {
+                if let Some(n) = ev[pi].p {
+                    let kk = key_at(cfg, ev[pi].start);
+                    if n.a == 1 && Some(n.letter()) == ficta_letter(kk.fin) {
+                        if let Some(nx) = last.and_then(|j| ev[j].p) {
+                            if nx.d != n.d + 1 {
+                                push(&mut out, "lt-res", true, v, pi, "the raised leading tone must rise to the final".into());
+                            }
+                        }
+                        let mut end = ev[pi].start + ev[pi].dur;
+                        let mut k = pi + 1;
+                        while k < ev.len() && ev[k].kind == Kind::Tie { end += ev[k].dur; k += 1 }
+                        lt_spans.push((ev[pi].start, end, v, pi));
+                    }
                 }
             }
         }
@@ -806,6 +826,17 @@ pub fn check(p: &Puzzle, notes: &Notes, full: bool) -> Vec<PIssue> {
                 if ev[i].kind == Kind::Attack {
                     push(&mut out, "lig", false, v, i, "the chain of ties breaks here (second species for a bar): Fux allows it only when no tie works".into());
                 }
+            }
+        }
+    }
+
+    // modal cadence: only one voice carries the raised leading tone (a doubled leading tone is a fault)
+    for a in 0..lt_spans.len() {
+        for b in (a + 1)..lt_spans.len() {
+            let (aa, bb) = (lt_spans[a], lt_spans[b]);
+            if aa.0 < bb.1 && bb.0 < aa.1 {
+                let l = if aa.0 >= bb.0 { aa } else { bb };
+                push(&mut out, "double-lt", true, l.2, l.3, "the leading tone is doubled".into());
             }
         }
     }
